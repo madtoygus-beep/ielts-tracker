@@ -4,6 +4,7 @@ import { auth } from '../../firebase'
 import { speakingApi, speakingTime } from '../../services/speakingApi'
 import { browserSpeakingRuntime } from '../../services/speakingRecorderRuntime'
 import { createSpeakingNarrator } from '../../services/speakingNarrator'
+import { claimSpeakingRecording, clearSpeakingRecording, createSpeakingRecorderStopGuard, withSpeakingAudioTimeout } from '../../services/speakingRecorderLifecycle'
 import { wavFromBlob, wavHasSignal, blobBase64, outbox } from '../../services/speakingAudio'
 import SpeakingTestLayout from './SpeakingTestLayout'
 
@@ -14,7 +15,9 @@ export default function SpeakingSession({taskId,mockId,title,config,mode,onCompl
   const [devices,setDevices]=useState([]),[deviceId,setDeviceId]=useState(''),[checked,setChecked]=useState(false)
   const [blob,setBlob]=useState(null),[url,setUrl]=useState(''),[seconds,setSeconds]=useState(0),[recordedSeconds,setRecordedSeconds]=useState(0)
   const [current,setCurrent]=useState(null),[readQuestions,setReadQuestions]=useState(runtime===browserSpeakingRuntime),[notice,setNotice]=useState('')
-  const recorder=useRef(null),stream=useRef(null),chunks=useRef([]),recordingStarted=useRef(0)
+  const recorder=useRef(null),stream=useRef(null),recordingStarted=useRef(0)
+  const recorderControl=useRef(null)
+  const recordingOwner=useRef(null)
   const live=useRef(true),busy=useRef(false),offset=useRef(0),phaseRef=useRef(phase),attemptRef=useRef(attempt)
   const currentRef=useRef(current),rawKey=useRef(null),interrupted=useRef(false),finishedEarly=useRef(false)
   const setPhase=value=>{phaseRef.current=value;updatePhase(value)}
@@ -22,7 +25,7 @@ export default function SpeakingSession({taskId,mockId,title,config,mode,onCompl
   const key=a=>`${auth.currentUser?.uid||'local-demo'}:${a.id}:${a.nextIndex}`
   const clock=()=>runtime.now()+offset.current
   useEffect(()=>{live.current=true;return()=>{
-    live.current=false;if(recorder.current?.state==='recording')recorder.current.stop();stream.current?.getTracks().forEach(t=>t.stop());narrator.stop()
+    live.current=false;recorderControl.current?.dispose();if(['recording','paused'].includes(recorder.current?.state))recorder.current.stop();stream.current?.getTracks().forEach(t=>t.stop());narrator.stop()
   }},[narrator])
   // Object URLs are external browser resources, created and revoked with the Blob lifecycle.
   // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -32,53 +35,74 @@ export default function SpeakingSession({taskId,mockId,title,config,mode,onCompl
     if(stream.current?.getAudioTracks().some(t=>t.readyState==='live'))return stream.current
     stream.current=await runtime.getUserMedia({audio:deviceId?{deviceId:{exact:deviceId}}:true})
     if(!live.current){stream.current.getTracks().forEach(t=>t.stop());throw Error('Recording screen was closed.')}
-    stream.current.getAudioTracks().forEach(t=>t.addEventListener('ended',()=>{interrupted.current=true;if(recorder.current?.state==='recording')recorder.current.stop()}))
+    stream.current.getAudioTracks().forEach(t=>t.addEventListener('ended',()=>{interrupted.current=true;recorderControl.current?.stop()}))
     setDevices((await runtime.enumerateDevices()).filter(d=>d.kind==='audioinput'))
     return stream.current
   }
-  const stop=()=>{if(recorder.current?.state==='recording')recorder.current.stop()}
+  const stop=()=>recorderControl.current?.stop()
   const handleTeacherRestart=error=>{
     if(!/teacher restarted|newer Speaking attempt/i.test(error?.message||''))return false
     // Preserve old outbox blobs under their old attempt ID; the next start
     // resolves the server's new head instead of retrying that closed session.
-    if(recorder.current){recorder.current.onstop=null;stop()}
+    if(recorder.current){recorderControl.current?.dispose();recorder.current.onstop=null;if(['recording','paused'].includes(recorder.current.state))recorder.current.stop()}
     stream.current?.getTracks().forEach(track=>track.stop());narrator.stop()
     if(!mockId)sessionStorage.removeItem(`speaking-active-${auth.currentUser?.uid}-${taskId}`)
     rawKey.current=null;attemptRef.current=null;currentRef.current=null
+    recordingOwner.current?.release()
     setAttempt(null);setCurrent(null);setBlob(null);setChecked(false);setPhase('check')
     setError('Your teacher restarted this attempt. Check your microphone, then start the fresh attempt.')
     return true
   }
   const micStarting=useRef(false)
   const record=async(test=false)=>{
-    if(micStarting.current||recorder.current?.state==='recording')return
+    if(micStarting.current||['recording','paused'].includes(recorder.current?.state))return
     micStarting.current=true
     let mic
     try{mic=await getMic()}finally{micStarting.current=false}
     if(!live.current)return
-    chunks.current=[];recordingStarted.current=runtime.now();interrupted.current=false;finishedEarly.current=false;setRecordedSeconds(0)
+    recordingStarted.current=runtime.now();interrupted.current=false;finishedEarly.current=false;setRecordedSeconds(0)
     const instance=runtime.recorder(mic);recorder.current=instance
+    const recordingChunks=[]
+    let stopped=false,finishEarly=false
     const a=attemptRef.current;rawKey.current=!test&&a?key(a):null
+    const answerKey=rawKey.current
+    recordingOwner.current?.release()
+    const owner=answerKey?claimSpeakingRecording(answerKey):null
+    recordingOwner.current=owner
+    const currentRecording=()=>recorder.current===instance
     instance.onstart=()=>{recordingStarted.current=runtime.now()}
     instance.ondataavailable=e=>{
-      if(e.data.size)chunks.current.push(e.data)
-      if(rawKey.current&&chunks.current.length)outbox(rawKey.current,{kind:'raw',blob:new Blob(chunks.current,{type:instance.mimeType}),interrupted:true,finishEarly:finishedEarly.current}).catch(()=>{if(live.current)setNotice('Recovery storage is unavailable. Keep this page open until the recording is saved.')})
+      if(e.data.size)recordingChunks.push(e.data)
+      if(owner?.isCurrent()&&recordingChunks.length){
+        outbox(answerKey,{kind:'raw',blob:new Blob(recordingChunks,{type:instance.mimeType}),interrupted:true,finishEarly:stopped?finishEarly:finishedEarly.current}).catch(()=>{if(live.current&&currentRecording())setNotice('Recovery storage is unavailable. Keep this page open until the recording is saved.')})
+        if(stopped&&live.current&&currentRecording()){
+          setBlob(null)
+          if(!busy.current)setPhase('recovery')
+          setNotice('More recording data was recovered. Retry saving the recovered recording.')
+        }
+      }
     }
-    instance.onerror=()=>{interrupted.current=true;setError('Microphone recording was interrupted. The recorded portion will be preserved.');stop()}
-    instance.onstop=async()=>{
-      const raw=new Blob(chunks.current,{type:instance.mimeType})
-      if(!live.current)return
+    recorderControl.current=createSpeakingRecorderStopGuard(instance,{onError:()=>{if(!live.current||!currentRecording())return;interrupted.current=true;if(test)setChecked(false);setError('Microphone recording was interrupted. The recorded portion will be preserved.');setPhase(test?'testing':'processing')},onStop:async({fallback})=>{
+      stopped=true
+      finishEarly=finishedEarly.current
+      const raw=new Blob(recordingChunks,{type:instance.mimeType})
+      const capturedChunks=recordingChunks.length
+      if(!live.current||!currentRecording())return
+      setPhase(test?'testing':'processing')
       try{
+        if(fallback)throw Error('The microphone stopped unexpectedly. Retry saving the recovered recording, or record this question again.')
         if(raw.size===0)throw Error('No audio was captured. Check the microphone and try again.')
-        const wav=await encode(raw)
-        if(!live.current)return
+        const wav=await withSpeakingAudioTimeout(()=>encode(raw))
+        if(!live.current||!currentRecording())return
+        if(capturedChunks!==recordingChunks.length)throw Error('More recording data was recovered. Retry saving the recovered recording.')
         setBlob(wav)
         if(test){if(!await wavHasSignal(wav)){setChecked(false);throw Error('No audible sound was captured. Speak during the microphone test and check the selected input.')}setChecked(true);setPhase('check');return}
         if(attemptRef.current.mode==='mock')await upload(wav,interrupted.current,finishedEarly.current)
         else setPhase('preview')
-      }catch(e){if(live.current){setError(e.message);setPhase(test?'check':'recovery')}}
-    }
-    setBlob(null);setPhase(test?'testing':'recording');instance.start(1000)
+      }catch(e){if(live.current&&currentRecording()){if(test)setChecked(false);setError(e.message);setPhase(test?'check':'recovery')}}
+    }})
+    setBlob(null);setPhase(test?'testing':'recording')
+    try{instance.start(1000)}catch(e){recorderControl.current.dispose();if(test)setChecked(false);setError(e.message||'Microphone recording could not start.');setPhase(test?'check':'recovery')}
   }
   const finish=async a=>{
     const result=await api('submit',{attemptId:a.id});if(!mockId)sessionStorage.removeItem(`speaking-active-${auth.currentUser?.uid}-${taskId}`);setAttempt(result);setPhase('done');onComplete?.(result)
@@ -98,6 +122,7 @@ export default function SpeakingSession({taskId,mockId,title,config,mode,onCompl
       const body={attemptId:a.id,index:a.nextIndex,audio:wav?await blobBase64(wav):'',interrupted:wasInterrupted,finishEarly}
       await outbox(key(a),{kind:'ready',body}).catch(()=>setNotice('Local recovery storage is unavailable; keep this page open while saving.'))
       const result=await api('saveAnswer',body)
+      clearSpeakingRecording(key(a))
       await outbox(key(a),null).catch(()=>{})
       busy.current=false;await next(result)
     } catch(e){busy.current=false;if(live.current&&!handleTeacherRestart(e)){setError(e.message||'Could not save. Your recording is retained on this device.');setPhase('recovery')}}
@@ -112,10 +137,14 @@ export default function SpeakingSession({taskId,mockId,title,config,mode,onCompl
   const recover=async a=>{
     const saved=await outbox(key(a)).catch(()=>null)
     if(saved?.kind==='ready'){
-      setPhase('uploading');const result=await api('saveAnswer',saved.body);await outbox(key(a),null);await next(result);return true
+      setPhase('uploading');const result=await api('saveAnswer',saved.body);clearSpeakingRecording(key(a));await outbox(key(a),null);await next(result);return true
     }
     if(saved?.kind==='raw'){
-      const wav=await encode(saved.blob);finishedEarly.current=saved.finishEarly===true;setBlob(wav);setPhase('recovery');setNotice('Recovered a recording from this device. Save it before continuing.');return true
+      setPhase('processing')
+      const wav=await withSpeakingAudioTimeout(()=>encode(saved.blob))
+      const latest=await outbox(key(a)).catch(()=>null)
+      if(latest?.kind==='raw'&&latest.blob.size!==saved.blob.size)throw Error('More recording data was recovered. Retry saving the recovered recording.')
+      finishedEarly.current=saved.finishEarly===true;setBlob(wav);setPhase('recovery');setNotice('Recovered a recording from this device. Save it before continuing.');return true
     }
     return false
   }
@@ -125,7 +154,7 @@ export default function SpeakingSession({taskId,mockId,title,config,mode,onCompl
       await getMic()
       const a=await api('start',mockId?{mockId,attemptGeneration}:{taskId,attemptId:sessionStorage.getItem(`speaking-active-${auth.currentUser?.uid}-${taskId}`)||null});setAttempt(a);attemptRef.current=a
       // Remove local copies already acknowledged by the server, including a lost save response.
-      for(let index=0;index<a.nextIndex;index++)await outbox(`${auth.currentUser?.uid||'local-demo'}:${a.id}:${index}`,null).catch(()=>{})
+      for(let index=0;index<a.nextIndex;index++){const savedKey=`${auth.currentUser?.uid||'local-demo'}:${a.id}:${index}`;clearSpeakingRecording(savedKey);await outbox(savedKey,null).catch(()=>{})}
       if(a.serverNow)offset.current=a.serverNow-runtime.now()
       if(!mockId) sessionStorage.setItem(`speaking-active-${auth.currentUser?.uid}-${taskId}`,a.id)
       if(a.status!=='recording'){setPhase('done');onComplete?.(a);busy.current=false;return}
@@ -137,8 +166,9 @@ export default function SpeakingSession({taskId,mockId,title,config,mode,onCompl
     }catch(e){if(!handleTeacherRestart(e)){setError(e.message||'Could not start Speaking.');setPhase('check')}}
     finally{busy.current=false}
   }
-  const retry=async()=>{setError('');try{if(attempt?.nextIndex>=attempt?.questions.length){if(busy.current)return;busy.current=true;setPhase('uploading');try{await finish(attempt)}finally{busy.current=false}return}if(blob)await upload(blob,true,finishedEarly.current);else if(attempt){if(!await recover(attempt))await upload(null,true)}}catch(e){setError(e.message);setPhase('recovery')}}
+  const retry=async()=>{if(busy.current)return;setError('');try{if(attempt?.nextIndex>=attempt?.questions.length){busy.current=true;setPhase('uploading');try{await finish(attempt)}finally{busy.current=false}return}if(blob)await upload(blob,true,finishedEarly.current);else if(attempt){let recovered;busy.current=true;try{recovered=await recover(attempt)}finally{busy.current=false}if(!recovered)await upload(null,true)}}catch(e){setError(e.message);setPhase('recovery')}}
   const startPractice=async()=>{
+    if(busy.current||micStarting.current)return
     try{setError('');if(attempt.timedPart2){await outbox(key(attempt),null).catch(()=>{});finishedEarly.current=false;setBlob(null);await begin(attempt,true);return}if(!current)await begin(attempt);await record(false)}catch(e){setError(e.message)}
   }
   const tick=useEffectEvent(async()=>{
@@ -152,7 +182,7 @@ export default function SpeakingSession({taskId,mockId,title,config,mode,onCompl
       if(p==='recording')setRecordedSeconds(Math.max(0,Math.floor((runtime.now()-recordingStarted.current)/1000)))
       if(t>=c.deadline){
         narrator.stop()
-        if(p==='recording'&&recorder.current?.state==='recording'){setPhase('processing');stop()}
+        if(p==='recording'){setPhase('processing');stop()}
         else if(p!=='recording')await upload(null,true)
       } else if(t>=c.recordAt&&p!=='recording'){
         narrator.stop()
@@ -224,7 +254,7 @@ export default function SpeakingSession({taskId,mockId,title,config,mode,onCompl
       {!isMock&&phase==='preview'&&<div className="flex gap-3 mt-5"><button type="button" className="border rounded-xl px-5 py-3" onClick={startPractice}>Record again</button><button type="button" className="bg-purple-600 text-white rounded-xl px-5 py-3" onClick={()=>upload(blob,interrupted.current,finishedEarly.current)}>Save answer & continue</button></div>}
       {phase==='recovery'&&isMock&&current&&<p className="mt-3 text-sm text-amber-900">The question timer continues: {speakingTime(seconds)}. Retry saving the recovered recording, or continue without audio after the timer ends.</p>}
       {phase==='recovery'&&<button type="button" className="bg-purple-600 text-white rounded-xl px-5 py-3" onClick={retry}>Retry saving / resume</button>}
-      {phase==='recovery'&&!isMock&&attempt&&attempt.nextIndex<attempt.questions.length&&<button type="button" className="ml-3 border rounded-xl px-5 py-3" onClick={async()=>{if(!window.confirm('Discard this unsaved recording and record this question again?'))return;try{await outbox(key(attempt),null);setBlob(null);setError('');setPhase('ready')}catch(e){setError(e.message)}}}>Record this question again</button>}
+      {phase==='recovery'&&!isMock&&attempt&&attempt.nextIndex<attempt.questions.length&&<button type="button" className="ml-3 border rounded-xl px-5 py-3" onClick={async()=>{if(!window.confirm('Discard this unsaved recording and record this question again?'))return;try{clearSpeakingRecording(key(attempt));await outbox(key(attempt),null);setBlob(null);setError('');setPhase('ready')}catch(e){setError(e.message)}}}>Record this question again</button>}
       {phase==='recovery'&&isMock&&attempt&&attempt.nextIndex<attempt.questions.length&&<button type="button" disabled={seconds>0} className="mt-3 sm:ml-3 border rounded-xl px-5 py-3 disabled:opacity-50" onClick={()=>{if(window.confirm('Continue without audio for this question? Your teacher will see that no recording was submitted.'))upload(null,true)}}>Continue without audio</button>}
     </>}
   </SpeakingTestLayout>
