@@ -1,4 +1,5 @@
 import { lazy, Suspense } from 'react'
+import SiteAnalytics from './components/SiteAnalytics'
 import StudentAttemptBoundary from './components/StudentAttemptBoundary'
 import StudentSpeakingProvider from './components/speaking/StudentSpeakingProvider'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
@@ -114,6 +115,7 @@ function App() {
         </Routes>
       </Suspense>
       </StudentSpeakingProvider>
+      <SiteAnalytics />
     </BrowserRouter>
   )
 }
