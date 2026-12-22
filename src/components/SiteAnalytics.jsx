@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 
 const measurementId = 'G-VL6C0FRKF9'
+const containerId = 'GTM-TBNJJ5R8'
 const preferenceKey = 'maxima-analytics-consent'
 const publicPages = new Set(['/', '/login', '/signup'])
 const siteSections = new Set([
@@ -51,7 +52,14 @@ function trackVisit(pathname) {
   window['ga-disable-' + measurementId] = false
   window.dataLayer = window.dataLayer || []
   window.gtag = window.gtag || queueTagCommand
-  window.gtag('set', pageFields)
+  // The container initializes GA before the config command. Disable its
+  // automatic first view up front so only the router sends page views.
+  window.gtag('set', {
+    ...pageFields,
+    send_page_view: false,
+    allow_google_signals: false,
+    allow_ad_personalization_signals: false,
+  })
   if (!tagInitialized) {
     window.gtag('consent', 'default', {
       analytics_storage: 'granted', ad_storage: 'denied',
@@ -67,7 +75,7 @@ function trackVisit(pathname) {
     const script = document.createElement('script')
     script.async = true
     script.referrerPolicy = 'origin'
-    script.src = 'https://www.googletagmanager.com/gtag/js?id=' + measurementId
+    script.src = 'https://www.googletagmanager.com/gtm.js?id=' + containerId
     document.head.appendChild(script)
     tagInitialized = true
   } else if (wasDisabled) {
