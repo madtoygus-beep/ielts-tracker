@@ -979,7 +979,6 @@ export default function DoMockTest() {
   const listeningTickRef = useRef(null)
   const readingTickRef = useRef(null)
   const writingTickRef = useRef(null)
-  const tabSwitchCountRef = useRef(0)
   const pendingListeningAutoPlayRef = useRef(false)
   const readingPassageScrollRef = useRef(null)
   const readingQuestionsScrollRef = useRef(null)
@@ -994,7 +993,6 @@ export default function DoMockTest() {
   const [privateAudio, setPrivateAudio] = useState({ listeningId: '', url: '', error: '' })
   const [privateMapUrls, setPrivateMapUrls] = useState({})
   const [privateMapErrors, setPrivateMapErrors] = useState({})
-  const [tabWarning, setTabWarning] = useState('')
 
   const activeDraftAttemptNumber = attemptState?.open
     ? Number(attemptState.nextAttemptNumber) || 2
@@ -1051,14 +1049,12 @@ export default function DoMockTest() {
       setSpeakingAttempt(null)
       setAudioDuration(0)
       setAudioResumePending(false)
-      setTabWarning('')
       restoredRef.current = false
       pendingAudioRestoreRef.current = null
       audioLastTimeRef.current = 0
       audioPlaybackStartedRef.current = false
       audioStreamFailedRef.current = false
       activeAudioKeyRef.current = ''
-      tabSwitchCountRef.current = 0
 
       if (!currentUser) {
         navigate('/login')
@@ -1209,7 +1205,6 @@ export default function DoMockTest() {
           audioPlaybackStartedRef.current = false
           audioStreamFailedRef.current = false
           activeAudioKeyRef.current = ''
-          tabSwitchCountRef.current = 0
         }
 
         let completedReviewSources = null
@@ -1536,8 +1531,6 @@ export default function DoMockTest() {
       )
     }
 
-    tabSwitchCountRef.current = Number(saved.tabSwitchCount) || 0
-
     restoredRef.current = true
     setProgressHydrated(true)
   }, [storageKey, loading, alreadySubmitted, finalResult, mock])
@@ -1581,7 +1574,6 @@ export default function DoMockTest() {
               ? `private:${activeSection.listeningPart.listeningId}`
               : activeSection.listeningPart?.listeningAudioUrl || '')
           : '',
-        tabSwitchCount: tabSwitchCountRef.current,
         updatedAt: new Date().toISOString()
       }
 
@@ -3499,7 +3491,6 @@ export default function DoMockTest() {
           task2: writingAnswers?.task2 || ''
         },
         autoSubmitted: auto,
-        tabSwitchCount: tabSwitchCountRef.current,
         sectionTimeLimits: {
           listening: getMockSectionMinutes(mock, 'listening'),
           reading: getMockSectionMinutes(mock, 'reading'),
@@ -3668,34 +3659,6 @@ export default function DoMockTest() {
   useEffect(() => {
     handleSubmitMockRef.current = handleSubmitMock
   }, [handleSubmitMock])
-
-  useEffect(() => {
-    const handleVisibility = () => {
-      if (loadingRef.current || alreadySubmitted || finalResult) return
-
-      if (document.hidden) {
-        tabSwitchCountRef.current += 1
-        return
-      }
-
-      if (tabSwitchCountRef.current === 1) {
-        setTabWarning('Warning: Do not leave the mock test tab. If you leave again, the test will be submitted automatically.')
-        alert('Warning: Do not leave the mock test tab. If you leave again, the test will be submitted automatically.')
-      }
-
-      if (tabSwitchCountRef.current >= 2) {
-        setTabWarning('You left the mock test tab more than once. Your test is being submitted automatically.')
-        alert('You left the mock test tab more than once. Your test will be submitted automatically.')
-        handleSubmitMockRef.current?.({ auto: true })
-      }
-    }
-
-    document.addEventListener('visibilitychange', handleVisibility)
-
-    return () => {
-      document.removeEventListener('visibilitychange', handleVisibility)
-    }
-  }, [alreadySubmitted, finalResult])
 
   useEffect(() => {
     if (loading || alreadySubmitted || finalResult) return
@@ -6943,12 +6906,6 @@ ${previousLabel} will be permanently locked and you will not be able to return t
             })}
           </div>
         </div>
-
-        {tabWarning && (
-          <div className="bg-red-50 border border-red-100 text-red-600 rounded-2xl p-4 mb-6 text-sm font-medium">
-            {tabWarning}
-          </div>
-        )}
 
         {activeSection.key === 'intro' && (
           <div className="bg-white border border-gray-100 rounded-2xl p-10 text-center max-w-3xl mx-auto">
