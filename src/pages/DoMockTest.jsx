@@ -1,3 +1,4 @@
+import { openMockDraft, previousSection, resumeSection } from '../services/mockDraft'
 import { useAttemptGeneration, generationSuffix } from '../hooks/useAttemptGeneration'
 import MockSpeakingSection from '../components/speaking/MockSpeakingSection'
 import MockSpeakingFeedback from '../components/speaking/MockSpeakingFeedback'
@@ -6,7 +7,7 @@ import { speakingExamMinutes } from '../services/speakingExam'
 import { mockAudioCheckpoint, savedMockAudioPosition, shouldUseProgressiveMockAudio } from '../services/mockAudioRecovery'
 import PartialWritingNotice from '../components/PartialWritingNotice'
 import { partialWritingSummary } from '../services/partialWritingPresentation'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { auth, db, functions } from '../firebase'
 import { doc, getDoc, getDocFromServer, setDoc, serverTimestamp } from 'firebase/firestore'
 import { onAuthStateChanged, signOut } from 'firebase/auth'
@@ -908,13 +909,15 @@ function baseGetMockProgressStorageKey(userId, mockId, attemptNumber = 1, mode =
   return `mock_progress_${mockId}_${userId}${getAttemptStorageSuffix(attemptNumber, mode)}`
 }
 
-function getSavedMockState(storageKey) {
-  try {
-    const saved = localStorage.getItem(storageKey)
-    return saved ? JSON.parse(saved) : null
-  } catch {
-    return null
-  }
+const mockDraftCall = httpsCallable(functions, 'mockDraft', { timeout: 12000 })
+
+const saveLabels = {
+  local: 'Saved on this device',
+  synced: 'Saved on this device and backed up',
+  cloud: 'Saved online. Device storage is unavailable. Stay connected.',
+  pending: 'Device storage unavailable. Saving online… Keep this tab open.',
+  offline: 'Saved on this device only. Reconnect to back up this attempt.',
+  unsafe: 'Answers could not be saved. Keep this tab open and reconnect or free up device storage.'
 }
 
 export default function DoMockTest() {
@@ -967,6 +970,11 @@ export default function DoMockTest() {
   const submittingRef = useRef(false)
   const handleSubmitMockRef = useRef(null)
   const restoredRef = useRef(false)
+  const draftRef = useRef(null)
+  const [checkpoint, setCheckpoint] = useState(null)
+  const [saveStatus, setSaveStatus] = useState('')
+  const [chooseCopy, setChooseCopy] = useState(null)
+  const [leaving, setLeaving] = useState(false)
   const loadingRef = useRef(true)
   const audioRef = useRef(null)
   const audioLastTimeRef = useRef(0)
@@ -1027,6 +1035,9 @@ export default function DoMockTest() {
 
       setLoading(true)
       setProgressHydrated(false)
+      setSaveStatus('')
+      setChooseCopy(null)
+      setCheckpoint(null)
       setStudentProfile(null)
       setLoadError('')
       setAttemptState(null)
@@ -1241,7 +1252,7 @@ export default function DoMockTest() {
             setFinalResult(reviewPayload.result || submission.result || null)
 
             const key = getMockProgressStorageKey(currentUser.uid, id)
-            localStorage.removeItem(key)
+            try { localStorage.removeItem(key) } catch { /* no storage */ }
           }
         }
 
@@ -1406,227 +1417,18 @@ export default function DoMockTest() {
   }, [id, navigate, reloadCount, getMockProgressStorageKey])
 
   useEffect(() => {
-    if (!storageKey || restoredRef.current || loading || !mock) return
-    if (alreadySubmitted || finalResult) return
-
-    const saved = getSavedMockState(storageKey)
-
-    if (!saved) {
-      restoredRef.current = true
-      setProgressHydrated(true)
-      return
-    }
-
-    const restoredSectionIndex = saved.sectionIndex ?? 0
-    setSectionIndex(restoredSectionIndex)
-    setMaxUnlockedSectionIndex(saved.maxUnlockedSectionIndex ?? restoredSectionIndex)
-    setListeningAnswers(saved.listeningAnswers || {})
-    setReadingAnswers(saved.readingAnswers || {})
-    setWritingAnswers(saved.writingAnswers || { task1: '', task2: '' })
-    setSpeakingAttempt(saved.speakingAttempt || null)
-
-    const restoredListeningStarted = Boolean(saved.listeningStarted)
-    const restoredReadingStarted = Boolean(saved.readingStarted)
-    const restoredWritingStarted = Boolean(saved.writingStarted)
-
-    const savedAt = new Date(saved.updatedAt || 0).getTime()
-    const elapsedSinceSave = Number.isFinite(savedAt) && savedAt > 0
-      ? Math.max(0, Math.floor((Date.now() - savedAt) / 1000))
-      : 0
-
-    const enabledSections = getMockEnabledSections(mock)
-
-    const savedListeningLocked =
-      !enabledSections.listening ||
-      Boolean(saved.listeningLocked) ||
-      restoredReadingStarted ||
-      restoredWritingStarted
-
-    const savedReadingLocked =
-      !enabledSections.reading ||
-      Boolean(saved.readingLocked) ||
-      restoredWritingStarted
-
-    const savedWritingLocked =
-      !enabledSections.writing ||
-      Boolean(saved.writingLocked)
-
-    const restoredListeningTime =
-      restoredListeningStarted && !savedListeningLocked
-        ? Math.max(
-            (saved.listeningTimeLeft ?? getMockSectionSeconds(mock, 'listening')) -
-              elapsedSinceSave,
-            0
-          )
-        : saved.listeningTimeLeft ?? getMockSectionSeconds(mock, 'listening')
-
-    const restoredReadingTime =
-      restoredReadingStarted && !savedReadingLocked
-        ? Math.max(
-            (saved.readingTimeLeft ?? getMockSectionSeconds(mock, 'reading')) -
-              elapsedSinceSave,
-            0
-          )
-        : saved.readingTimeLeft ?? getMockSectionSeconds(mock, 'reading')
-
-    const restoredWritingTime =
-      restoredWritingStarted && !savedWritingLocked
-        ? Math.max(
-            (saved.writingTimeLeft ?? getMockSectionSeconds(mock, 'writing')) -
-              elapsedSinceSave,
-            0
-          )
-        : saved.writingTimeLeft ?? getMockSectionSeconds(mock, 'writing')
-
-    setListeningTimeLeft(restoredListeningTime)
-    setReadingTimeLeft(restoredReadingTime)
-    setWritingTimeLeft(restoredWritingTime)
-
-    setListeningStarted(
-      enabledSections.listening && restoredListeningStarted
-    )
-    setReadingStarted(
-      enabledSections.reading && restoredReadingStarted
-    )
-    setWritingStarted(
-      enabledSections.writing && restoredWritingStarted
-    )
-
-    setListeningLocked(savedListeningLocked || restoredListeningTime <= 0)
-    setReadingLocked(savedReadingLocked || restoredReadingTime <= 0)
-    setWritingLocked(savedWritingLocked || restoredWritingTime <= 0)
-
-    const { time: restoredAudioTime, duration: savedAudioDuration } = savedMockAudioPosition(saved)
-    const hadAudioStarted = Boolean(saved.audioStarted)
-    const restoredAudioLocked = Boolean(saved.audioLocked) ||
-      savedListeningLocked || restoredListeningTime <= 0
-
-    pendingAudioRestoreRef.current = hadAudioStarted
-      ? {
-          sourceUrl:
-            typeof saved.audioSourceUrl === 'string'
-              ? saved.audioSourceUrl
-              : '',
-          time: restoredAudioTime,
-          duration: savedAudioDuration,
-          shouldResume: !restoredAudioLocked
-        }
-      : null
-
-    audioLastTimeRef.current = restoredAudioTime
-    audioPlaybackStartedRef.current = hadAudioStarted
-    setAudioCurrentTime(restoredAudioTime)
-    setAudioDuration(savedAudioDuration)
-    setAudioStarted(hadAudioStarted)
-    setAudioLocked(restoredAudioLocked)
-    setAudioResumePending(hadAudioStarted && !restoredAudioLocked)
-
-    if (Boolean(saved.audioLocked)) {
-      setAudioWarning(
-        'Listening audio finished. You cannot replay it.'
-      )
-    } else if (hadAudioStarted && !restoredAudioLocked) {
-      setAudioWarning(
-        'Listening audio will resume from the saved position. If autoplay is blocked, click Resume Audio.'
-      )
-    }
-
-    restoredRef.current = true
-    setProgressHydrated(true)
-  }, [storageKey, loading, alreadySubmitted, finalResult, mock])
-
-  useEffect(() => {
-    if (!storageKey || loading || !progressHydrated || !mock || alreadySubmitted || finalResult) return
-
-    const persistProgress = () => {
-      const mediaTime = Number(audioRef.current?.currentTime)
-      const mediaDuration = Number(audioRef.current?.duration)
-
-      const data = {
-        sectionIndex,
-        speakingAttempt,
-        maxUnlockedSectionIndex,
-        listeningAnswers,
-        readingAnswers,
-        writingAnswers,
-        listeningTimeLeft,
-        readingTimeLeft,
-        writingTimeLeft,
-        listeningStarted,
-        readingStarted,
-        writingStarted,
-        listeningLocked,
-        readingLocked,
-        writingLocked,
-        audioStarted,
-        audioLocked,
-        audioResumePending,
-        audioCurrentTime: mockAudioCheckpoint(
-          mediaTime, audioLastTimeRef.current, pendingAudioRestoreRef.current?.time
-        ),
-        audioDuration:
-          Number.isFinite(mediaDuration) && mediaDuration > 0
-            ? mediaDuration
-            : Math.max(0, Number(audioDuration) || 0),
-        // Persist a stable identity, never a temporary blob: URL or download token.
-        audioSourceUrl: activeSection.key?.startsWith('listening-')
-          ? (activeSection.listeningPart?.listeningAudioStoragePath
-              ? `private:${activeSection.listeningPart.listeningId}`
-              : activeSection.listeningPart?.listeningAudioUrl || '')
-          : '',
-        updatedAt: new Date().toISOString()
-      }
-
-      try {
-        localStorage.setItem(storageKey, JSON.stringify(data))
-        progressWriteAtRef.current = Date.now()
-      } catch {
-        // Storage may be unavailable; never crash an active exam.
-      }
-    }
-
-    // timeupdate can fire faster than the debounce. Keep a periodic checkpoint
-    // even during uninterrupted playback, plus a final write on interruption.
-    if (Date.now() - progressWriteAtRef.current >= 1000) persistProgress()
-    const timeout = setTimeout(persistProgress, 300)
-
-    // A debounced save can be cancelled by a fast refresh/navigation.
-    // pagehide gives us one final synchronous localStorage write.
-    window.addEventListener('pagehide', persistProgress)
-    window.addEventListener('offline', persistProgress)
-
-    return () => {
-      clearTimeout(timeout)
-      window.removeEventListener('pagehide', persistProgress)
-      window.removeEventListener('offline', persistProgress)
-    }
-  }, [
-    storageKey,
-    loading,
-    progressHydrated,
-    alreadySubmitted,
-    finalResult,
-    sectionIndex,
-    maxUnlockedSectionIndex,
-    listeningAnswers,
-    readingAnswers,
-    writingAnswers,
-    listeningTimeLeft,
-    readingTimeLeft,
-    writingTimeLeft,
-    listeningStarted,
-    readingStarted,
-    writingStarted,
-    listeningLocked,
-    readingLocked,
-    writingLocked,
-    audioStarted,
-    audioLocked,
-    audioResumePending,
-    audioCurrentTime,
-    audioDuration,
-    speakingAttempt
-  ])
+    if (!storageKey || loading || !mock || alreadySubmitted || finalResult || loadError) return
+    const draft = openMockDraft({
+      key: storageKey,
+      request: data => mockDraftCall({ ...data, mockId: id, attempt: activeDraftAttemptNumber,
+        generation: attemptGeneration }).then(result => result.data),
+      status: setSaveStatus,
+      ready: saved => { setChooseCopy(null); setCheckpoint({ key: storageKey, saved }) },
+      decide: (local, cloud) => new Promise(resolve => setChooseCopy({ local, cloud, resolve }))
+    })
+    draftRef.current = draft
+    return () => { draft.close(); draftRef.current = null }
+  }, [storageKey, loading, mock, alreadySubmitted, finalResult, loadError, id, activeDraftAttemptNumber, attemptGeneration])
 
   useEffect(() => {
     if (alreadySubmitted || finalResult) return
@@ -1765,6 +1567,234 @@ export default function DoMockTest() {
   ])
 
   const activeSection = sections[sectionIndex] || sections[0]
+  useEffect(() => {
+    if (!storageKey || restoredRef.current || loading || !mock || checkpoint?.key !== storageKey) return
+    if (alreadySubmitted || finalResult) return
+
+    const saved = checkpoint.saved
+
+    if (!saved) {
+      restoredRef.current = true
+      setProgressHydrated(true)
+      return
+    }
+
+    const restoredSectionIndex = resumeSection(sections, saved)
+    setSectionIndex(restoredSectionIndex)
+    setMaxUnlockedSectionIndex(Math.max(saved.maxUnlockedSectionIndex || 0, restoredSectionIndex))
+    setListeningAnswers(saved.listeningAnswers || {})
+    setReadingAnswers(saved.readingAnswers || {})
+    setWritingAnswers(saved.writingAnswers || { task1: '', task2: '' })
+    setSpeakingAttempt(saved.speakingAttempt || null)
+
+    const restoredListeningStarted = Boolean(saved.listeningStarted)
+    const restoredReadingStarted = Boolean(saved.readingStarted)
+    const restoredWritingStarted = Boolean(saved.writingStarted)
+
+    const savedAt = new Date(saved.updatedAt || 0).getTime()
+    const elapsedSinceSave = Number.isFinite(savedAt) && savedAt > 0
+      ? Math.max(0, Math.floor((Date.now() - savedAt) / 1000))
+      : 0
+
+    const enabledSections = getMockEnabledSections(mock)
+
+    const savedListeningLocked =
+      !enabledSections.listening ||
+      Boolean(saved.listeningLocked) ||
+      restoredReadingStarted ||
+      restoredWritingStarted
+
+    const savedReadingLocked =
+      !enabledSections.reading ||
+      Boolean(saved.readingLocked) ||
+      restoredWritingStarted
+
+    const savedWritingLocked =
+      !enabledSections.writing ||
+      Boolean(saved.writingLocked)
+
+    const restoredListeningTime =
+      restoredListeningStarted && !savedListeningLocked
+        ? Math.max(
+            (saved.listeningTimeLeft ?? getMockSectionSeconds(mock, 'listening')) -
+              elapsedSinceSave,
+            0
+          )
+        : saved.listeningTimeLeft ?? getMockSectionSeconds(mock, 'listening')
+
+    const restoredReadingTime =
+      restoredReadingStarted && !savedReadingLocked
+        ? Math.max(
+            (saved.readingTimeLeft ?? getMockSectionSeconds(mock, 'reading')) -
+              elapsedSinceSave,
+            0
+          )
+        : saved.readingTimeLeft ?? getMockSectionSeconds(mock, 'reading')
+
+    const restoredWritingTime =
+      restoredWritingStarted && !savedWritingLocked
+        ? Math.max(
+            (saved.writingTimeLeft ?? getMockSectionSeconds(mock, 'writing')) -
+              elapsedSinceSave,
+            0
+          )
+        : saved.writingTimeLeft ?? getMockSectionSeconds(mock, 'writing')
+
+    setListeningTimeLeft(restoredListeningTime)
+    setReadingTimeLeft(restoredReadingTime)
+    setWritingTimeLeft(restoredWritingTime)
+
+    setListeningStarted(
+      enabledSections.listening && restoredListeningStarted
+    )
+    setReadingStarted(
+      enabledSections.reading && restoredReadingStarted
+    )
+    setWritingStarted(
+      enabledSections.writing && restoredWritingStarted
+    )
+
+    setListeningLocked(savedListeningLocked || restoredListeningTime <= 0)
+    setReadingLocked(savedReadingLocked || restoredReadingTime <= 0)
+    setWritingLocked(savedWritingLocked || restoredWritingTime <= 0)
+
+    const { time: restoredAudioTime, duration: savedAudioDuration } = savedMockAudioPosition(saved)
+    const hadAudioStarted = Boolean(saved.audioStarted)
+    const restoredAudioLocked = Boolean(saved.audioLocked) ||
+      savedListeningLocked || restoredListeningTime <= 0
+
+    pendingAudioRestoreRef.current = hadAudioStarted
+      ? {
+          sourceUrl:
+            typeof saved.audioSourceUrl === 'string'
+              ? saved.audioSourceUrl
+              : '',
+          time: restoredAudioTime,
+          duration: savedAudioDuration,
+          shouldResume: !restoredAudioLocked
+        }
+      : null
+
+    audioLastTimeRef.current = restoredAudioTime
+    audioPlaybackStartedRef.current = hadAudioStarted
+    setAudioCurrentTime(restoredAudioTime)
+    setAudioDuration(savedAudioDuration)
+    setAudioStarted(hadAudioStarted)
+    setAudioLocked(restoredAudioLocked)
+    setAudioResumePending(hadAudioStarted && !restoredAudioLocked)
+
+    if (Boolean(saved.audioLocked)) {
+      setAudioWarning(
+        'Listening audio finished. You cannot replay it.'
+      )
+    } else if (hadAudioStarted && !restoredAudioLocked) {
+      setAudioWarning(
+        'Listening audio will resume from the saved position. If autoplay is blocked, click Resume Audio.'
+      )
+    }
+
+    restoredRef.current = true
+    setProgressHydrated(true)
+  }, [storageKey, loading, alreadySubmitted, finalResult, mock, checkpoint, sections])
+
+  const lastProgress = useRef([])
+  useLayoutEffect(() => {
+    if (!storageKey || loading || !progressHydrated || !mock || alreadySubmitted || finalResult) return
+
+    const persistProgress = () => {
+      const mediaTime = Number(audioRef.current?.currentTime)
+      const mediaDuration = Number(audioRef.current?.duration)
+
+      const data = {
+        sectionIndex,
+        sectionKey: activeSection.key,
+        speakingAttempt: speakingAttempt ? {
+          id: speakingAttempt.id, status: speakingAttempt.status,
+          answers: (speakingAttempt.answers || []).map(({ questionId, duration, interrupted }) =>
+            ({ questionId, duration, interrupted }))
+        } : null,
+        maxUnlockedSectionIndex,
+        listeningAnswers,
+        readingAnswers,
+        writingAnswers,
+        listeningTimeLeft,
+        readingTimeLeft,
+        writingTimeLeft,
+        listeningStarted,
+        readingStarted,
+        writingStarted,
+        listeningLocked,
+        readingLocked,
+        writingLocked,
+        audioStarted,
+        audioLocked,
+        audioResumePending,
+        audioCurrentTime: mockAudioCheckpoint(
+          mediaTime, audioLastTimeRef.current, pendingAudioRestoreRef.current?.time
+        ),
+        audioDuration:
+          Number.isFinite(mediaDuration) && mediaDuration > 0
+            ? mediaDuration
+            : Math.max(0, Number(audioDuration) || 0),
+        // Persist a stable identity, never a temporary blob: URL or download token.
+        audioSourceUrl: activeSection.key?.startsWith('listening-')
+          ? (activeSection.listeningPart?.listeningAudioStoragePath
+              ? `private:${activeSection.listeningPart.listeningId}`
+              : activeSection.listeningPart?.listeningAudioUrl || '')
+          : '',
+        updatedAt: new Date().toISOString()
+      }
+
+      draftRef.current?.save(data, progressChanged)
+      progressWriteAtRef.current = Date.now()
+    }
+
+    // Write answer and navigation changes synchronously. Throttle only transient media ticks.
+    const trackedProgress = [sectionIndex, listeningAnswers, readingAnswers, writingAnswers, speakingAttempt,
+      listeningLocked, readingLocked, writingLocked, listeningStarted, readingStarted, writingStarted, audioLocked, audioStarted]
+    const progressChanged = !lastProgress.current.length || lastProgress.current.some((item, i) => item !== trackedProgress[i])
+    lastProgress.current = trackedProgress
+    if (progressChanged || Date.now() - progressWriteAtRef.current >= 1000) persistProgress()
+    const onHidden = () => {
+      if (document.hidden) { persistProgress(); void draftRef.current?.flush() }
+    }
+    window.addEventListener('pagehide', persistProgress, true)
+    window.addEventListener('offline', persistProgress)
+    document.addEventListener('visibilitychange', onHidden)
+    return () => {
+      window.removeEventListener('pagehide', persistProgress, true)
+      window.removeEventListener('offline', persistProgress)
+      document.removeEventListener('visibilitychange', onHidden)
+    }
+  }, [
+    storageKey,
+    loading,
+    progressHydrated,
+    alreadySubmitted,
+    finalResult,
+    sectionIndex,
+    maxUnlockedSectionIndex,
+    listeningAnswers,
+    readingAnswers,
+    writingAnswers,
+    listeningTimeLeft,
+    readingTimeLeft,
+    writingTimeLeft,
+    listeningStarted,
+    readingStarted,
+    writingStarted,
+    listeningLocked,
+    readingLocked,
+    writingLocked,
+    audioStarted,
+    audioLocked,
+    audioResumePending,
+    audioCurrentTime,
+    audioDuration,
+    speakingAttempt
+  ])
+
+
   useEffect(() => {
     if (activeSection.key !== 'speaking') return
     setListeningLocked(true); setAudioLocked(true); setReadingLocked(true); setWritingLocked(true)
@@ -3380,7 +3410,7 @@ export default function DoMockTest() {
   }
 
   const handleSubmitMock = useCallback(async ({ auto = false } = {}) => {
-    if (submittingRef.current) return
+    if (submittingRef.current || !draftRef.current?.canWrite()) return
 
     if (alreadySubmitted) {
       if (!auto) alert('You already submitted this mock test.')
@@ -3469,7 +3499,7 @@ export default function DoMockTest() {
           )
           setWriting(reviewPayload.reviewSources?.writing || null)
 
-          if (storageKey) localStorage.removeItem(storageKey)
+          draftRef.current?.close(true)
           setSectionIndex(sections.length - 1)
 
           if (!auto) {
@@ -3480,6 +3510,9 @@ export default function DoMockTest() {
         }
       }
 
+      const writer = draftRef.current
+      await writer?.flush()
+      if (!writer?.canWrite()) return
       const response = await submitMockSecureCall({
         attemptGeneration,
         mockTestId: mock.id,
@@ -3560,9 +3593,7 @@ export default function DoMockTest() {
       )
       setWriting(reviewSources.writing || null)
 
-      if (storageKey) {
-        localStorage.removeItem(storageKey)
-      }
+      draftRef.current?.close(true)
 
       setCompletedSubmission(submissionForReview)
       setFinalResult(payload.alreadySubmitted && submissionForReview.result
@@ -3615,7 +3646,7 @@ export default function DoMockTest() {
           setWriting(reviewPayload.reviewSources?.writing || null)
           setAlreadySubmitted(true)
           setSectionIndex(sections.length - 1)
-          if (storageKey) localStorage.removeItem(storageKey)
+          draftRef.current?.close(true)
           if (!auto) alert('You already submitted this mock test.')
           return
         }
@@ -3691,23 +3722,28 @@ export default function DoMockTest() {
     speakingAttempt, mock?.speakingConfig?.enabled, sections
   ])
 
-  const handleExitMock = () => {
+  const handleExitMock = async () => {
     if (alreadySubmitted || finalResult) {
       navigate('/student')
       return
     }
 
-    const confirmed = window.confirm(
-      'Exit the mock test?\n\nYour current answers are saved on this device, but the active section timer will continue while you are away.'
-    )
-
-    if (!confirmed) return
-
+    const draft = draftRef.current
+    if (!draft?.active()) { navigate('/student'); return }
+    if (!window.confirm('Exit this mock? The active timer will continue while you are away.')) return
+    setLeaving(true)
+    const saved = await draft.flush()
+    setLeaving(false)
+    if (!draft.canWrite()) return
+    if (!saved && !draft.local()) {
+      alert('Your answers could not be saved. Stay on this page and retry after reconnecting.')
+      return
+    }
     navigate('/student')
   }
 
   const isSectionAccessible = index => {
-    if (index > maxUnlockedSectionIndex) return false
+    if (index > maxUnlockedSectionIndex || (index === 0 && sectionIndex > 0)) return false
 
     const targetSection = sections[index]
     const key = targetSection?.key
@@ -3846,18 +3882,9 @@ ${previousLabel} will be permanently locked and you will not be able to return t
     goToSection(sectionIndex + 1)
   }
 
+  const previousIndex = previousSection(sectionIndex, isSectionAccessible)
   const prevSection = () => {
-    setSectionIndex(prev => {
-      let target = Math.max(prev - 1, 0)
-
-      while (target > 0 && !isSectionAccessible(target)) {
-        target = Math.max(target - 1, 0)
-      }
-
-      return isSectionAccessible(target) ? target : prev
-    })
-
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+    if (previousIndex !== null) goToSection(previousIndex)
   }
 
   const handleSectionTabClick = index => {
@@ -6492,7 +6519,31 @@ ${previousLabel} will be permanently locked and you will not be able to return t
     )
   }
 
-  if (loading) {
+  if (chooseCopy) {
+    return <main className="max-w-lg mx-auto my-20 p-6">
+      <h1 className="text-xl font-bold">Choose the answers to resume</h1>
+      <p className="my-4">Two different copies exist. The one you choose will replace the other.</p>
+      {['local', 'cloud'].map(k => {
+        const copy = chooseCopy[k]
+        return <button className="w-full mb-3 border rounded-xl p-4 text-left" key={k}
+          onClick={() => chooseCopy.resolve(copy)}>
+          <strong>{k === 'local' ? 'This device' : 'Online backup'}</strong> · {new Date(copy.updatedAt).toLocaleString()}
+          <p>{sections[resumeSection(sections, copy)]?.label} · Writing {countWords(copy.writingAnswers?.task1) + countWords(copy.writingAnswers?.task2)} words</p>
+        </button>
+      })}
+    </main>
+  }
+  const blocked = {
+    duplicate: 'This mock is already open in another tab. Finish there, or close that tab and retry here.',
+    unavailable: 'We could not check your saved attempt. Reconnect and retry before starting.',
+    conflict: 'This attempt changed elsewhere. Reload to check your saved answers before continuing.'
+  }[saveStatus]
+  if (blocked && !finalResult && !alreadySubmitted) {
+    return <main className="max-w-lg mx-auto my-20 p-6"><p role="alert">{blocked}</p>
+      <button className="mt-5 text-purple-700" onClick={() => window.location.reload()}>Retry</button>
+      <button className="ml-5" onClick={() => navigate('/student')}>Back to dashboard</button></main>
+  }
+  if (loading || (!progressHydrated && !alreadySubmitted && !finalResult)) {
     return (
       <div className="min-h-screen bg-[#faf9f6] flex items-center justify-center">
         <p className="text-gray-400">Loading mock test...</p>
@@ -6851,7 +6902,7 @@ ${previousLabel} will be permanently locked and you will not be able to return t
           )}
 
           <button
-            onClick={handleExitMock}
+            disabled={leaving || submitting} onClick={handleExitMock}
             className="text-sm text-gray-400 hover:text-gray-600"
           >
             Exit
@@ -6879,8 +6930,14 @@ ${previousLabel} will be permanently locked and you will not be able to return t
         )}
 
         <div className="bg-white border border-gray-100 rounded-2xl p-4 mb-6 sticky top-[73px] z-20">
+          {saveLabels[saveStatus] && <div role={saveStatus === 'unsafe' ? 'alert' : 'status'}
+            className={'mb-2 text-xs ' + (['local','synced'].includes(saveStatus) ? 'text-slate-600' : 'text-amber-800')}>
+            {saveLabels[saveStatus]}
+            {['unsafe','offline'].includes(saveStatus) && <button className="ml-3 underline" onClick={() => draftRef.current?.flush()}>Retry saving</button>}
+          </div>}
           <div className="flex gap-2 overflow-x-auto">
             {sections.map((section, index) => {
+              if (index === 0 && sectionIndex > 0) return null
               const locked = !isSectionAccessible(index)
 
               return (
@@ -7015,12 +7072,12 @@ ${previousLabel} will be permanently locked and you will not be able to return t
 
         {activeSection.key !== 'speaking' && activeSection.key !== 'intro' && activeSection.key !== 'review' && activeSection.key !== 'prepare-reading' && activeSection.key !== 'prepare-writing' && (
           <div className="flex justify-between mt-8">
-            <button
+            {previousIndex !== null ? <button
               onClick={prevSection}
               className="bg-white border border-gray-200 text-gray-600 rounded-xl px-6 py-3 text-sm font-medium hover:bg-gray-50"
             >
               ← Previous Section
-            </button>
+            </button> : <span />}
 
             <button
               onClick={nextSection}
@@ -7033,12 +7090,12 @@ ${previousLabel} will be permanently locked and you will not be able to return t
 
         {activeSection.key === 'review' && (
           <div className="flex justify-start mt-8">
-            <button
+            {previousIndex !== null ? <button
               onClick={prevSection}
               className="bg-white border border-gray-200 text-gray-600 rounded-xl px-6 py-3 text-sm font-medium hover:bg-gray-50"
             >
               ← Previous Section
-            </button>
+            </button> : <span />}
           </div>
         )}
       </div>

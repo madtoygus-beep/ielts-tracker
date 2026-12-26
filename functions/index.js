@@ -91,6 +91,7 @@ const SCHOOL_CASCADE_COLLECTIONS = [
   'writingSubmissions',
   'mockSubmissions',
   'vocabularyDrafts',
+  'mockDrafts',
   'scores',
   'submissionAttemptControls',
   'submissionAttemptHistory',
@@ -2768,6 +2769,7 @@ const STUDENT_PERMANENT_DELETE_COLLECTIONS = [
   { name: 'vocabularySubmissions', fields: ['uid', 'studentId'] },
   { name: 'writingSubmissions', fields: ['uid', 'studentId'] },
   { name: 'mockSubmissions', fields: ['uid', 'studentId'] },
+  { name: 'mockDrafts', fields: ['uid', 'studentId'] },
   { name: 'vocabularyDrafts', fields: ['uid', 'studentId'] },
   { name: 'scores', fields: ['uid', 'studentId'] },
   { name: 'submissionAttemptControls', fields: ['uid', 'studentId'] },
@@ -5074,7 +5076,7 @@ function resultDeleteFingerprint({ config, studentId, contentId, records }) {
 
 async function collectManagedResultDeletion({ config, studentId, contentId, schoolId }) {
   const refs = new Map()
-  const counts = { submissions: 0, attemptHistory: 0, attemptControls: 0, attemptRestarts: 0, mockScores: 0, vocabularyDrafts: 0, aiEvaluations: 0 }
+  const counts = { submissions: 0, attemptHistory: 0, attemptControls: 0, attemptRestarts: 0, mockScores: 0, mockDrafts: 0, vocabularyDrafts: 0, aiEvaluations: 0 }
 
   const include = (snap, category) => {
     if (!snap?.exists || refs.has(snap.ref.path)) return
@@ -5108,7 +5110,8 @@ async function collectManagedResultDeletion({ config, studentId, contentId, scho
   const controlRef = db.doc(`${ATTEMPT_CONTROL_COLLECTION}/${attemptControlId(studentId, config.contentType, contentId)}`)
   const draftRef = config.contentType === 'vocabulary'
     ? db.doc(`vocabularyDrafts/${studentId}_${contentId}`)
-    : null
+    : config.contentType === 'mock'
+      ? db.doc('mockDrafts/' + attemptControlId(studentId, 'mock', contentId)) : null
   const canonicalScoreRef = config.contentType === 'mock'
     ? db.doc(`scores/${studentId}_${contentId}`)
     : null
@@ -5191,6 +5194,14 @@ async function collectManagedResultDeletion({ config, studentId, contentId, scho
   if (draftSnap?.exists) allDrafts.set(draftSnap.ref.path, draftSnap)
   for (const snap of allDrafts.values()) {
     const data = snap.data() || {}
+    if (config.contentType === 'mock') {
+      if (data.contentId !== contentId || data.uid !== studentId || data.studentId !== studentId) {
+        throw new HttpsError('failed-precondition', 'Mock draft has inconsistent ownership.')
+      }
+      assertSameSchool(data)
+      include(snap, 'mockDrafts')
+      continue
+    }
     if (data.vocabularyTestId !== contentId) continue
     if (data.uid !== studentId || data.studentId !== studentId) {
       throw new HttpsError('failed-precondition', 'Vocabulary draft has inconsistent ownership. Deletion stopped.')
@@ -5484,6 +5495,11 @@ async function collectLegacyStudentResultPurge({ studentId, schoolId, scope }) {
     }
   }
   if (scope === 'mock') {
+    for (const snap of await legacyCascadeFind('mockDrafts', 'uid', studentId)) {
+      legacyCascadeCheckRecordSchool(snap, schoolId, 'Mock draft')
+      legacyCascadeCheckOwnership(snap.data(), studentId)
+      c.include(snap, 'mockDrafts')
+    }
     // Resource grants are only used to open linked Mock sections. When all
     // results in this student's Mock scope are purged, discard these grants.
     for (const group of ['readings', 'listenings']) {
@@ -5643,6 +5659,13 @@ async function collectLegacyContentPurge({ manager, config, contentId, sourceSna
       legacyCascadeCheckRecordSchool(snap, schoolId, 'Vocabulary draft')
       legacyCascadeCheckOwnership(snap.data() || {})
       c.include(snap, 'vocabularyDrafts')
+    }
+  }
+  if (config.contentType === 'mock') {
+    for (const snap of await legacyCascadeFind('mockDrafts', 'contentId', contentId)) {
+      legacyCascadeCheckRecordSchool(snap, schoolId, 'Mock draft')
+      legacyCascadeCheckOwnership(snap.data())
+      c.include(snap, 'mockDrafts')
     }
   }
   for (const snap of await legacyCascadeFind('studentAccess', 'contentId', contentId)) {
@@ -6016,6 +6039,12 @@ exports.setSubmissionAttemptControl = onCall({ maxInstances: 20 }, async request
   return result
 })
 
+exports.mockDraft = onCall(require('./lib/mockDraft').createMockDraft({
+  db, requireStudent, requireStudentAttemptSource, config: submissionContentConfigFor('mock'),
+  assertDocumentId, attemptControlId, assertCurrent: attemptRestarts.assertCurrent,
+  findCurrentSubmissionRecord, HttpsError
+}))
+
 exports.getStudentSubmissionAttemptState = onCall(async request => {
   const student = await requireStudent(request)
   const data = request.data || {}
@@ -6250,6 +6279,7 @@ async function replaceCurrentSubmissionForOpenAttempt({
     }
 
     transaction.set(current.ref, nextSubmission)
+    if (config.contentType === 'mock') transaction.delete(db.doc('mockDrafts/' + controlId))
 
     if (scoreRef && scoreData) {
       transaction.set(scoreRef, {
@@ -6984,6 +7014,7 @@ exports.submitMockSecure = onCall(async request => {
         throw new HttpsError('already-exists', 'You already submitted this mock test.')
       }
       transaction.create(submissionRef, submissionData)
+      transaction.delete(db.doc('mockDrafts/' + attemptControlId(student.uid, 'mock', mockTestId)))
       transaction.set(scoreRef, { ...scoreData, attemptNumber: 1, attemptSchemaVersion: ATTEMPT_SCHEMA_VERSION })
     })
   } catch (error) {
