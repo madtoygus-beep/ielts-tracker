@@ -57,4 +57,14 @@ function createMockDraft({ db, requireStudent, requireStudentAttemptSource, conf
     })
   }
 }
-module.exports = { createMockDraft }
+// Check the version inside the same transaction that will delete this draft.
+// Clients with a pre-upgrade exam already open have no revision field.
+async function checkMockSubmissionDraft(tx, ref, revision, attempt, generation, HttpsError) {
+  if (revision === undefined) return
+  const saved = (await tx.get(ref)).data()
+  const active = saved && saved.attempt === attempt && saved.generation === generation
+  if ((active ? saved.revision : '') !== revision) {
+    throw new HttpsError('failed-precondition', 'This mock changed on another device. Reload before submitting.', { draftConflict:true })
+  }
+}
+module.exports = { createMockDraft, checkMockSubmissionDraft }

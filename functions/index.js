@@ -6039,7 +6039,8 @@ exports.setSubmissionAttemptControl = onCall({ maxInstances: 20 }, async request
   return result
 })
 
-exports.mockDraft = onCall(require('./lib/mockDraft').createMockDraft({
+const { createMockDraft, checkMockSubmissionDraft } = require('./lib/mockDraft')
+exports.mockDraft = onCall(createMockDraft({
   db, requireStudent, requireStudentAttemptSource, config: submissionContentConfigFor('mock'),
   assertDocumentId, attemptControlId, assertCurrent: attemptRestarts.assertCurrent,
   findCurrentSubmissionRecord, HttpsError
@@ -6186,7 +6187,8 @@ async function replaceCurrentSubmissionForOpenAttempt({
   current,
   submissionData,
   scoreRecord = null,
-  scoreData = null
+  scoreData = null,
+  draftRevision
 }) {
   const controlId = attemptControlId(student.uid, config.contentType, contentId)
   const controlRef = db.doc(`${ATTEMPT_CONTROL_COLLECTION}/${controlId}`)
@@ -6234,6 +6236,10 @@ async function replaceCurrentSubmissionForOpenAttempt({
       )
     }
 
+    if (config.contentType === 'mock') {
+      await checkMockSubmissionDraft(transaction, db.doc('mockDrafts/' + controlId), draftRevision,
+        nextAttemptNumber, submissionData.attemptGeneration, HttpsError)
+    }
     const historyRef = db.doc(
       `${ATTEMPT_HISTORY_COLLECTION}/${attemptHistoryId(controlId, baseAttemptNumber)}`
     )
@@ -6984,7 +6990,8 @@ exports.submitMockSecure = onCall(async request => {
       current: existing,
       submissionData,
       scoreRecord,
-      scoreData
+      scoreData,
+      draftRevision: data.draftRevision
     })
 
     if (!attemptResult.reopened) {
@@ -7013,8 +7020,10 @@ exports.submitMockSecure = onCall(async request => {
       if (snap.exists) {
         throw new HttpsError('already-exists', 'You already submitted this mock test.')
       }
+      const draftRef = db.doc('mockDrafts/' + attemptControlId(student.uid, 'mock', mockTestId))
+      await checkMockSubmissionDraft(transaction, draftRef, data.draftRevision, 1, submissionData.attemptGeneration, HttpsError)
       transaction.create(submissionRef, submissionData)
-      transaction.delete(db.doc('mockDrafts/' + attemptControlId(student.uid, 'mock', mockTestId)))
+      transaction.delete(draftRef)
       transaction.set(scoreRef, { ...scoreData, attemptNumber: 1, attemptSchemaVersion: ATTEMPT_SCHEMA_VERSION })
     })
   } catch (error) {

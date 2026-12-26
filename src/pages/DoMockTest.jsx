@@ -3514,6 +3514,7 @@ export default function DoMockTest() {
       await writer?.flush()
       if (!writer?.canWrite()) return
       const response = await submitMockSecureCall({
+        draftRevision: writer.revision(),
         attemptGeneration,
         mockTestId: mock.id,
         speakingAttemptId: speakingAttempt?.id || null,
@@ -3610,6 +3611,11 @@ export default function DoMockTest() {
       setAlreadySubmitted(true)
       setSectionIndex(sections.length - 1)
     } catch (error) {
+      if (error?.details?.draftConflict) {
+        setSaveStatus('conflict')
+        draftRef.current?.close()
+        return
+      }
       console.error('Could not submit mock test.', error)
 
       // If another tab won a normal first-attempt race, recover the immutable
@@ -6905,12 +6911,12 @@ ${previousLabel} will be permanently locked and you will not be able to return t
             disabled={leaving || submitting} onClick={handleExitMock}
             className="text-sm text-gray-400 hover:text-gray-600"
           >
-            Exit
+            {leaving ? 'Saving…' : 'Exit'}
           </button>
         </div>
       </nav>
 
-      <div className="max-w-7xl mx-auto px-6 py-8">
+      <div inert={leaving || undefined} className="max-w-7xl mx-auto px-6 py-8">
         {attemptState?.open && (
           <div className="mb-5 bg-purple-50 border border-purple-100 rounded-2xl px-5 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>

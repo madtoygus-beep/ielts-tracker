@@ -13,6 +13,7 @@ const { getFirestore, FieldValue } = req('firebase-admin/firestore')
 const { initializeTestEnvironment, assertSucceeds, assertFails } = require('@firebase/rules-unit-testing')
 const { doc, getDoc, setDoc, updateDoc, deleteDoc } = require('firebase/firestore')
 const { createAttemptRestartService, mockSpeakingAttemptId, vocabularyDraftId } = require('../functions/lib/attemptRestart')
+const { checkMockSubmissionDraft } = require('../functions/lib/mockDraft')
 const { createSpeakingService } = require('../functions/lib/speaking/service')
 const { requireCurrentTeacherAcademicStudent } = require('../functions/lib/p0bCurrentAcademicAccess')
 const app = initializeApp({ projectId }, 'attempt-restart-tests'), db = getFirestore(app)
@@ -24,7 +25,7 @@ const declarations = new Map(ast.program.body.filter(node => node.type === 'Func
 // The Admin SDK uses instanceof Promise. Bridge VM promises into its own realm.
 const contextDb = { doc: db.doc.bind(db), collection: db.collection.bind(db), runTransaction: fn => db.runTransaction(async tx => await fn(tx)) }
 const context = vm.createContext({ db: contextDb, FieldValue, HttpsError: Fault, schoolIdOf, createHash,
-  vocabularyDraftId, attemptGeneration: value => typeof value === 'string' ? value : '',
+  vocabularyDraftId, checkMockSubmissionDraft, attemptGeneration: value => typeof value === 'string' ? value : '',
   ATTEMPT_SCHEMA_VERSION: 1, ATTEMPT_CONTROL_COLLECTION: 'submissionAttemptControls', ATTEMPT_HISTORY_COLLECTION: 'submissionAttemptHistory', RESULT_DELETE_MAX_RECORDS: 400,
   toPlain: value => JSON.parse(JSON.stringify(value)) })
 for (const name of ['attemptControlId', 'attemptHistoryId', 'attemptNumberOf', 'submissionMatchesContent', 'attemptHistoryPayload', 'createImmutableSubmission', 'replaceCurrentSubmissionForOpenAttempt', 'clearCurrentVocabularyDraft', 'resultDeleteFingerprint', 'collectManagedResultDeletion']) {
@@ -104,10 +105,19 @@ for (const config of configs) {
     assert.equal(second.nextAttemptNumber, 2)
     await denied(context.replaceCurrentSubmissionForOpenAttempt({ config, student, contentId: 'exam1', source,
       current: await currentRecord(config), submissionData: submission(config, { attemptGeneration: first.attemptGeneration }) }), 'failed-precondition')
+    if (config.contentType === 'mock') {
+      const draft = db.doc(`mockDrafts/${cid}`)
+      await draft.set({ generation:second.attemptGeneration, attempt:2, revision:'current' })
+      await denied(context.replaceCurrentSubmissionForOpenAttempt({ config, student, contentId:'exam1', source,
+        current:await currentRecord(config), draftRevision:'stale',
+        submissionData:submission(config, { attemptGeneration:second.attemptGeneration }) }), 'failed-precondition')
+      assert.equal((await draft.get()).data().revision, 'current')
+    }
     const saved = await context.replaceCurrentSubmissionForOpenAttempt({ config, student, contentId: 'exam1', source,
       current: await currentRecord(config), submissionData: submission(config, { attemptGeneration: second.attemptGeneration }),
-      ...(config.contentType === 'mock' ? { scoreRecord: { ref: db.doc('scores/S1_exam1') }, scoreData: { uid: 'S1', reading: 7 } } : {}) })
+      ...(config.contentType === 'mock' ? { draftRevision:'current', scoreRecord: { ref: db.doc('scores/S1_exam1') }, scoreData: { uid: 'S1', reading: 7 } } : {}) })
     assert.equal(saved.attemptNumber, 2)
+    if (config.contentType === 'mock') assert.equal((await db.doc(`mockDrafts/${cid}`).get()).exists, false)
     assert.equal((await db.doc(`submissionAttemptControls/${cid}`).get()).data().status, 'consumed')
     assert.equal((await history.get()).data().submissionSnapshot.review.overall, 6.5)
     if (config.contentType === 'mock') assert.equal((await history.get()).data().scoreSnapshot.speaking, 7)

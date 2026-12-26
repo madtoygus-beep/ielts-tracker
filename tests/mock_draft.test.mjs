@@ -63,3 +63,15 @@ test('reject an empty intro, stale generation and late writes after submission',
   await call({...save,attempt:2})
   assert.equal(docs.get('mockDrafts/key').attempt,2)
 })
+
+test('submit cannot delete an updated draft, including on a reopened mock', async () => {
+  const tx = { get:async () => ({ data:() => ({ revision:'second', attempt:2, generation:'g' }) }) }
+  const check = (version, attempt = 2, generation = 'g') =>
+    mod.checkMockSubmissionDraft(tx, 'ref', version, attempt, generation, Error)
+  await assert.rejects(check('first'), /failed-precondition/)
+  await assert.rejects(check(''), /failed-precondition/)
+  await check('second')
+  await check('', 3)
+  await check('', 2, 'reset')
+  await check(undefined)
+})

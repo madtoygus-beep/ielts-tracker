@@ -39,7 +39,7 @@ const token = () => Array.from(crypto.getRandomValues(new Uint32Array(4)), n => 
 export function openMockDraft({ key, request, status, ready, decide }) {
   let stopped = false, blocked = false, release, timer, busy, state, savedLocally = false
   let base = '', pending = '', dirty = false, serial = 0, lastSend = 0, lastSection = ''
-  let heartbeat
+  let heartbeat, hasLease = false, restoredClean = false
   const locks = navigator.locks
   const owner = token(), lockKey = key + ':writer'
   // Older browsers use a renewable lease so a crashed tab cannot keep a permanent lock.
@@ -49,7 +49,7 @@ export function openMockDraft({ key, request, status, ready, decide }) {
   const block = reason => { blocked = true; clearTimeout(timer); notify(reason) }
   function canWrite() {
     if (stopped || blocked) return false
-    if (!locks) {
+    if (hasLease) {
       try {
         if (lease()?.owner !== owner) { block('duplicate'); return false }
       } catch { /* compare-and-set on the server still protects storage-disabled browsers */ }
@@ -114,6 +114,13 @@ export function openMockDraft({ key, request, status, ready, decide }) {
   }
   function save(data, changed) {
     if (!canWrite() || !data.sectionIndex) return
+    // Merely opening the same checkpoint on a second device must not create
+    // a new revision and invalidate the active student's next answer.
+    if (!state && restoredClean && lastSection === data.sectionKey) {
+      state = data
+      notify(persist() ? 'synced' : 'cloud')
+      return
+    }
     const moved = lastSection !== data.sectionKey
     lastSection = data.sectionKey
     // Timer-only ticks do not require another network write. Restoration deducts
@@ -152,6 +159,7 @@ export function openMockDraft({ key, request, status, ready, decide }) {
       try {
         if (lease()?.until > Date.now()) { block('duplicate'); return }
         renew()
+        hasLease = true
         heartbeat = setInterval(() => {
           try { if (canWrite()) renew() } catch { /* use cloud storage */ }
         }, 10000)
@@ -175,6 +183,8 @@ export function openMockDraft({ key, request, status, ready, decide }) {
       if (!canWrite()) return
     }
     base = remote?.revision ?? local?.sync?.base ?? ''
+    restoredClean = !!remote?.revision && draft?.sync?.base === remote.revision && !draft.sync.dirty
+    if (restoredClean) lastSection = draft.sectionKey
     notify(remote ? 'ready' : 'offline')
     ready(draft)
   }
@@ -186,5 +196,5 @@ export function openMockDraft({ key, request, status, ready, decide }) {
       try { await begin(); await held } catch { block('unavailable') }
     }).catch(() => block('unavailable'))
   } else void begin().catch(() => block('unavailable'))
-  return { save, flush, close, canWrite, local:() => savedLocally, active:() => !!state }
+  return { save, flush, close, canWrite, revision:() => base, local:() => savedLocally, active:() => !!state }
 }
