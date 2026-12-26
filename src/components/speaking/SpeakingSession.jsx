@@ -54,13 +54,17 @@ export default function SpeakingSession({taskId,mockId,title,config,mode,onCompl
     return true
   }
   const micStarting=useRef(false)
+  const resumedRecording=useRef(null)
   const record=async(test=false)=>{
     if(micStarting.current||['recording','paused'].includes(recorder.current?.state))return
     micStarting.current=true
     let mic
     try{mic=await getMic()}finally{micStarting.current=false}
     if(!live.current)return
-    recordingStarted.current=runtime.now();interrupted.current=false;finishedEarly.current=false;setRecordedSeconds(0)
+    recordingStarted.current=runtime.now()
+    interrupted.current=!test && !!resumedRecording.current && resumedRecording.current===currentRef.current
+    if(interrupted.current)setNotice('Recording resumed during a timed answer. Earlier audio may be missing. This answer will be flagged for teacher review.')
+    finishedEarly.current=false;setRecordedSeconds(0)
     const instance=runtime.recorder(mic);recorder.current=instance
     const recordingChunks=[]
     let stopped=false,finishEarly=false
@@ -109,6 +113,7 @@ export default function SpeakingSession({taskId,mockId,title,config,mode,onCompl
     stream.current?.getTracks().forEach(t=>t.stop())
   }
   const next=async a=>{
+    if(resumedRecording.current){resumedRecording.current=null;setNotice('')}
     setAttempt(a);attemptRef.current=a;setBlob(null);currentRef.current=null;setCurrent(null)
     if(a.nextIndex>=a.questions.length){await finish(a);return}
     if(a.mode==='mock')await begin(a)
@@ -160,6 +165,9 @@ export default function SpeakingSession({taskId,mockId,title,config,mode,onCompl
       if(a.status!=='recording'){setPhase('done');onComplete?.(a);busy.current=false;return}
       if(await recover(a)){busy.current=false;return}
       setBlob(null) // The microphone check is not an answer recording.
+      // No recoverable audio was found on this device. A new stream cannot
+      // include the elapsed portion of an already running recording window.
+      resumedRecording.current=a.mode==='mock' && a.current && clock()>=a.current.recordAt ? a.current : null
       if(a.current){currentRef.current=a.current;setCurrent(a.current);setPhase(a.mode==='mock'?'prompt':a.timedPart2?'preparing':'ready')}
       else if(a.mode==='mock')await begin(a)
       else setPhase('ready')

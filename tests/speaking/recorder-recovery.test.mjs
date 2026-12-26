@@ -71,7 +71,7 @@ function componentRecorderFixture(encode,{startError=false}={}) {
   const expression=declaration.declarations.find(d=>d.id.name==='record').init
   let phase='check',error='',blob=null
   const timers=clock(),saved=new Map(),instances=[]
-  const refs={micStarting:{current:false},busy:{current:false},recorder:{current:null},recorderControl:{current:null},recordingOwner:{current:null},live:{current:true},recordingStarted:{current:0},interrupted:{current:false},finishedEarly:{current:false},attemptRef:{current:{id:'fake',nextIndex:0,mode:'practice',questions:[{}]}},rawKey:{current:null}}
+  const refs={resumedRecording:{current:null},currentRef:{current:null},micStarting:{current:false},busy:{current:false},recorder:{current:null},recorderControl:{current:null},recordingOwner:{current:null},live:{current:true},recordingStarted:{current:0},interrupted:{current:false},finishedEarly:{current:false},attemptRef:{current:{id:'fake',nextIndex:0,mode:'practice',questions:[{}]}},rawKey:{current:null}}
   const context={...refs,Blob,getMic:async()=>({}),runtime:{now:()=>123,recorder:()=>{const instance={state:'inactive',mimeType:'audio/webm',start(){if(startError)throw Error('Native microphone could not start');this.state='recording'},stop(){this.state='inactive'}};instances.push(instance);return instance}},
     setRecordedSeconds:()=>{},key:()=> 'fake-key',outbox:async(key,value)=>{if(value===undefined)return saved.get(key);saved.set(key,value)},setNotice:()=>{},setError:e=>{error=e},setBlob:b=>{blob=b},setChecked:()=>{},setPhase:p=>{phase=p},encode,claimSpeakingRecording,clearSpeakingRecording,
     createSpeakingRecorderStopGuard:(instance,options)=>createSpeakingRecorderStopGuard(instance,{...options,timers}),
@@ -188,4 +188,21 @@ test('retry cannot publish an older converted snapshot when final raw data arriv
   assert.match(f.error,/More recording data/)
   assert.equal(await f.saved.get('fake-key').blob.text(),'first-final')
   assert.equal(f.context.busy.current,false)
+})
+
+test('a new stream midway through a timed mock marks only the interrupted answer', async () => {
+  const f = componentRecorderFixture(async () => new Blob(['WAV']))
+  f.context.attemptRef.current.mode = 'mock'
+  const flags = []
+  f.context.upload = async (_audio, interrupted) => flags.push(interrupted)
+  f.context.resumedRecording.current = { index: 0 }
+  for (const question of [f.context.resumedRecording.current, { index: 1 }]) {
+    f.context.currentRef.current = question
+    await f.context.record(false)
+    const instance = f.instances.at(-1)
+    instance.ondataavailable({ data: new Blob(['source']) })
+    instance.state = 'inactive'
+    await instance.onstop()
+  }
+  assert.deepEqual(flags, [true, false])
 })
