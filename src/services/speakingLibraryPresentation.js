@@ -20,3 +20,16 @@ export function speakingRecordingRows(attempts, search = '') {
     return terms.every(term => text.includes(term))
   }).sort((a, b) => Number(b.startedAt || 0) - Number(a.startedAt || 0) || a.id.localeCompare(b.id))
 }
+
+// Mock recordings are gradable only after their matching full mock has been submitted.
+// A retake can replace the submission head while the earlier recording is retained.
+export function speakingReviewGroups(attempts, mockSubmissions) {
+  const submitted = new Set(mockSubmissions.map(item => item.speakingAttemptId).filter(Boolean))
+  const groups = { pending: [], reviewed: [] }
+  for (const attempt of attempts) {
+    if (attempt.mockId && !submitted.has(attempt.id)) continue
+    if (attempt.status === 'submitted') groups.pending.push(attempt)
+    if (attempt.status === 'reviewed') groups.reviewed.push(attempt)
+  }
+  return groups
+}

@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createTeacherSpeakingLibrary } from '../../src/services/teacherSpeakingLibrary.js'
 import { loadTeacherSpeakingList } from '../../src/services/teacherSpeakingHomework.js'
-import { speakingLibraryRows, speakingRecordingRows } from '../../src/services/speakingLibraryPresentation.js'
+import { speakingLibraryRows, speakingRecordingRows, speakingReviewGroups } from '../../src/services/speakingLibraryPresentation.js'
 
 const task = (n, extra = {}) => ({ id: `set-${String(n).padStart(3, '0')}`, title: `Speaking ${n}`, updatedAt: n,
   config: { questions: [{ part: 1, text: n === 88 ? 'Tell me about astronomy.' : 'Describe your home.' }] }, ...extra })
@@ -122,4 +122,19 @@ test('part, session, archive and multi-word search filters combine over the enti
   const recordings = Array.from({ length: 70 }, (_, n) => ({ id: String(n), title: 'C12 Speaking', studentName: `Learner ${n}`, startedAt: n }))
   assert.equal(speakingRecordingRows(recordings, 'learner 68 c12')[0].id, '68')
   assert.equal(speakingRecordingRows(recordings)[0].id, '69')
+})
+
+test('the shared queue counts submitted practice and only the matching submitted mock', () => {
+  const attempts = [
+    { id: 'practice', status: 'submitted' },
+    { id: 'unfinished', status: 'recording' },
+    { id: 'old', mockId: 'mock', status: 'reviewed' },
+    { id: 'current', mockId: 'mock', status: 'submitted' },
+    { id: 'graded', status: 'reviewed' }
+  ]
+  assert.deepEqual(speakingReviewGroups(attempts, []), { pending: [attempts[0]], reviewed: [attempts[4]] })
+  const head = [{ speakingAttemptId: 'current' }]
+  assert.deepEqual(speakingReviewGroups(attempts, head).pending, [attempts[0], attempts[3]])
+  attempts[3].status = 'reviewed'
+  assert.deepEqual(speakingReviewGroups(attempts, head), { pending: [attempts[0]], reviewed: [attempts[3], attempts[4]] })
 })

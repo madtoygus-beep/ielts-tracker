@@ -11,7 +11,7 @@ const buttonClass = 'shrink-0 rounded-xl px-4 py-2.5 text-xs font-medium disable
 const selectClass = 'border border-gray-200 rounded-xl px-3 py-2 text-xs bg-white text-gray-600 outline-none focus:border-purple-400'
 
 export default function TeacherSpeakingLibrary({
-  user, students = [], classes = [], api, onBack, embedded = false,
+  user, students = [], classes = [], api, onBack, onRoute, embedded = false,
   library: sharedLibrary, search, onSearchChange, viewState, onViewChange, initialReportId = ''
 }) {
   const [report, setReport] = useState(initialReportId || null)
@@ -85,8 +85,8 @@ export default function TeacherSpeakingLibrary({
         <button type="button" className="mb-5 text-sm text-indigo-700" onClick={() => setPreview(null)}>← Speaking library</button>
         <SpeakingTestPreview key={preview.id} title={preview.title} config={preview.config} mode={preview.mode || 'practice'}/>
       </> : report ? <>
-        <button type="button" className="mb-5 text-sm text-indigo-700" onClick={() => setReport(null)}>← Speaking library</button>
-        <SpeakingReport key={report} attemptId={report} staff api={api} aiAvailable={library.aiAvailable}/>
+        <button type="button" className="mb-5 text-sm text-indigo-700" onClick={() => onRoute ? onRoute() : setReport(null)}>← Speaking library</button>
+        <SpeakingReport key={report} attemptId={report} staff api={api} onReviewed={() => library.refresh('attempts')} aiAvailable={library.aiAvailable}/>
       </> : editor ? <section className="mb-8 rounded-2xl border border-gray-100 bg-white p-6">
         <h2 className="font-semibold text-gray-800">{editor.intent === 'assign' ? 'Assign Speaking' : editor.id ? 'Edit Speaking' : 'Create Speaking'}</h2>
         {editor.intent === 'assign' ? <p className="mt-2 text-sm text-slate-600">{editor.title}</p> : <>
@@ -141,7 +141,7 @@ export default function TeacherSpeakingLibrary({
           </div>
         </article>)}</div> : <div className="flex flex-col gap-3">{recordings.map(attempt => <article key={attempt.id} className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
           <div className="min-w-0"><h3 className="break-words text-sm font-semibold text-gray-900">{attempt.title}</h3><p className="mt-2 text-xs text-slate-500">{attempt.studentName} · {new Date(attempt.startedAt).toLocaleDateString()} · {attempt.status}</p><p className="mt-2 text-xs text-slate-500">{attempt.review?.band != null ? `Teacher ${attempt.review.band.toFixed(1)}` : attempt.report?.estimatedBand != null ? `AI estimate ${attempt.report.estimatedBand.toFixed(1)}` : `AI: ${attempt.aiStatus || 'not_requested'}`}</p></div>
-          <button type="button" aria-label={`Open report ${attempt.studentName} ${attempt.title}`} className={`${buttonClass} border border-gray-200 text-indigo-700`} onClick={() => setReport(attempt.id)}>Open report →</button>
+          <button type="button" aria-label={`Open report ${attempt.studentName} ${attempt.title}`} className={`${buttonClass} border border-gray-200 text-indigo-700`} onClick={() => onRoute ? onRoute('report', attempt.id) : setReport(attempt.id)}>Open report →</button>
         </article>)}</div>}
         {!loading && !listError && loaded && !shownCount && <p className="rounded-xl bg-gray-50 p-4 text-sm text-gray-400">{tab === 'tasks' ? 'No Speaking sets match your search and filters.' : 'No student recordings match your search.'}</p>}
       </section>}

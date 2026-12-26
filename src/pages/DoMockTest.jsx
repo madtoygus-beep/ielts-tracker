@@ -3425,14 +3425,14 @@ export default function DoMockTest() {
           ? {
               label: 'Task 1',
               words: countWords(writingAnswers.task1),
-              minimum: 50
+              minimum: 21
             }
           : null,
         hasWritingTask2
           ? {
               label: 'Task 2',
               words: countWords(writingAnswers.task2),
-              minimum: 100
+              minimum: 21
             }
           : null
       ]
@@ -3445,7 +3445,7 @@ export default function DoMockTest() {
           .join('\n')
 
         const continueAnyway = window.confirm(
-          `Your Writing is below the AI feedback minimum.\n\n${warningLines}\n\nYou may still submit your exam for teacher review. Short tasks will not be sent for AI evaluation. Continue?`
+          `These tasks are below the 21-word minimum for AI feedback.\n\n${warningLines}\n\nYou may still submit your exam for teacher review. Short tasks will not be sent for AI evaluation. Continue?`
         )
 
         if (!continueAnyway) return
@@ -3707,7 +3707,10 @@ export default function DoMockTest() {
       (!enabledSections.writing || writingLocked)
 
     if (allEnabledSectionsLocked) {
-      if (mock?.speakingConfig?.enabled && !speakingAttempt) {
+      // Speaking locks the earlier skills on entry. This is not a timeout.
+      // Even after its recordings are committed the learner must confirm the full exam.
+      if (mock?.speakingConfig?.enabled) {
+        if (speakingAttempt) return
         const index = sections.findIndex(s => s.key === 'speaking')
         if (index >= 0) { setSectionIndex(index); setMaxUnlockedSectionIndex(v => Math.max(v,index)) }
         return
@@ -3857,6 +3860,8 @@ ${previousLabel} will be permanently locked and you will not be able to return t
       if (!confirmed) return
     }
 
+    const enteringSpeaking = sections[sectionIndex + 1]?.key === 'speaking'
+    const destination = enteringSpeaking ? 'Continue to Speaking? Writing will be locked.' : 'Continue to Review?'
     if (activeSection.key === 'writing-task1') {
       const task1Words = countWords(writingAnswers.task1)
 
@@ -3865,7 +3870,7 @@ ${previousLabel} will be permanently locked and you will not be able to return t
           `Task 1 currently has ${task1Words} words. The recommended minimum is 150 words. ${
             hasWritingTask2
               ? 'Continue to Task 2?'
-              : 'Continue to Review?'
+              : destination
           }`
         )
 
@@ -3878,13 +3883,18 @@ ${previousLabel} will be permanently locked and you will not be able to return t
 
       if (task2Words < 250) {
         const confirmed = window.confirm(
-          `Task 2 currently has ${task2Words} words. The recommended minimum is 250 words. Continue to Review?`
+          `Task 2 currently has ${task2Words} words. The recommended minimum is 250 words. ${destination}`
         )
 
         if (!confirmed) return
       }
     }
 
+    const confirmedShortWriting =
+      (activeSection.key === 'writing-task1' && countWords(writingAnswers.task1) < 150) ||
+      (activeSection.key === 'writing-task2' && countWords(writingAnswers.task2) < 250)
+    if (enteringSpeaking && !confirmedShortWriting &&
+      !window.confirm('Continue to Speaking? Previous sections will be locked. You will review the mock before final submission.')) return
     goToSection(sectionIndex + 1)
   }
 
@@ -7068,6 +7078,7 @@ ${previousLabel} will be permanently locked and you will not be able to return t
 
         {activeSection.key === 'writing-task2' && renderWritingTask2()}
 
+        {activeSection.key === 'speaking' && <p className="mb-4 text-sm text-gray-600">After your last recording, review the mock and select Submit to finish.</p>}
         {activeSection.key === 'speaking' && <MockSpeakingSection user={user} mockId={mock.id} title={mock.title} config={mock.speakingConfig} onComplete={value => {
           setSpeakingAttempt(value)
           lockListeningSection(); lockReadingSection(); setWritingLocked(true)
@@ -7089,7 +7100,7 @@ ${previousLabel} will be permanently locked and you will not be able to return t
               onClick={nextSection}
               className="bg-purple-600 text-white rounded-xl px-6 py-3 text-sm font-medium hover:bg-purple-700"
             >
-              Next Section →
+              {sections[sectionIndex + 1]?.key === 'speaking' ? 'Continue to Speaking →' : 'Next Section →'}
             </button>
           </div>
         )}

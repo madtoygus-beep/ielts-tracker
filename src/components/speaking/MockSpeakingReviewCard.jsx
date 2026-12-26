@@ -9,6 +9,6 @@ export default function MockSpeakingReviewCard({ attempt, config }) {
       ? summary.missing ? `${summary.missing} question(s) without a recording` : 'All recordings saved'
       : 'Speaking not completed'}</p>
     {summary.interrupted > 0 && <p className="mt-2 text-xs text-amber-800">{summary.interrupted} interrupted recording(s) · teacher review recommended</p>}
-    {summary.submitted && <p className="mt-2 text-xs font-medium text-emerald-700">Submitted · recordings locked</p>}
+    {summary.submitted && <p className="mt-2 text-xs font-medium text-emerald-700">Recordings locked · submit the mock below</p>}
   </section>
 }

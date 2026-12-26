@@ -1,3 +1,5 @@
+import SpeakingReviews from '../components/speaking/SpeakingReviews'
+import { speakingReviewGroups } from '../services/speakingLibraryPresentation'
 import AttemptOptionsActions from '../components/AttemptOptionsActions'
 import { speakingExamMinutes } from '../services/speakingExam'
 import SpeakingWorkspaceView from '../components/speaking/SpeakingWorkspaceView'
@@ -381,7 +383,7 @@ const TEACHER_NAV_ITEMS = [
   { id: 'overview', label: 'Overview', icon: 'overview', description: 'Your daily priorities, assignments and teaching activity' },
   { id: 'students', label: 'Students & Classes', icon: 'students', description: 'Student progress, assignments, attempts and class management' },
   { id: 'library', label: 'Content Library', icon: 'library', description: 'Create, preview, assign and reuse your IELTS content' },
-  { id: 'reviews', label: 'Reviews', icon: 'reviews', description: 'Grade Writing and Mock Writing submissions' },
+  { id: 'reviews', label: 'Reviews', icon: 'reviews', description: 'Grade Writing, Mock Writing and Speaking submissions' },
   { id: 'analytics', label: 'Analytics', icon: 'analytics', description: 'Explore reading, listening and vocabulary performance' },
   { id: 'communication', label: 'Messages & Materials', icon: 'communication', description: 'Send messages and share teaching materials' },
 ]
@@ -823,6 +825,7 @@ export default function TeacherDashboard() {
 
   const openTeacherSection = id => {
     setCreateMenuOpen(false)
+    if (id === 'reviews') void speakingHomework.refresh('attempts')
     if (id === 'library') {
       setActiveTab(lastLibraryTab)
     } else {
@@ -2488,8 +2491,9 @@ export default function TeacherDashboard() {
     submission => getMockTask1Answer(submission) || getMockTask2Answer(submission)
   ).length
 
-  const totalPendingWritingReviews =
-    pendingWritingReviews.length + pendingMockWritingReviews.length
+  const speakingReviews = speakingReviewGroups(speakingHomework.attempts, currentMockSubmissions)
+  const totalPendingReviews =
+    pendingWritingReviews.length + pendingMockWritingReviews.length + speakingReviews.pending.length
 
   const reviewedWritingCount =
     currentWritingSubmissions.filter(submission => submission.reviewed).length +
@@ -6530,7 +6534,7 @@ export default function TeacherDashboard() {
     const term = librarySearchTerm.trim().toLowerCase()
     return !term || String(item?.title || '').toLowerCase().includes(term)
   }
-  const allReviewCount = reviewedWritingReviews.length + reviewedMockWritingReviews.length
+  const allReviewCount = reviewedWritingReviews.length + reviewedMockWritingReviews.length + speakingReviews.reviewed.length
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
@@ -6554,8 +6558,8 @@ export default function TeacherDashboard() {
                   className={`w-full flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-left transition-colors ${teacherSectionId === item.id ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'}`}>
                   <TeacherIcon name={item.icon} />
                   <span className="min-w-0 flex-1">{item.label}</span>
-                  {item.id === 'reviews' && totalPendingWritingReviews > 0 && (
-                    <span className="shrink-0 text-[11px] rounded-md bg-amber-100 px-2 py-0.5 text-amber-800">{totalPendingWritingReviews}</span>
+                  {item.id === 'reviews' && totalPendingReviews > 0 && (
+                    <span className="shrink-0 text-[11px] rounded-md bg-amber-100 px-2 py-0.5 text-amber-800">{totalPendingReviews}</span>
                   )}
                 </button>
               ))}
@@ -6597,7 +6601,7 @@ export default function TeacherDashboard() {
                   aria-current={teacherSectionId === item.id ? 'page' : undefined}
                   className={`shrink-0 flex items-center gap-2 px-3 py-2.5 rounded-lg text-xs font-medium ${teacherSectionId === item.id ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600 hover:bg-slate-100'}`}>
                   <TeacherIcon name={item.icon} className="h-4 w-4" />{item.label}
-                  {item.id === 'reviews' && totalPendingWritingReviews > 0 && <span className="text-[10px] bg-amber-100 text-amber-800 rounded px-1.5">{totalPendingWritingReviews}</span>}
+                  {item.id === 'reviews' && totalPendingReviews > 0 && <span className="text-[10px] bg-amber-100 text-amber-800 rounded px-1.5">{totalPendingReviews}</span>}
                 </button>
               ))}
             </nav>
@@ -6677,7 +6681,7 @@ export default function TeacherDashboard() {
                   {[
                     { label: 'Students', value: students.length, icon: 'students', note: 'Assigned learners', target: 'students' },
                     { label: 'Active content', value: activeContentCount, icon: 'library', note: 'Across five IELTS modules', target: 'library' },
-                    { label: 'Pending reviews', value: totalPendingWritingReviews, icon: 'reviews', note: 'Writing and Mock Writing', target: 'reviews' },
+                    { label: 'Pending reviews', value: totalPendingReviews, icon: 'reviews', note: 'Writing, Mock Writing and Speaking', target: 'reviews' },
                     { label: 'Homework completion', value: `${overallHomeworkProgress.rate}%`, icon: 'analytics', note: `${overallHomeworkProgress.completed} of ${overallHomeworkProgress.assigned} assigned`, target: 'analytics' },
                   ].map(metric => (
                     <button key={metric.label} type="button" onClick={() => openTeacherSection(metric.target)}
@@ -6698,10 +6702,15 @@ export default function TeacherDashboard() {
                         <h2 className="text-base font-semibold text-slate-900">Needs your attention</h2>
                         <p className="text-sm text-slate-500 mt-1">Important work, without searching through the library</p>
                       </div>
-                      {totalPendingWritingReviews > 0 && <span className="shrink-0 text-[11px] rounded-md bg-amber-50 text-amber-700 px-2 py-1">{totalPendingWritingReviews} pending</span>}
+                      {totalPendingReviews > 0 && <span className="shrink-0 text-[11px] rounded-md bg-amber-50 text-amber-700 px-2 py-1">{totalPendingReviews} pending</span>}
                     </div>
-                    {totalPendingWritingReviews > 0 ? (
+                    {totalPendingReviews > 0 ? (
                       <div className="space-y-3">
+                        {speakingReviews.pending.length > 0 && <button type="button"
+                          onClick={() => { setReviewView('pending'); openTeacherSection('reviews') }}
+                          className="w-full rounded-xl border border-slate-200 px-4 py-3 text-left text-sm font-medium text-indigo-700">
+                          Speaking · {speakingReviews.pending.length} pending →
+                        </button>}
                         {pendingWritingReviews.slice(0, 3).map(item => (
                           <div key={`writing-${item.submission.id}`} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 px-4 py-3">
                             <div className="min-w-0">
@@ -6728,7 +6737,7 @@ export default function TeacherDashboard() {
                     ) : (
                       <div className="flex items-start gap-3 rounded-xl border border-emerald-100 bg-emerald-50/60 px-4 py-4">
                         <TeacherIcon name="check" className="h-5 w-5 text-emerald-700 mt-0.5" />
-                        <div><p className="text-sm font-semibold text-emerald-800">All writing reviews are up to date</p><p className="text-xs text-emerald-700 mt-1">New submissions will appear here automatically.</p></div>
+                        <div><p className="text-sm font-semibold text-emerald-800">{speakingHomework.attemptsError || (speakingHomework.attemptsLoading ? 'Checking Speaking reviews…' : 'All reviews are up to date')}</p><p className="text-xs text-emerald-700 mt-1">Open Reviews to refresh submissions.</p></div>
                       </div>
                     )}
                   </section>
@@ -7521,7 +7530,7 @@ export default function TeacherDashboard() {
               <nav aria-label="Review status" className="inline-flex rounded-xl border border-slate-200 bg-white p-1.5 gap-1 self-start">
                 <button type="button" onClick={() => setReviewView('pending')}
                   className={`rounded-lg px-4 py-2.5 text-sm font-medium ${reviewView === 'pending' ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-100'}`}>
-                  Pending <span className="ml-1 opacity-80">({totalPendingWritingReviews})</span>
+                  Pending <span className="ml-1 opacity-80">({totalPendingReviews})</span>
                 </button>
                 <button type="button" onClick={() => setReviewView('reviewed')}
                   className={`rounded-lg px-4 py-2.5 text-sm font-medium ${reviewView === 'reviewed' ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-100'}`}>
@@ -7530,6 +7539,7 @@ export default function TeacherDashboard() {
               </nav>
               <p className="text-xs text-slate-500">Teacher grading is optional. Saved AI reports are independent and never require teacher approval.</p>
             </div>
+            <SpeakingReviews key={reviewView} attempts={speakingReviews[reviewView]} library={speakingHomework} view={reviewView}/>
             {reviewView === 'pending' && (<>
 <div className="bg-white border border-gray-100 rounded-2xl p-6 mb-8">
           <div className="flex items-center justify-between gap-4 mb-4">
@@ -8299,7 +8309,7 @@ export default function TeacherDashboard() {
                       {[
                         ['mock', '🧠 Mock History'],
                         ['homework', '📚 Homework'],
-                        ['reviews', '✍ Writing Reviews']
+                        ['reviews', 'Reviews']
                       ].map(([key, label]) => (
                         <button
                           key={key}
@@ -9034,6 +9044,8 @@ export default function TeacherDashboard() {
 
                     {selectedStudentSection === 'reviews' && (
                       <>
+                    <SpeakingReviews studentId={student.id} library={speakingHomework}
+                      attempts={[...speakingReviews.pending, ...speakingReviews.reviewed]}/>
                     <div>
                       <h3 className="text-sm font-semibold text-gray-700 mb-3">
                         Writing homework results
