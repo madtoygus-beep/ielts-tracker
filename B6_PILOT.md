@@ -45,7 +45,11 @@ Bu belge yayın izni değildir. Her canlı adım, kullanıcının sürümü ve h
   - Teslim düğmesi önce tepki vermedi. Neden sitede değil, Claude'un aynı sekmede onay penceresini geçici koduyla değiştirip bırakmasıydı. Sayfa yenilenince düzeldi. Canlı denemelerde sayfaya kod bırakılmaz, bırakıldıysa sayfa yenilenir.
   - İki şıklı soruda tek doğru şık 1 puan getiriyor, ama inceleme ekranı soruyu "Wrong" gösteriyor. Okul ekranında da aynı.
 - **İlk canlı iade · 27 Aralık 2026, 22.35.** Deneme hesabının hakkı "Telefon denemesi" gerekçesiyle panelden geri verildi. Eski puan yönetici listesinde kaldı.
-- **7. adımda kalan.** Gerçek telefon denemesi, hak hazır. Bu bitmeden başka öğrenciye hak verilmez.
+- **Telefon provası · 27 Aralık 2026.** Claude, uydurma içerikli demoda iPhone 18 Pro simülatörü (Safari) ve tarayıcının Android Chrome taklidiyle (375 × 812) denedi. Başlatma, seçim listesi, yenileme ve teslim geçti; puanlar beklenen gibi (iPhone 3/13, Android 12/13). iPhone'da başka uygulamaya geçip dönünce süre doğru sürdü. Android emülatörü kurulu değil, Android klavyesi denenmedi. Canlı hesap ve hak kullanılmadı. Bulunanlar, henüz düzeltilmedi:
+  - **Türkçe klavye puan kaybettiriyor.** iPhone klavyesi ilk harfi büyütüp "İn" yazdı. Puanlama "İnsects" ve "ınsects" cevabını "insects" ile eşleştirmiyor, 0 veriyor. `functions/lib/grading.js` ortak olduğu için okul Reading ve Listening de etkilenir.
+  - **iPhone'da sayfa büyüyor.** Cevap kutularının yazısı 14 piksel. Dokununca Safari yakınlaştırıyor, klavye açıkken süre görünmüyor, klavye kapanınca ve sayfa yenilenince sayfa büyük kalıyor. Eski okul ekranındaki kutular da aynı boyda.
+  - **Teslimden sonra puan görünmüyor.** Sayfa bulunduğu yerde kalıyor, puan için yukarı kaydırmak gerekiyor.
+- **7. adımda kalan.** Yukarıdaki ilk iki sorunun kararı, sonra gerçek telefon denemesi. Hak hazır. Bu bitmeden başka öğrenciye hak verilmez.
 
 ## Sıra
 

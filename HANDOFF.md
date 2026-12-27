@@ -4,7 +4,7 @@
 
 **Son tamamlanan adım** — Self-Study Manager panelinde bireysel Reading denemeleri listeleniyor ve gerekçeli teknik iade yapılabiliyor (Claude Code, yerel). [Kapalı pilot planı](B6_PILOT.md) hazır. 27 Aralık 2026'da kullanıcı onayıyla `0a36ef9` sürümünden yalnızca `selfStudyReading` işlevi canlıya yayınlandı. Web de kullanıcı onayıyla canlıda, son sürüm `5371965`. Pilot açık, ödeme kapalı.
 
-**Sıradaki iş** — [Pilot planının](B6_PILOT.md) 7. adımı. **Pilot canlıda açık**, yalnızca Padel sınavı ve yalnızca bireysel deneme hesabı için. İlk canlı deneme bilgisayarda tamamlandı ve doğru puanlandı. Hak telefon denemesi için iade edildi, kullanıcı sınavı gerçek telefonda çözecek. Bu bitmeden başka öğrenciye hak verilmez. Sorun çıkarsa `selfStudySettings/readingPilot` belgesinde `enabled` değeri `false` yapılır.
+**Sıradaki iş** — [Pilot planının](B6_PILOT.md) 7. adımı. **Pilot canlıda açık**, yalnızca Padel sınavı ve yalnızca bireysel deneme hesabı için. İlk canlı deneme bilgisayarda tamamlandı ve doğru puanlandı. Hak telefon denemesi için iade edildi. Simülatör provasında Türkçe büyük İ puanlaması ve iPhone yakınlaştırması sorunları bulundu, ayrıntı pilot planında; düzeltme kullanıcının onayını bekliyor. Bu bitmeden başka öğrenciye hak verilmez. Sorun çıkarsa `selfStudySettings/readingPilot` belgesinde `enabled` değeri `false` yapılır.
 
 - Canlıda işlev ve bireysel ekranlar var. Web `5371965`, önceki sürüm `58b64be`. Diğer 99 işlev farklı kayıtlardan yayınlanmış, toplu işlev yayını yapma. Ayrıntı [pilot planında](B6_PILOT.md).
 - Pilot anahtarı ekrandan değil Firebase konsolundan değiştirilir. Gerçek telefon ve gerçek sınav içeriği denenmedi.
