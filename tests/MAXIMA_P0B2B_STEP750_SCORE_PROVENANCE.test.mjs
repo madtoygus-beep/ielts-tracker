@@ -62,6 +62,44 @@ test('teacher manual score creates only with narrow legitimate keys and grade va
   const snap=await assertSucceeds(getDoc(score(T,'manualOK')))
   assert.equal(snap.data().addedBy,T)
 })
+test('all 19 manual bands work as numbers and legacy strings on create and update',async()=>{
+  const bands=value=>({listening:value,reading:value,writing:value,speaking:value,overall:value})
+  const client=db(T)
+  for(let half=0;half<=18;half++){
+    const n=half/2
+    const numeric=doc(client,'scores',`numeric${half}`)
+    const legacy=doc(client,'scores',`legacy${half}`)
+    await assertSucceeds(setDoc(numeric,manual(bands(n))))
+    await assertSucceeds(setDoc(legacy,manual(bands(n.toFixed(1)))))
+    await assertSucceeds(updateDoc(numeric,bands(String(n))))
+    await assertSucceeds(updateDoc(legacy,bands(n)))
+  }
+})
+test('malformed bands are denied before conversion on create and update',async()=>{
+  const current=score(T,'manualBands')
+  await assertSucceeds(setDoc(current,manual()))
+  const cleanDenial=async (operation,write)=>{
+    const err=await assertFails(write)
+    assert.equal(err.code,'permission-denied')
+    // The emulator probes both operations, even update on a nonexistent doc.
+    // Require a final false decision for the operation actually attempted.
+    assert.match(err.message.trim(),new RegExp(`false for '${operation}' @ L[0-9]+$`))
+    assert.doesNotMatch(err.message,/1000 expressions|too many calls|type error|null value error|unable to evaluate/i)
+  }
+  // 6.25 would still round to the original overall, so rounding alone cannot reject it.
+  for(const reading of [6.25,6.75,'6.25','6.50','06.5','6.5 ','6e0','',null,true,{},[6.5],NaN,Infinity,-0.5,9.5]){
+    await cleanDenial('create',setDoc(score(T,'badBand'),manual({reading})))
+    await cleanDenial('update',updateDoc(current,{reading}))
+  }
+  assert.deepEqual((await getDoc(current)).data(),manual())
+})
+test('manual overall rounds both quarter-band ties up for mixed numeric and string scores',async()=>{
+  const current=score(T,'tie')
+  await assertSucceeds(setDoc(current,manual({listening:6,reading:'6',writing:7,speaking:'6.0',overall:'6.5'})))
+  await deniedUpdate(T,'tie',{overall:6})
+  await deniedUpdate(T,'tie',{reading:8,overall:6.5})
+  await assertSucceeds(updateDoc(current,{reading:8,overall:7}))
+})
 test('forged AI / server provenance / moderation / mock linkage rejected at manual CREATE',async()=>{
   for(const attack of [
     {gradedByServer:true},{aiEstimatedWritingBand:9},{excludedFromStats:true},

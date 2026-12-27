@@ -43,7 +43,10 @@ const asData = async (db, name, value) => setDoc(doc(db, name), value)
 
 async function main() {
   const rules = fs.readFileSync(path.resolve(__dirname, 'firestore.rules'), 'utf8')
-  if (!rules.includes('match /mockResourceAccess/') || !rules.includes('studentCanGetMockResource')) {
+  const policy = rules.replace(/\/\/[^\n]*/g, '')
+  if (!policy.includes('match /mockResourceAccess/') ||
+      !policy.includes('validMockAccessReference(request.resource.data, collectionName, sourceId)') ||
+      !policy.includes('studentCanGetMockWriting(id, resource.data)')) {
     throw new Error('Missing scoped Mock Writing rules: aborting.')
   }
   const env = await initializeTestEnvironment({ projectId: PROJECT, firestore: { rules } })

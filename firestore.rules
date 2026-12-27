@@ -1,6 +1,10 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    // scores/{scoreId}: manual scores require four bands and a derived overall.
+    // Each band is a number or a legacy decimal string, 0 through 9 in half steps.
+    // The learner, school, teacher and source are immutable on teacher edits.
+    // Graded submissions and Mock scores are created by the server only.
 
     // ============================================================
     // AUTH / ROLE HELPERS
@@ -275,20 +279,9 @@ service cloud.firestore {
         );
     }
 
-    function studentCanGetMockResource(collectionName, sourceId) {
-      return isStudent()
-        && exists(/databases/$(database)/documents/mockResourceAccess/$(request.auth.uid)/$(collectionName)/$(sourceId))
-        && validMockAccessReference(
-          get(/databases/$(database)/documents/mockResourceAccess/$(request.auth.uid)/$(collectionName)/$(sourceId)).data,
-          collectionName,
-          sourceId
-        );
-    }
-
     // REPAIR MOCK-WRITING-R1: read-only fast path for a linked private Writing.
-    // The generic grant validator above is retained for WRITE validation and
-    // objective resources. Calling it from a Writing GET re-fetches the very
-    // source document being read, causing Firestore's 1000-expression limit.
+    // The generic validator handles grant writes. Using it for a Writing GET
+    // re-fetches the source and can exceed Firestore's 1000-expression limit.
     // Here resource.data is already the live Writing document: validate against
     // it directly while rechecking the active mock assignment and source owner.
     function mockWritingGrantContext(mockData, mockId, sourceId, sourceData) {
@@ -336,8 +329,7 @@ service cloud.firestore {
     //   - the raw source is in the same school and the Mock creator may use it
     //     (school-library item, own item, or an approved admin's Mock).
     //
-    // This is the same set of checks as studentCanGetMockResource, evaluated in
-    // ONE pass: each document (grant, user, school, entitlement, Mock, raw
+    // These checks run in one pass. Each document (grant, user, school, entitlement, Mock, raw
     // source) is fetched once and kept in a local, instead of being re-fetched
     // and re-validated by nested helpers (isStudent, studentHasActiveAccess and
     // currentSchoolId each re-run user/school lookups). Why it matters: one
@@ -347,8 +339,7 @@ service cloud.firestore {
     // the common path and 10 on the most expensive ownership path.
     //
     // The raw source is read by the RULE only; its data never reaches the
-    // student. studentCanGetMockResource / validMockAccessReference stay as-is
-    // for validating client WRITES to mockResourceAccess.
+    // student. Client writes to mockResourceAccess use validMockAccessReference.
     // ============================================================
 
     function studentCanGetMockObjective(collectionName, sourceId) {
@@ -457,20 +448,6 @@ service cloud.firestore {
         && parentData.get('archived', false) != true;
     }
 
-    // Repair 08C: new student submissions use one deterministic document
-    // per student + assignment. Student updates remain forbidden, so a second
-    // attempt becomes an update request and is denied.
-    function expectedSubmissionId(parentId) {
-      return request.auth.uid + '_' + parentId;
-    }
-
-    function hasExpectedSubmissionId(documentId, parentId) {
-      return isStudent()
-        && parentId is string
-        && parentId != ''
-        && documentId == expectedSubmissionId(parentId);
-    }
-
     // AUD-FIX1: The browser may only hide/restore a result. Every identity,
     // attempt, answer, grade, AI choice and billing field is server-owned.
     // A frozen/missing G1 gate pauses even this narrow admin metadata operation.
@@ -542,10 +519,6 @@ service cloud.firestore {
         && schoolIdOf(data) == currentSchoolId();
     }
 
-    function teacherCurrentAcademicParent(data) {
-      return teacherCurrentAcademicRecord(data);
-    }
-
     // P0-B2B: list queries must prove BOTH student identity fields.
     // Legacy records missing uid may use authorized direct GET, but are NOT
     // safe for client collection LIST; a separate authorized migration is needed.
@@ -569,14 +542,7 @@ service cloud.firestore {
         );
     }
 
-    // ============================================================
-    // REPAIR 08A: INITIAL RECORD VALIDATION (NO DATA MIGRATION)
-    // These checks validate shape and ownership, not answer correctness.
-    // Client-side scoring remains in this release; Repair 08C locks new submissions
-    // to deterministic document IDs. Existing random-ID submissions remain readable.
-    // REPAIR 08B above now restricts reads to assignments or validated Mock links.
-    // ============================================================
-
+    // Keep the legacy client teacher ID order for vocabulary draft validation.
     function clientTeacherIdsOf(data) {
       let teacherId = data.get('teacherId', '');
       let createdBy = data.get('createdBy', '');
@@ -586,152 +552,6 @@ service cloud.firestore {
           ? (createdBy != '' && createdBy != teacherId
             ? [teacherId, createdBy] : [teacherId])
           : (createdBy != '' ? [createdBy] : []);
-    }
-
-    function initialSubmissionFields() {
-      return [
-        'uid', 'studentId', 'studentEmail', 'studentName', 'schoolId',
-        'teacherId', 'teacherIds', 'submittedAt', 'finishedLate',
-        'autoSubmitted', 'archived'
-      ];
-    }
-
-    function validInitialSubmissionFields(data, extraFields) {
-      return data.keys().hasOnly(initialSubmissionFields().concat(extraFields))
-        && data.submittedAt is string
-        && data.get('studentEmail', '') is string
-        && data.get('studentName', '') is string
-        && data.get('finishedLate', false) is bool
-        && data.get('autoSubmitted', false) is bool
-        && data.get('archived', false) == false;
-    }
-
-    function validBandOrNull(value) {
-      return value == null || (value is number && value >= 0 && value <= 9);
-    }
-
-    function validBandOrBlank(value) {
-      return value == '' || (value is number && value >= 0 && value <= 9);
-    }
-
-    function validCounts(result) {
-      return result is map
-        && result.correct is int && result.total is int
-        && result.total >= 0 && result.correct >= 0
-        && result.correct <= result.total;
-    }
-
-    function validObjectiveResult(result) {
-      return validCounts(result)
-        && result.keys().hasOnly(['correct', 'total', 'band', 'percentage'])
-        && validBandOrNull(result.get('band', null))
-        && result.get('percentage', 0) is number
-        && result.get('percentage', 0) >= 0
-        && result.get('percentage', 0) <= 100;
-    }
-
-    function validObjectiveSubmission(data, parentField) {
-      return validInitialSubmissionFields(data, [
-          parentField, 'answers', 'result', 'flaggedQuestions',
-          'studentNote', 'highlights'
-        ])
-        && data.answers is map
-        && validObjectiveResult(data.result)
-        && data.get('flaggedQuestions', []) is list
-        && data.get('studentNote', '') is string;
-    }
-
-    function validVocabularySubmission(data) {
-      return validInitialSubmissionFields(data, [
-          'vocabularyTestId', 'vocabularyId', 'testId', 'homeworkId',
-          'vocabularyTitle', 'matchingViewVersion', 'answers', 'result'
-        ])
-        && data.answers is map
-        && validObjectiveResult(data.result)
-        && data.get('vocabularyId', data.vocabularyTestId) == data.vocabularyTestId
-        && data.get('testId', data.vocabularyTestId) == data.vocabularyTestId
-        && data.get('homeworkId', data.vocabularyTestId) == data.vocabularyTestId
-        && data.get('matchingViewVersion', 1) == 1;
-    }
-
-    function validWritingSubmission(data) {
-      return validInitialSubmissionFields(data, [
-          'writingId', 'contentType', 'writingMode', 'task1Enabled',
-          'task2Enabled', 'task1Answer', 'task2Answer', 'task1WordCount',
-          'task2WordCount', 'reviewed', 'review'
-        ])
-        && data.task1Answer is string && data.task2Answer is string
-        && data.task1WordCount is int && data.task1WordCount >= 0
-        && data.task2WordCount is int && data.task2WordCount >= 0
-        && data.get('task1Enabled', true) is bool
-        && data.get('task2Enabled', true) is bool
-        && data.get('reviewed', false) == false
-        && data.get('review', null) == null;
-    }
-
-    function validMockSkillResult(result) {
-      return validCounts(result)
-        && result.keys().hasOnly([
-          'enabled', 'correct', 'total', 'band', 'passages'
-        ])
-        && result.get('enabled', true) is bool
-        && validBandOrNull(result.get('band', null))
-        && result.get('passages', []) is list;
-    }
-
-    function validInitialMockWriting(result) {
-      return result is map
-        && result.keys().hasOnly([
-          'enabled', 'status', 'writingMode', 'task1Enabled', 'task2Enabled',
-          'task1WordCount', 'task2WordCount'
-        ])
-        && result.get('enabled', true) is bool
-        && result.get('status', '') == (result.get('enabled', true)
-          ? 'pending_review' : 'not_included')
-        && result.get('task1Enabled', true) is bool
-        && result.get('task2Enabled', true) is bool
-        && result.task1WordCount is int && result.task1WordCount >= 0
-        && result.task2WordCount is int && result.task2WordCount >= 0;
-    }
-
-    function validInitialMockResult(result) {
-      return result is map
-        && result.keys().hasOnly([
-          'enabledSections', 'listening', 'reading', 'writing', 'overallEstimate'
-        ])
-        && validMockSkillResult(result.listening)
-        && validMockSkillResult(result.reading)
-        && validInitialMockWriting(result.writing)
-        && validBandOrNull(result.get('overallEstimate', null));
-    }
-
-    function validMockSubmission(data) {
-      return validInitialSubmissionFields(data, [
-          'mockTestId', 'title', 'mockType', 'contentType', 'enabledSections',
-          'writingMode', 'task1Enabled', 'task2Enabled', 'sectionTimeLimits',
-          'listeningId', 'listeningIds', 'readingIds', 'writingId',
-          'listeningAnswers', 'readingAnswers', 'writingAnswers', 'result',
-          'tabSwitchCount', 'timing', 'status'
-        ])
-        && data.listeningAnswers is map && data.readingAnswers is map
-        && data.writingAnswers is map
-        && data.writingAnswers.keys().hasOnly(['task1', 'task2'])
-        && data.writingAnswers.get('task1', '') is string
-        && data.writingAnswers.get('task2', '') is string
-        && data.get('status', 'submitted') == 'submitted'
-        && validInitialMockResult(data.result);
-    }
-
-    function validInitialMockScoreFields(data) {
-      return data.keys().hasOnly([
-          'uid', 'studentId', 'studentEmail', 'schoolId', 'teacherId',
-          'teacherIds', 'date', 'source', 'mockTestId', 'listening',
-          'reading', 'writing', 'speaking', 'overall', 'createdAt'
-        ])
-        && data.get('writing', '') == '' && data.get('speaking', '') == ''
-        && validBandOrBlank(data.get('listening', ''))
-        && validBandOrBlank(data.get('reading', ''))
-        && validBandOrBlank(data.get('overall', ''));
     }
 
     function validVocabularyDraftFields(data) {
@@ -899,62 +719,33 @@ service cloud.firestore {
     // SCORES
     // ============================================================
 
-    function mockForScoreExists(data) {
-      return data.get('mockTestId', '') != ''
-        && exists(/databases/$(database)/documents/mockTests/$(data.mockTestId));
-    }
-
-    function teacherOwnsScoreMock(data) {
-      return teacherCurrentAcademicRecord(data)
-        && mockForScoreExists(data)
-        && sameSchool(data)
-        && teacherCurrentAcademicParent(
-          get(/databases/$(database)/documents/mockTests/$(data.mockTestId)).data
-        );
-    }
-
-    function validStudentMockScore(data) {
-      return isStudent()
-        && data.uid == request.auth.uid
-        && data.get('studentId', '') == request.auth.uid
-        && data.get('source', '') == 'mock_test'
-        && validInitialMockScoreFields(data)
-        && mockForScoreExists(data)
-        && studentHasActiveAccess('mock', data.mockTestId)
-        && validStudentSubmissionBase(
-          data,
-          get(/databases/$(database)/documents/mockTests/$(data.mockTestId)).data
-        );
-    }
-
     // Step750 P0-3: legitimate teacher-origin grade writes are narrow.
     // The Admin SDK remains responsible for computed grades, moderation and AI.
     // Historical score attribution stays immutable even after transfer.
     function validAcademicBand(value) {
-      return ((value is int || value is float) && value >= 0 && value <= 9
-          && (value * 2) % 1 == 0)
-        || (value is string && value.matches('^([0-8]([.]0|[.]5)?|9([.]0)?)$'));
+      return value is string
+        ? value.matches('^([0-8]([.]0|[.]5)?|9([.]0)?)$')
+        : value in [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5,
+                    5, 5.5, 6, 6.5, 7, 7.5, 8, 8.5, 9];
     }
 
-    // P0-B2B-02: IELTS Overall is rounded to the nearest 0.5, with a
-    // halfway mean rounded upward (same computation as the staff UI and
-    // privileged admin scorer). Float conversion admits legacy string bands.
-    // Scores whose bands are valid have means in exact 0.125 increments.
+    // Validate types before converting legacy values to compute the mean.
     function validManualScoreOverall(data) {
-      let mean = (float(data.get('listening', -1)) +
-        float(data.get('reading', -1)) + float(data.get('writing', -1)) +
-        float(data.get('speaking', -1))) / 4;
-      let value = float(data.get('overall', -1));
       return validAcademicBand(data.get('listening', -1))
         && validAcademicBand(data.get('reading', -1))
         && validAcademicBand(data.get('writing', -1))
         && validAcademicBand(data.get('speaking', -1))
         && validAcademicBand(data.get('overall', -1))
-        && mean >= value - 0.25 && mean < value + 0.25;
+        && matchesRoundedOverall(data);
     }
 
-    function validOptionalAcademicBand(value) {
-      return value == '' || value == null || validAcademicBand(value);
+    // IELTS rounds ties up to the next half band. All means here are exact
+    // multiples of 0.125, so the inclusive lower and exclusive upper bounds apply.
+    function matchesRoundedOverall(data) {
+      let mean = (float(data.listening) + float(data.reading) +
+        float(data.writing) + float(data.speaking)) / 4;
+      let value = float(data.overall);
+      return mean >= value - 0.25 && mean < value + 0.25;
     }
 
     function validScoreDate(value) {
@@ -1015,7 +806,7 @@ service cloud.firestore {
     // AUD-FIX2: Mock scores are SERVER-ONLY. Manual teacher IELTS scores
     // remain supported. saveMockWritingReviewSecure updates Mock + score in
     // one privileged transaction after checking current academic membership.
-    function teacherCanCreateAcademicScore(data, scoreId) {
+    function teacherCanCreateAcademicScore(data) {
       return teacherScoreCreateBase(data) && teacherManualScoreCreate(data);
     }
 
@@ -1087,7 +878,7 @@ service cloud.firestore {
       // 8D-2: objective/mock scores are server-authored for students.
       // Teachers retain only validated manual score creation/editing.
       // Admin repair must use an audited server endpoint, never direct SDK.
-      allow create: if teacherCanCreateAcademicScore(request.resource.data, scoreId);
+      allow create: if teacherCanCreateAcademicScore(request.resource.data);
 
       // Evaluate just one role's policy to stay inside the expression budget.
       // Each branch still verifies the caller's active role and membership.
@@ -1186,20 +977,6 @@ service cloud.firestore {
       allow delete: if false; // Q1B-B audited server deletion only
     }
 
-    function readingParentExists(data) {
-      return data.get('readingId', '') != ''
-        && exists(/databases/$(database)/documents/readings/$(data.readingId));
-    }
-
-    function teacherOwnsReadingParent(data) {
-      return teacherCurrentAcademicRecord(data)
-        && readingParentExists(data)
-        && sameSchool(data)
-        && teacherCurrentAcademicParent(
-          get(/databases/$(database)/documents/readings/$(data.readingId)).data
-        );
-    }
-
     // Q2C-2: Students use getStudentVisibleResults (trusted Cloud Function).
     // Browser get and collection queries are both denied, even for own uid,
     // because Firestore queries cannot enforce archive + access joins safely.
@@ -1228,30 +1005,6 @@ service cloud.firestore {
     // LISTENING
     // ============================================================
 
-    // STEP1000C7S: Only the audio reference is safe to validate directly in
-    // Firestore Rules. Nested map arrays need a dedicated trusted validator.
-    // Teachers may retain untouched legacy audio, or replace it with a bound
-    // private path; direct old/private -> new public URL downgrade is denied.
-    function listeningBoundPrivateAudio(data, listeningId) {
-      let owner = data.get('createdBy', '');
-      let stored = data.get('audioStoragePath', '');
-      return owner is string
-        && owner.matches('^[A-Za-z0-9_-]{1,128}$')
-        && listeningId.matches('^[A-Za-z0-9_-]{1,128}$')
-        && stored is string
-        && stored.matches('^private-listening-media/' + owner + '/' + listeningId + '/audio/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$')
-        && data.get('audioUrl', '') == '';
-    }
-
-    function listeningBrowserAudioUpdateSafe(listeningId) {
-      let oldPath = resource.data.get('audioStoragePath', '');
-      let updatedPath = request.resource.data.get('audioStoragePath', '');
-      return listeningBoundPrivateAudio(request.resource.data, listeningId)
-        || (updatedPath == oldPath
-          && request.resource.data.get('audioUrl', '') == resource.data.get('audioUrl', '')
-          && !(oldPath is string && oldPath.matches('^private-listening-media/.*')));
-    }
-
     match /listenings/{id} {
       // Students never read source answers; students use studentListenings.
       allow get, list: if isAdmin()
@@ -1263,20 +1016,6 @@ service cloud.firestore {
       // DO NOT DEPLOY until every browser Listening writer is migrated.
       allow create, update: if false;
       allow delete: if false; // Q1B-B audited server deletion only
-    }
-
-    function listeningParentExists(data) {
-      return data.get('listeningId', '') != ''
-        && exists(/databases/$(database)/documents/listenings/$(data.listeningId));
-    }
-
-    function teacherOwnsListeningParent(data) {
-      return teacherCurrentAcademicRecord(data)
-        && listeningParentExists(data)
-        && sameSchool(data)
-        && teacherCurrentAcademicParent(
-          get(/databases/$(database)/documents/listenings/$(data.listeningId)).data
-        );
     }
 
     // Q2C-2: Students use getStudentVisibleResults (trusted Cloud Function).
@@ -1321,20 +1060,6 @@ service cloud.firestore {
       allow create: if isAdmin() || teacherCanCreateContent(request.resource.data);
       allow update: if isAdmin() || teacherCanUpdateContent();
       allow delete: if false; // Q1B-B audited server deletion only
-    }
-
-    function writingParentExists(data) {
-      return data.get('writingId', '') != ''
-        && exists(/databases/$(database)/documents/writingHomeworks/$(data.writingId));
-    }
-
-    function teacherOwnsWritingParent(data) {
-      return teacherCurrentAcademicRecord(data)
-        && writingParentExists(data)
-        && sameSchool(data)
-        && teacherCurrentAcademicParent(
-          get(/databases/$(database)/documents/writingHomeworks/$(data.writingId)).data
-        );
     }
 
     // Q2C-2: Students use getStudentVisibleResults (trusted Cloud Function).
@@ -1391,20 +1116,6 @@ service cloud.firestore {
       allow delete: if false; // Q1B-B audited server deletion only
     }
 
-    function mockParentExists(data) {
-      return data.get('mockTestId', '') != ''
-        && exists(/databases/$(database)/documents/mockTests/$(data.mockTestId));
-    }
-
-    function teacherOwnsMockParent(data) {
-      return teacherCurrentAcademicRecord(data)
-        && mockParentExists(data)
-        && sameSchool(data)
-        && teacherCurrentAcademicParent(
-          get(/databases/$(database)/documents/mockTests/$(data.mockTestId)).data
-        );
-    }
-
     // Q2C-2: Students use getStudentVisibleResults (trusted Cloud Function).
     // Browser get and collection queries are both denied, even for own uid,
     // because Firestore queries cannot enforce archive + access joins safely.
@@ -1440,15 +1151,6 @@ service cloud.firestore {
     function vocabularyParentExists(data) {
       return data.get('vocabularyTestId', '') != ''
         && exists(/databases/$(database)/documents/vocabularyTests/$(data.vocabularyTestId));
-    }
-
-    function teacherOwnsVocabularyParent(data) {
-      return teacherCurrentAcademicRecord(data)
-        && vocabularyParentExists(data)
-        && sameSchool(data)
-        && teacherCurrentAcademicParent(
-          get(/databases/$(database)/documents/vocabularyTests/$(data.vocabularyTestId)).data
-        );
     }
 
     // Q2C-2: Students use getStudentVisibleResults (trusted Cloud Function).
