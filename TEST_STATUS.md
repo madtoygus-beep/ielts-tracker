@@ -79,3 +79,12 @@ Git arşivinden ayrı dizinlerde `0bc265d` ve `79e90f1` geri alındı. İki kopy
 - Tarayıcıda okulun süre sonu kilidi ve elle yeniden gönderimi, öğretmenin aynı 1/4 puanı görmesi, "Reopen Answers" ile yeniden açma ve ikinci teslim (3/4, ilk deneme geçmişte) geçti.
 - Çoğaltılmış sekme, aynı oturum deposunu paylaşan bir çerçeveyle gerçek tarayıcı kilitleri üzerinde denendi. Tarayıcının kendi sekme çoğaltma komutu kullanılmadı.
 - Denenmeyenler: Node 22 işlev ortamı, gerçek telefon, Safari, gerçek sınav içeriği, yük. Günlükler work dizininde b5-suite.log ve b5-build.log.
+
+## B6 hazırlığı · 27 Aralık 2026
+
+- `48c6e61` üstünde `npm test` 93 dosyada **791/791**, `npm run build` başarılı. İçerik denetimi eklenmeden önceki kodla tüm testler Node 22.23.4 ile 790/790 geçti. Denetimden sonra B2, B3 ve B5 emülatör testleri Node 22 ile yeniden 31/31 geçti.
+- Uydurma tam sınav (40 soru, 49 KB) ve büyük sınav (336 KB) demo emülatöründe, işlevler Node 22 ile çalıştırıldı. 30 öğrenci aynı anda tam sınavı 20'şer kayıtla çözdü. 30/30 tamamlandı, hepsi 40/40, hata yok. Kayıt ortancası 87 ms, %95'i 430 ms altında.
+- İlk başlatma 22 saniye sürdü. Emülatör her eşzamanlı istek için ayrı süreç açıyor. Süreçler hazırken 337 KB'lık sınavda 1,5 saniye, işlem doğrudan çağrıldığında 0,3 saniye. Canlı süre ölçülmedi.
+- Mac'te Safari 27.3.1 ile giriş, liste, başlatma, cevap, not, vurgulama, yenileme, kopan bağlantı, ikinci pencerenin salt okunur açılması, teslim ve puan geçti.
+- İlk Safari denemesinde ekran boş kaldı. Neden Safari değil, uydurma içerikte başlık listesinin eksik olmasıydı. Gerçek içe aktarma başlıkları kopyalıyor. Yine de eksik içerik artık hak kullanılmadan reddediliyor, testi eklendi.
+- Xcode bulunmadığı için iPhone simülatörü kullanılmadı. Gerçek telefon ve gerçek içerik denenmedi. Günlükler work dizininde b6-suite.log, b6-node22-suite.log ve b6-build.log.

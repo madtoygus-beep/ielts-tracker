@@ -39,3 +39,7 @@ Okulun Reading görünümü ortak bileşene ayrıldı ve bireysel deneme aynı e
 ## B5 · 27 Aralık 2026
 
 On kabul senaryosu iki hesap türüyle doğrulandı. Her sekme gönderilmemiş cevapları ayrı yedekliyor. Bir sekmenin kaydı diğerinin yedeğini silmiyor, kapanan sekmenin yedeği sonraki açılışta öğrenciye sunuluyor. Sunucu ve okul kodu değişmedi.
+
+## B6 hazırlığı · 27 Aralık 2026
+
+Kapalı pilot için yayın sırası, durma koşulları ve geri dönüş planı yazıldı. Ekranın gösteremeyeceği eksik bireysel Reading içerikleri başlangıçta reddediliyor. Okul kodu değişmedi. Yayın yapılmadı.

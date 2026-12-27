@@ -3,7 +3,7 @@
 const { createHash } = require('node:crypto')
 const { HttpsError } = require('firebase-functions/v2/https')
 const { getFirestore, Timestamp } = require('firebase-admin/firestore')
-const { validateReadingChoices } = require('./selfStudyContent')
+const { validateReadingChoices, validateReadingLayout } = require('./selfStudyContent')
 const INDIVIDUAL_ID = '__individual__'
 
 function fail(code, message) { throw new HttpsError(code, message) }
@@ -72,6 +72,7 @@ async function requirePilotReading(tx, request) {
     fail('permission-denied', 'This Reading is not available for this account.')
   }
   validateReadingChoices(m.content)
+  validateReadingLayout(m.content)
   // Server-only source, including answer keys. Never return it to a client.
   return { uid, packageId, masterId, source: { ...m.content, id: masterId } }
 }

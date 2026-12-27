@@ -1,0 +1,60 @@
+# B6 · Kapalı pilot planı
+
+Bu belge yayın izni değildir. Her canlı adım, kullanıcının sürümü ve hedefi adıyla onaylamasını bekler. Komutlar yalnızca o onaydan sonra çalıştırılır.
+
+## Kullanıcının seçecekleri
+
+- Pilot Reading sınavları ve katılımcı bireysel hesaplar. Öneri iki sınav, üç ile beş öğrenci.
+- Pilotun başlangıç zamanı ve ne kadar süreceği. İlk gün okul sınav saatlerinin dışında olmalı.
+- Sorun bildiriminin geleceği kişi.
+
+## Ne yayınlanır
+
+| Parça | Değişiklik | Okula etkisi |
+|---|---|---|
+| Firebase işlevleri | `selfStudyReading` yeni. `permanentlyDeleteManagedUser` ve `getManagedUserDeletionPreview` yeni iki bireysel koleksiyonu da kapsar. | Okul teslim işlevleri yayınlanmaz. |
+| Web | Bireysel ekranlar ve ortak Reading görünümü. | **Okulun Reading ekranı da yeni dosyadan çalışır.** Asıl risk burada. |
+| Firestore ve Storage kuralları | Değişiklik yok. Yeni koleksiyonlar istemciye kapalı. | Yayın gerekmez. |
+
+`selfStudyPackages.js` içindeki diğer işlevlerin yayını pilot için şart değil. Eski sürümleri çalışmaya devam eder, başlangıç yetkisini `selfStudyReading` kendisi denetler.
+
+## Sıra
+
+1. **Yayın öncesi.** Çalışma ağacı temiz, `npm test` ve `npm run build` başarılı. Canlıdaki web kaydının `79e90f1` olduğu Vercel'den, işlev listesi `firebase functions:list` ile doğrulanır. Canlı işlevlerin hangi kayıttan yayınlandığı yerelden bilinmiyor. Farklıysa dur.
+2. **Pilot kapalı mı.** Firestore'da `selfStudySettings/readingPilot` belgesi yok veya `enabled` değeri `false`.
+3. **İşlevler önce.** Web önce yayınlanırsa bütün bireysel öğrenciler panelde bağlantı uyarısı görür.
+
+   ```bash
+   firebase deploy --project maxima-tracker --only functions:selfStudyReading,functions:permanentlyDeleteManagedUser,functions:getManagedUserDeletionPreview
+   ```
+
+4. **Web.** Onaylanan kayıt `main` dalına gönderilir. Vercel üretim yayınını başlatır. READY durumu ve kayıt kimliği kontrol edilir.
+5. **Pilot kapalıyken kontrol.** Okul deneme hesabıyla bir Reading ödevi açılır, cevaplanır, teslim edilir, öğretmen sonucu görür. Bireysel hesap eski bilgilendirme ekranını görür. Biri başarısızsa web geri alınır.
+6. **İçerik ve haklar.** Seçilen sınavlar ana kütüphaneye alınır, ücretsiz pakete eklenir, paket etkinleştirilir. Hak yalnızca seçilen öğrencilere elle tanımlanır.
+7. **Kendi deneme hesabı.** `selfStudySettings/readingPilot` belgesine `enabled: true` ve `masterIds` listesine sınav kimlikleri yazılır. Önce yalnızca deneme hesabında hak varken gerçek telefonda bir sınav baştan sona çözülür.
+8. **Katılımcılar.** Diğer öğrencilerin hakkı tanımlanır.
+
+## İzleme ve durma koşulları
+
+İlk gün her sınavdan sonra, sonra günde bir kez bakılır: `selfStudyReading` hata oranı ve süresi, kapanmamış denemeler, öğrenci bildirimleri, okul Reading teslimleri.
+
+Hesaplar arası veri karışması, onaylanmış cevap kaybı, çift hak kullanımı veya okul Reading hatasında pilot hemen kapatılır.
+
+## Geri dönüş
+
+| Durum | Yapılacak | Devam eden sınavlar |
+|---|---|---|
+| Bireysel sorun | `readingPilot.enabled` değerini `false` yap. Yayın gerekmez. | Bitirilebilir. |
+| Erişim ihlali | Pilotu kapat, etkilenen hesabı arşivle. İşlev her çağrıda hesabı denetler. | O hesapta durur. |
+| Okul Reading ekranı bozuldu | Vercel'de `79e90f1` dağıtımını yeniden üretime al. Ardından `main` için geri alma kaydı oluştur, yoksa sonraki gönderim hatayı geri getirir. | Bireysel ekran kaybolur, süre işler. Etkilenenlere iade yapılır. |
+| İşlev hatası | Pilotu kapat. `selfStudyReading` silinmez, silinirse süren sınav kaydedilemez. Düzeltilmiş kayıt yeniden yayınlanır. | Cevaplar cihazda ve son kayıtta kalır. |
+
+Denemeler, sonuçlar ve okul verileri hiçbir geri dönüşte silinmez.
+
+## Pilottan önce kapanması gereken eksik
+
+Teknik iade ve pilot anahtarı için yönetici ekranı yok. Anahtar Firebase konsolundan değiştirilebilir. İade ise sunucuda çalışıyor ama yönetici onu ekrandan yapamıyor. Konsoldan elle değişiklik hak sayacını bozabilir. Pilottan önce Self-Study Manager paneline deneme listesi ve gerekçeli iade düğmesi eklenmeli.
+
+## Hazırlıkta ölçülenler
+
+Sonuçlar [test durumunda](TEST_STATUS.md) B6 hazırlığı başlığında. Emülatör süreleri canlı performansı göstermez. Gerçek telefon denemesi 7. adımda yapılır.

@@ -37,6 +37,19 @@ function validateReadingChoices(source) {
   }
 }
 
+// Lists the Reading screen cannot render without. Checked only before a new
+// start: a running attempt must still be able to resume and be graded.
+function validateReadingLayout(source) {
+  const filled = value => Array.isArray(value) && value.length > 0
+  for (const { type, options, paragraphs, columns, rows } of source.questions) {
+    const complete = type === 'mcq' ? filled(options)
+      : type === 'matching' ? filled(source.headings) && filled(paragraphs)
+      : type === 'table' || type === 'summary' ? filled(columns) && filled(rows) && rows.every(row => filled(row?.cells))
+      : true
+    if (!complete) throw new HttpsError('failed-precondition', 'This Reading is missing part of a question.')
+  }
+}
+
 // Only restore a count computed from the original choices. Never pass through
 // arbitrary answerCount values from a master document or nested metadata.
 function publicReading(source) {
@@ -61,4 +74,4 @@ function gradeIndividualReading(source, answers) {
   return gradeReading(source, answers, { institutionalScoring: true })
 }
 
-module.exports = { stripKeys, validateReadingChoices, publicReading, readingDurationMs, gradeIndividualReading }
+module.exports = { stripKeys, validateReadingChoices, validateReadingLayout, publicReading, readingDurationMs, gradeIndividualReading }

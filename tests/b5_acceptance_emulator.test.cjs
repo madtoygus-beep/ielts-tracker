@@ -15,7 +15,7 @@ const projectId = 'demo-maxima-b5-acceptance'
 const schoolId = 'maxima', school = 'school-learner'
 const denied = { code: 'permission-denied' }
 const first = 'browser-1-unique-session', second = 'browser-2-unique-session'
-const source = { title: 'Mixed', timeLimit: 20, passage: 'Invented passage.', questions: [
+const source = { title: 'Mixed', timeLimit: 20, passage: 'Invented passage.', headings: ['First', 'Second', 'Third', 'Fourth'], questions: [
   { id: 'one', type: 'mcq', mode: 'single', options: ['a', 'b'], answer: 'B' },
   { id: 'two', type: 'mcq', mode: 'multi', options: ['a', 'b', 'c'], answers: ['A', 'C'] },
   { id: 'tf', type: 'tfng', question: 'True?', answer: 'Not Given' },
@@ -24,7 +24,7 @@ const source = { title: 'Mixed', timeLimit: 20, passage: 'Invented passage.', qu
   { id: 'info', type: 'matchingInformation', items: [{ id: 'i1', answer: 'C' }] },
   { id: 'short', type: 'shortAnswer', maxWords: 2, items: [{ id: 's1', answer: 'stone' }] },
   { id: 'note', type: 'noteCompletion', mode: 'type', paragraphs: [{ id: 'p', parts: [{ id: 'b', type: 'blank', answer: 'bridge', maxWords: 1 }] }] },
-  { id: 'table', type: 'table', rows: [{ id: 'r', cells: [{ type: 'text', text: 'x' }, { type: 'blank', answer: 'town', maxWords: 1 }] }] }
+  { id: 'table', type: 'table', columns: ['Item', 'Detail'], rows: [{ id: 'r', cells: [{ type: 'text', text: 'x' }, { type: 'blank', answer: 'town', maxWords: 1 }] }] }
 ] }
 const full = { one: 'B', two: ['A', 'C'], tf: 'Not Given', gap: 'the river', match: { A: 'ii', B: 'iv' }, info: { i1: 'C' }, short: { s1: 'Stone' } }
 let env, api, db
@@ -106,6 +106,23 @@ test('B5: school homework works the same with the individual pilot open or close
     assert.equal((await db.collection('selfStudyAttempts').where('userId', '==', school).get()).size, 0)
     assert.equal((await db.collection('readingSubmissions').where('uid', '==', 'outsider').get()).size, 0)
   } finally { await pilot(true) }
+})
+
+test('B6: an exam the screen cannot show is refused before a use is spent, a running one still finishes', async () => {
+  await Promise.all([learner('layout'), learner('layout-running')])
+  const master = db.doc('masterContent/m')
+  const without = (id, field) => source.questions.map(q => q.id === id ? { ...q, [field]: [] } : q)
+  const running = await reading('layout-running', 'start')
+  try {
+    for (const patch of [{ headings: [] }, { questions: without('match', 'paragraphs') }, { questions: without('one', 'options') },
+      { questions: without('table', 'columns') }, { questions: without('table', 'rows') }]) {
+      await master.update({ content: { ...source, ...patch } })
+      for (const action of ['prepare', 'start']) await assert.rejects(reading('layout', action), { code: 'failed-precondition' })
+    }
+    assert.equal((await db.collection('selfStudyReadingSlots').where('userId', '==', 'layout').get()).size, 0)
+    assert.equal((await reading('layout-running', 'submit', fields(running))).status, 'submitted')
+  } finally { await master.update({ content: source }) }
+  assert.equal((await reading('layout', 'start')).status, 'active')
 })
 
 test('B5: closing the pilot blocks new starts while a running exam saves, submits and stays in history', async () => {

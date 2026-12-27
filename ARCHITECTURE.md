@@ -31,6 +31,7 @@ React ve Vite istemcisi, Firebase Auth, Firestore, Storage ve Cloud Functions ku
 - [ReadingExam.jsx](src/components/reading/ReadingExam.jsx) soru görünümü, gezinme, vurgulama ve sonuç incelemesidir. Firebase'i içe aktarmaz, kendisi yüklemez, kaydetmez ve teslim etmez. [DoReading.jsx](src/pages/DoReading.jsx) okul erişimini, taslağını, sayacını ve teslimini yönetir. [DoSelfStudyReading.jsx](src/pages/DoSelfStudyReading.jsx) bireysel denemeyi [useIndividualReading.js](src/hooks/useIndividualReading.js) ile bağlar.
 - Sunucudaki `list` işlemi başlatılabilir sınavları ve geçmişi verir. Deneme açmaz, kapatmaz, hak kullanmaz. Soru metni, taslak veya cevap döndürmez. Uygunluk kuralı başlangıç işlemiyle ortaktır (pilotReadingAllowed).
 - Cevap anahtarı yalnızca `submitted` denemeyle döner. Etkin veya iade edilmiş denemede dönmez.
+- Ekranın gösteremeyeceği içerik (eksik başlık, şık, sütun veya satır) başlangıçta reddedilir. Bu denetim süren denemenin devamına ve puanlanmasına uygulanmaz.
 - Sekme kimliği [readingWriter.js](src/services/readingWriter.js) içinde. Yenilemede korunur, çoğaltılan sekme Web Locks sayesinde yeni kimlik alır.
 - Onay bekleyen cevapların cihaz yedeği hesap, deneme ve sekme kimliğiyle ayrılır. Yeni sekme yalnızca açık olmayan bir sekmenin yedeğini devralır.
 - Cevap alanları sunucu bitişinden 2 saniye önce kilitlenir ve bekleyen kayıt gönderilir. Başarısız kayıt artan aralıklarla yeniden denenir, erişim reddi denenmez.
