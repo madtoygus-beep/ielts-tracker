@@ -15,3 +15,7 @@
 
 - `npm test` yeniden çalıştırıldı. Kurumsal referansla aynı uygulama kodunda 87 dosyada 737/737 geçti. Emülatörler kapandı.
 - `node --test tools/handoff.test.mjs` ile 4/4 geçti. İki yönde devir, geçersiz sahiplik, iki aracın aynı anda başlaması, ana dal uyarısı ve belge bağlantıları sınandı. Bunlar geçici Git kopyalarında komut düzeyinde yapılan testlerdir. Gerçek kota tüketilmedi.
+
+## B0 · Yedekten geri yükleme
+
+Git arşivinden ayrı dizinlerde `0bc265d` ve `79e90f1` geri alındı. İki kopyada Git bütünlüğü kontrol edildi. Mevcut yerel bağımlılıklarla `npm run build` iki kez başarılı oldu ve iki dist dizininin içerikleri aynı çıktı. Devir notu güncellemesinden sonra 4/4 devir testi geçti.

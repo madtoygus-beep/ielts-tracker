@@ -7,3 +7,7 @@ Ortak çalışma dalı, araç başlangıç talimatları, devir notu, iş planı,
 ## Kurumsal referans · 79e90f1
 
 Öğretmen ödev kayıtları hızlandırıldı. Admin sonuçları istek üzerine yükleniyor. Öğrenci panelinin tekrarlanan durum sorguları azaltıldı.
+
+## B0 · B1 öncesi geri dönüş noktası
+
+Yayın için kullanıcıdan o sürüme ve hedefe açık onay alınacağı her iki araç için kaydedildi. Proje geçmişi ve iki kaynak kopyası yerel olarak yedeklendi. Geliştirme ve canlı uygulama kodu değişmedi.
