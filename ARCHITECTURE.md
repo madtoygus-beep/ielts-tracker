@@ -13,6 +13,13 @@ React ve Vite istemcisi, Firebase Auth, Firestore, Storage ve Cloud Functions ku
 | Sunucu | `functions/index.js` | Bireysel hesap kurumsal ödev teslim edemez. |
 | Veri erişimi | `firestore.rules`, `storage.rules` | Okul içeriği ve kullanıcı verileri ayrıdır. |
 
+## B2 · Reading erişimi
+
+- [selfStudyAccess.js](functions/lib/selfStudyAccess.js) içindeki requirePilotReading, çağıranın kimliğini yalnızca doğrulanmış oturumdan alır. B3 başlangıç işlemi aynı Firestore işlemi içinde, yazmadan önce bunu çağırmalı. Bu yardımcı dışarıdan çağrılamaz. Yalnızca sunucuda kullanılacak cevap anahtarlı kaynağı döndürür. İstemciye ham kaynağı gönderme.
+- Katalog görünürlüğü, ücretsiz örnekler ve genel ücretsiz paketler tek başına pilot hakkı vermez. Öğrenciye yönetici tarafından tanımlanmış geçerli hak, aktif ücretsiz paket ve o pakette bulunan bağımsız Reading kopyası birlikte gerekir. Mevcut kütüphane kopyalarının kullanılabilir durumu `draft`. Kopyayı yönetici pakete ekleyerek erişime açar. Okul koleksiyonuna geri dönüş yok.
+- [selfStudyContent.js](functions/lib/selfStudyContent.js) içindeki publicReading öğrenci görünümünü üretir. gradeIndividualReading kurumsal puanlama seçeneğini kullanır. İki seçimli soruların anahtarları farklı iki geçerli seçeneğe karşılık gelmeli.
+- [selfStudyPackages.js](functions/lib/selfStudyPackages.js) içindeki eski etkinlik ve teslim çağrıları kapalı kalıyor. B3 için yeni denemeler yalnızca bireysel alanda tutulacak. İlk erişim koşulunu devam eden denemenin her kaydında yeniden uygulamak paket süresi biten öğrencinin teslimini engeller. B3'te devam yetkisini ayrıca denetle.
+
 ## Pilot için tasarım kararları
 
 - Tek Reading görünümü iki veri kaynağıyla çalışacak. Sunucu hesap türünü ve içerik hakkını belirleyecek. Bireysel içerik yalnızca açıkça seçilen katalogdan gelecek.

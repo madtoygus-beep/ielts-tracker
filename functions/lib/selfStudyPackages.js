@@ -4,14 +4,18 @@
 // manual entitlements, and separately authorized learner practice.
 // Payment and automatic purchase activation belong to P8A.
 
-const { createHash } = require('node:crypto')
+const {
+  INDIVIDUAL_ID, idOf, validIndividual, entitlementId, entitlementActive, eligibleMaster
+} = require('./selfStudyAccess')
 const { onCall, HttpsError } = require('firebase-functions/v2/https')
 const { getFirestore, FieldPath, FieldValue, Timestamp } = require('firebase-admin/firestore')
 const { getStorage } = require('firebase-admin/storage')
 const {
-  sanitizeReading, sanitizeListening, sanitizeVocabulary,
-  gradeReading, gradeListening, gradeVocabulary, buildVocabularyDefinitionOrder
+  sanitizeListening, sanitizeVocabulary,
+  gradeListening, gradeVocabulary, buildVocabularyDefinitionOrder
 } = require('./grading')
+
+const { stripKeys, publicReading, gradeIndividualReading } = require('./selfStudyContent')
 
 const db = getFirestore()
 const PACKAGES = 'selfStudyPackages'
@@ -21,7 +25,6 @@ const MASTERS = 'masterContent'
 const ATTEMPTS = 'selfStudyAttempts'
 const STORAGE_BUCKET = 'maxima-tracker.firebasestorage.app'
 const MANAGER_ROLE = 'selfStudyManager'
-const INDIVIDUAL_ID = '__individual__'
 const PLATFORM_ID = '__platform__'
 const TYPES = new Set(['reading', 'listening', 'writing', 'vocabulary', 'mock'])
 const STATUSES = new Set(['draft', 'active', 'archived'])
@@ -36,12 +39,6 @@ const MAX_ANSWERS_BYTES = 80000
 const INDIVIDUAL_PRACTICE_PAUSED = true
 
 function fail(code, message) { throw new HttpsError(code, message) }
-function idOf(value, name = 'ID') {
-  if (typeof value !== 'string') fail('invalid-argument', `${name} must be a string.`)
-  const clean = value.trim()
-  if (!clean || clean.length > 160 || clean.includes('/') || clean === '.' || clean === '..') fail('invalid-argument', `Invalid ${name}.`)
-  return clean
-}
 function stringOf(value, limit = 180) { return typeof value === 'string' ? value.trim().slice(0, limit) : '' }
 function yes(value) { return value === true }
 function uniqueIds(value, max = MAX_CONTENT) {
@@ -51,10 +48,6 @@ function uniqueIds(value, max = MAX_CONTENT) {
   return out
 }
 function accountProfile(snap) { return snap.exists ? (snap.data() || {}) : null }
-function validIndividual(profile) {
-  return profile?.role === 'student' && profile?.accountType === 'individual' &&
-    profile?.schoolId === INDIVIDUAL_ID && profile?.status === 'approved' && profile?.deleted !== true
-}
 function validManager(profile) {
   return profile?.role === MANAGER_ROLE && profile?.accountType === 'platform' &&
     profile?.scope === 'selfStudy' && profile?.schoolId === PLATFORM_ID &&
@@ -102,15 +95,6 @@ function infoEntitlement(snap) {
     revokedAt: e.revokedAt?.toDate?.().toISOString() || null
   }
 }
-function entitlementId(uid, packageId) {
-  const hashed = createHash('sha256').update(`${uid}|${packageId}`).digest('hex').slice(0, 48)
-  return `se_${hashed}`
-}
-function entitlementActive(e, now = Date.now()) {
-  if (!e || e.status !== 'active' || !['admin_grant', 'purchase'].includes(e.source)) return false
-  if (e.expiresAt?.toMillis && e.expiresAt.toMillis() <= now) return false
-  return true
-}
 async function getMasters(ids, { rootOnly = false } = {}) {
   const refs = ids.map(id => db.doc(`${MASTERS}/${id}`))
   const snaps = refs.length ? await db.getAll(...refs) : []
@@ -118,7 +102,7 @@ async function getMasters(ids, { rootOnly = false } = {}) {
     const snap = snaps[i]
     if (!snap.exists) fail('failed-precondition', `Master content ${ids[i]} was not found.`)
     const m = snap.data() || {}
-    if (m.schemaVersion !== 1 || !TYPES.has(m.contentType) || m.status === 'archived') {
+    if (!eligibleMaster(m) || !TYPES.has(m.contentType)) {
       fail('failed-precondition', `Master content ${ids[i]} is not available for publication.`)
     }
     if (rootOnly && m.linkedFromMasterMockId) {
@@ -343,7 +327,7 @@ async function accessForLearner(uid, masterSnap) {
     rootId = idOf(master.linkedFromMasterMockId, 'Mock root ID')
     const rootSnap = await db.doc(`${MASTERS}/${rootId}`).get()
     if (!rootSnap.exists || rootSnap.data()?.contentType !== 'mock' ||
-        rootSnap.data()?.status === 'archived' ||
+        !eligibleMaster(rootSnap.data()) ||
         !Array.isArray(rootSnap.data()?.linkedMasterContentIds) ||
         !rootSnap.data().linkedMasterContentIds.includes(masterSnap.id)) {
       fail('permission-denied', 'Linked Mock content is unavailable.')
@@ -368,7 +352,7 @@ exports.getSelfStudyCatalog = onCall({ invoker: 'public' }, async request => {
   const ids = [...new Set([...freeSamples, ...packages.flatMap(s => s.data()?.contentIds || [])])]
   if (ids.length > 1500) fail('resource-exhausted', 'Catalog is too large.')
   const masterSnaps = ids.length ? await db.getAll(...ids.map(id => db.doc(`${MASTERS}/${id}`))) : []
-  const masters = masterSnaps.filter(s => s.exists && s.data()?.status !== 'archived')
+  const masters = masterSnaps.filter(s => eligibleMaster(s.data()) && TYPES.has(s.data().contentType))
     .map(s => infoMaster(s)).filter(m => !m.linkedFromMasterMockId)
   const allowed = new Set(masters.map(m => m.id))
   return {
@@ -386,20 +370,6 @@ exports.getSelfStudyCatalog = onCall({ invoker: 'public' }, async request => {
     })).sort((a, b) => a.order - b.order || a.title.localeCompare(b.title))
   }
 })
-
-const SECRET_KEY = /(answer|correct|solution|explan|rubric|markscheme|scoringkey|teachernote|marking|isright)/i
-function stripKeys(node, depth = 0) {
-  if (depth > 40) fail('failed-precondition', 'Activity content is too deeply nested.')
-  if (Array.isArray(node)) return node.map(item => stripKeys(item, depth + 1))
-  if (node === null || typeof node !== 'object') return node
-  const result = {}
-  for (const [k, v] of Object.entries(node)) {
-    if (SECRET_KEY.test(k) || /StoragePath$/i.test(k) || k === 'assetManifest') continue
-    if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue
-    result[k] = stripKeys(v, depth + 1)
-  }
-  return result
-}
 
 async function prepareSignedMedia(payload, masterId) {
   const bucket = getStorage().bucket(STORAGE_BUCKET)
@@ -439,24 +409,24 @@ exports.getSelfStudyActivity = onCall({ invoker: 'public', memory: '512MiB' }, a
   if (INDIVIDUAL_PRACTICE_PAUSED) fail('failed-precondition', 'Individual practice is temporarily paused while we improve the learner experience.')
   const masterId = idOf(request.data?.masterId, 'master content ID')
   const snap = await db.doc(`${MASTERS}/${masterId}`).get()
-  if (!snap.exists || snap.data()?.status === 'archived' || snap.data()?.schemaVersion !== 1) fail('not-found', 'Activity is unavailable.')
+  if (!eligibleMaster(snap.data())) fail('not-found', 'Activity is unavailable.')
   const access = await accessForLearner(uid, snap)
   const m = snap.data()
   if (!TYPES.has(m.contentType)) fail('failed-precondition', 'Unsupported activity type.')
   const content = m.content || {}
   let safe
-  if (m.contentType === 'reading') safe = sanitizeReading({ id: masterId, ...content })
+  if (m.contentType === 'reading') safe = { ...content, id: masterId }
   else if (m.contentType === 'listening') safe = sanitizeListening({ id: masterId, ...content })
   else if (m.contentType === 'vocabulary') safe = sanitizeVocabulary({ id: masterId, ...content })
   else safe = { ...content }
   // Defense in depth: remove any answer-bearing nested properties not covered by legacy sanitizer.
   safe = await prepareSignedMedia(safe, masterId)
-  safe = stripKeys(safe)
+  safe = m.contentType === 'reading' ? publicReading(safe) : stripKeys(safe)
   let parts = []
   if (m.contentType === 'mock') {
     const ids = Array.isArray(m.linkedMasterContentIds) ? m.linkedMasterContentIds : []
     const snaps = ids.length ? await db.getAll(...ids.map(id => db.doc(`${MASTERS}/${id}`))) : []
-    parts = snaps.filter(s => s.exists && s.data()?.linkedFromMasterMockId === masterId && s.data()?.status !== 'archived').map(infoMaster)
+    parts = snaps.filter(s => s.exists && s.data()?.linkedFromMasterMockId === masterId && eligibleMaster(s.data())).map(infoMaster)
   }
   return { ok: true, master: infoMaster(snap), access, content: safe, parts }
 })
@@ -489,12 +459,12 @@ exports.submitSelfStudyPractice = onCall({ invoker: 'public' }, async request =>
   }
   const answers = cleanAnswers(raw)
   const snap = await db.doc(`${MASTERS}/${masterId}`).get()
-  if (!snap.exists || snap.data()?.status === 'archived') fail('not-found', 'Activity is unavailable.')
+  if (!eligibleMaster(snap.data())) fail('not-found', 'Activity is unavailable.')
   const access = await accessForLearner(uid, snap)
   const m = snap.data()
-  const source = { id: masterId, ...(m.content || {}) }
+  const source = { ...(m.content || {}), id: masterId }
   let result
-  if (m.contentType === 'reading') result = gradeReading(source, answers)
+  if (m.contentType === 'reading') result = gradeIndividualReading(source, answers)
   else if (m.contentType === 'listening') result = gradeListening(source, answers)
   else if (m.contentType === 'vocabulary') result = gradeVocabulary(source, answers)
   else if (m.contentType === 'writing') {

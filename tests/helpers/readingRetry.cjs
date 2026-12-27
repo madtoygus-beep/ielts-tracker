@@ -8,7 +8,9 @@ module.exports = async function readingRetry(page, ids) {
   assert.equal(new URL(origin).hostname, '127.0.0.1')
   const button = name => page.getByRole('button', { name })
   const clock = () => page.getByText(/⏱ \d+:\d+/).first().innerText()
-  for (const scenario of ['manual', 'expired', 'pending', 'lostResponse', 'reload']) {
+  const scenarios = ['manual', 'expired', 'pending', 'lostResponse', 'reload']
+  if (ids.rejected) scenarios.push('rejected')
+  for (const scenario of scenarios) {
     const id = ids[scenario]
     assert.match(id, /^[\w-]+$/)
     const key = 'reading_progress_' + id + '_S1'
@@ -21,6 +23,13 @@ module.exports = async function readingRetry(page, ids) {
       assert.match(request.url(), /^http:\/\/127\.0\.0\.1:\d+\/demo-[\w-]+\//)
       posts.push(request.postDataJSON().data)
       if (posts.length !== 1) return route.continue()
+      if (scenario === 'rejected') {
+        return route.fulfill({
+          status: 403, contentType: 'application/json',
+          headers: { 'access-control-allow-origin': origin },
+          json: { error: { status: 'PERMISSION_DENIED', message: 'Assignment unavailable.' } }
+        })
+      }
       if (scenario === 'pending') await page.getByText(/⏱ 00:00/).waitFor()
       if (scenario === 'lostResponse') assert.equal((await route.fetch()).status(), 200)
       return route.abort()
@@ -35,7 +44,12 @@ module.exports = async function readingRetry(page, ids) {
       if (!['expired', 'reload'].includes(scenario)) await button(/^Submit answers$/).click()
       const retry = button(/^Retry submission$/)
       await retry.waitFor()
-      if (scenario === 'manual') {
+      if (scenario === 'rejected') {
+        await page.getByText(/Ask your teacher to check/).waitFor()
+        assert.equal((await draft()).answers.q1, 'A')
+        assert.equal(posts.length, 1)
+      } else if (scenario === 'manual') {
+        await page.getByText(/Check your connection and retry/).waitFor()
         const before = await clock()
         await page.waitForTimeout(2400)
         assert.notEqual(await clock(), before)

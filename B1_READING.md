@@ -1,5 +1,7 @@
 # B1 · Reading akışı ve yayın öncesi kontroller
 
+**Güncelleme** — Aşağıdaki bulgular B1 anına ait. B1-01, B1.1'de düzeltildi. B1-02, B1-03 ve B1-05, B2'de sunucu tarafında ele alındı. B1-04 deneme ve kurtarma akışı B3 için açık. Güncel kanıtlar [test kaydında](TEST_STATUS.md).
+
 **Karar** — Kurumsal Reading'i olduğu gibi koruyoruz. Bireysel sınavı açmadan önce sunucu izinleri, puanlama ve tek deneme kaydı tamamlanmalı. B1'de uygulama davranışı değiştirilmedi.
 
 27 Aralık 2026 · Başlangıç kaydı `b17c19b` · Dal `individual/shared` · Yalnız yerel çalışma

@@ -95,7 +95,7 @@ export default function DoReading() {
   const [timeLeft, setTimeLeft] = useState(null)
   const [submitted, setSubmitted] = useState(false)
   const [submitting, setSubmitting] = useState(false)
-  const [submitFailed, setSubmitFailed] = useState(false)
+  const [submitError, setSubmitError] = useState('')
   const expired = timeLeft !== null && timeLeft <= 0
   const [result, setResult] = useState(null)
   const [alreadyDone, setAlreadyDone] = useState(false)
@@ -159,7 +159,7 @@ export default function DoReading() {
       setSubmitted(false)
       setAlreadyDone(false)
       sessionRef.current = { pending: false, closed: false, expiredPayload: null }
-      setSubmitFailed(false)
+      setSubmitError('')
       restoredRef.current = false
       setSubmitting(false)
       setFlaggedQuestions([])
@@ -1556,7 +1556,7 @@ export default function DoReading() {
     // Only confirmed success stops the countdown. A failed attempt at zero
     // stays locked until an explicit retry, without starting a request loop.
     session.pending = true
-    setSubmitFailed(false)
+    setSubmitError('')
     setSubmitting(true)
 
     try {
@@ -1640,7 +1640,11 @@ export default function DoReading() {
       if (session !== sessionRef.current) return
       console.error('Secure Reading submission failed:', error)
       session.pending = false
-      setSubmitFailed(true)
+      const rejected = ['functions/permission-denied', 'functions/failed-precondition',
+        'functions/unauthenticated', 'functions/not-found', 'functions/invalid-argument'].includes(error?.code)
+      setSubmitError(rejected
+        ? 'Submission unconfirmed. Ask your teacher to check your assignment and access before retrying.'
+        : 'Submission unconfirmed. Check your connection and retry.')
       setSubmitting(false)
     }
   }
@@ -2569,12 +2573,12 @@ export default function DoReading() {
             {getAnsweredQuestionCount()} / {getTotalQuestionCount()} answered
           </span>
         </div>
-        {(submitFailed || (expired && submitting)) && (
+        {(submitError || (expired && submitting)) && (
           <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-amber-900">
             <span>
-              {submitting ? 'Time is up. Submitting answers…' : expired
-                ? 'Time is up. Submission unconfirmed. Answers are locked. Check your connection and retry.'
-                : 'Submission unconfirmed. The timer is still running. Check your connection and try again.'}
+              {submitting ? 'Time is up. Submitting answers…' : (
+                <>{expired ? 'Time is up. Answers are locked.' : 'The timer is still running.'} {submitError}</>
+              )}
             </span>
             {!submitting && (
               <button type="button" onClick={() => handleSubmit(expired)}

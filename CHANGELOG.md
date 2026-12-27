@@ -19,3 +19,7 @@ Reading'in kurumsal ve bireysel bağımlılıkları karşılaştırıldı. Beş 
 ## B1.1 · 27 Aralık 2026
 
 Reading teslimi doğrulanamazsa sayaç işlemeye devam ediyor. Süre sonunda yanıtlar kilitleniyor. Öğrenci bağlantı döndüğünde kaydını tekrar gönderebiliyor. Kurumsal sunucu ve kurallar değişmedi. Yalnızca yerelde doğrulandı.
+
+## B2 · 27 Aralık 2026
+
+Bireysel profil, paket, öğrenciye özel hak ve bağımsız Reading kaynağı için sunucu kontrolleri eklendi. Arşivli veya silinmekte olan öğrenciye erişim kapatıldı. Puanlamada okulun çoklu seçim kuralı kullanılıyor. Bozuk iki seçimli soru anahtarları reddediliyor. Okuldaki teslim uyarısı bağlantı hatası ile erişim reddini ayırıyor. Okul verileri, teslim işlevi ve güvenlik kuralları değişmedi. Bireysel pratik ve ödeme kapalı.

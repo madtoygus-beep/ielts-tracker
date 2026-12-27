@@ -1,6 +1,6 @@
 # Maxima Individual · Uygulama planı
 
-**Durum** — [B1 envanteri](B1_READING.md) tamamlandı. B2 ve pilot henüz başlamadı. Güncel aşama [HANDOFF.md](HANDOFF.md) içinde.
+**Durum** — [B1 envanteri](B1_READING.md), B1.1 sayaç düzeltmesi ve B2 erişim kontrolleri yerelde tamamlandı. Sırada B3 var. Pilot kapalı. Güncel aşama [HANDOFF.md](HANDOFF.md) içinde.
 
 
 ## İlk teslim

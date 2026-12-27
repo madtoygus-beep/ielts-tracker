@@ -50,7 +50,8 @@ export default function SelfStudyDashboard() {
         snapshot => {
           if (!active || currentGeneration !== generation) return
           const next = snapshot.exists() ? snapshot.data() : null
-          if (!next || next.deleted === true || next.status !== 'approved') {
+          if (!next || next.deleted === true || next.status !== 'approved' ||
+              next.archived === true || next.permanentDeleteInProgress === true) {
             setProfile(null)
             setLoading(false)
             void signOut(auth).catch(err => {
