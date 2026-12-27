@@ -57,7 +57,8 @@ Bu belge yayın izni değildir. Her canlı adım, kullanıcının sürümü ve h
   - **Geri dönüş.** Web için önceki sürüm `5371965`. Okul Reading ve Listening işlevleri için `2771159`, `selfStudyReading` için `0a36ef9` kaydı.
 - **İkinci canlı deneme · 27 Aralık 2026.** Yeni sürümle baştan sona tamamlandı, 2/13. Puan incelemedeki cevaplarla tutuyor: tek doğru, iki şıklı bir soru. Ağ kayıtlarına göre sınav bilgisayardaki tarayıcı panelinde başlatıldı, yani telefon denemesi sayılmaz. Tek hak kullanıldı.
 - **Bulunan sorun, düzeltilmedi.** Web yayınından önce açılmış bir sayfada başka ekrana geçilince eski dosya artık bulunamıyor (`Failed to fetch dynamically imported module`), hata yakalanmadığı için ekran boş kalabilir. Sayfa yenilenince düzelir. Bütün hesap türlerini her web yayınında etkileyebilir, bireysel çalışmadan önce de vardı. Öneri: Vite'ın `vite:preloadError` olayında sayfayı bir kez yenilemek.
-- **7. adımda kalan.** Hakkın yeniden iadesi ve gerçek telefon denemesi. Hak hazır. Bu bitmeden başka öğrenciye hak verilmez.
+- **İkinci iade · 27 Aralık 2026, 23.22.** Hak "Gerçek telefon denemesi" gerekçesiyle panelden geri verildi. 2/13 puanı yönetici listesinde kaldı.
+- **7. adımda kalan.** Gerçek telefon denemesi. Hak hazır. Hak hazır. Bu bitmeden başka öğrenciye hak verilmez.
 
 ## Sıra
 
