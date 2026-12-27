@@ -36,6 +36,9 @@ Bu belge yayın izni değildir. Her canlı adım, kullanıcının sürümü ve h
 - **5. adım, öğretmen tarafı tamam · 27 Aralık 2026.** Öğretmen aynı teslimi 0/4 olarak gördü. Cevap incelemesindeki dört öğrenci cevabı ve doğru cevap öğrenci ekranıyla aynı. Hiçbir kayıt değiştirilmedi.
 - **5. adım, bireysel taraf tamam · 27 Aralık 2026.** Kullanıcının açtığı yeni bireysel deneme hesabı pilot kapalıyken eski bilgilendirme ekranını gördü. Canlı işlev oturumlu listeyi 200 ile döndürdü. Uydurma kimliklerle başlatma adresi reddedildi. Bireysel hesap okul ödevini, okul hesabı bireysel sayfayı açamadı. Bu hesap 7. adımda telefon denemesi için kullanılacak, pilot bitene kadar kalıcı silinmez.
 - **5. adımın tamamı bitti.** Sırada 6. adım, sınav seçimi ve haklar. Canlıda okul Reading'inin diğer soru biçimleri çözülerek denenmedi.
+- **6. adım başlamadı, iki engel bulundu · 27 Aralık 2026.** Canlıda hiçbir içerik, paket veya hak kaydı değişmedi.
+  - Seçilen kısa sınav okulun ortak kütüphanesinde değil, bu yüzden bireysel kütüphaneye kopyalanamıyor. Kullanıcı sınavı ortak kütüphaneye almalı veya listedeki 42 uygun Reading'den birini seçmeli.
+  - Canlıdaki hak verme listesi yalnızca ücretli paketleri gösteriyor, pilot ise ücretsiz paket istiyor. Yerelde düzeltildi. Hak verilmeden önce web'in yeniden yayınlanması ve bunun için ayrı onay gerekir.
 
 ## Sıra
 

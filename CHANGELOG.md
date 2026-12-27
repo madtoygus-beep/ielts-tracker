@@ -55,3 +55,7 @@ Kullanıcı onayıyla `0a36ef9` sürümünden yalnızca `selfStudyReading` işle
 ## Web yayını · 27 Aralık 2026
 
 Kullanıcı onayıyla `58b64be` canlıya çıktı. Okulun Reading ekranı artık ortak dosyadan çalışıyor, bireysel ekranlar pilot kapalı olarak yayında.
+
+## Ücretsiz pakete hak verme · 27 Aralık 2026
+
+Self-Study Manager panelindeki elle hak verme listesi artık ücretsiz etkin paketleri de gösteriyor. Yalnızca yerelde, yayınlanmadı.

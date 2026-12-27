@@ -271,10 +271,10 @@ export default function SelfStudyPackages() {
           <h3 className="font-semibold text-gray-900 mb-3">Manual package assignment</h3>
           {!selectedLearner ? <p className="text-sm text-gray-500">Select an individual learner on the left.</p> : <>
             <p className="text-xs text-gray-500 mb-3 break-all">Account: {learners.find(l => l.uid === selectedLearner)?.email}</p>
-            <label className="block text-sm font-medium text-gray-700 mb-3">Active paid package
+            <label className="block text-sm font-medium text-gray-700 mb-3">Active package
               <select className={`${input} mt-1`} value={grantPackage} onChange={e => setGrantPackage(e.target.value)}>
                 <option value="">Choose a package</option>
-                {activePackages.filter(p => p.accessType === 'paid').map(p => <option key={p.id} value={p.id}>{p.title} · {money(p)}</option>)}
+                {activePackages.map(p => <option key={p.id} value={p.id}>{p.title} · {p.accessType === 'free' ? 'Free' : money(p)}</option>)}
               </select></label>
             <label className="block text-sm font-medium text-gray-700 mb-3">Expiry (optional)
               <input className={`${input} mt-1`} type="date" value={grantExpiry} onChange={e => setGrantExpiry(e.target.value)} />
