@@ -51,9 +51,10 @@ Hesaplar arası veri karışması, onaylanmış cevap kaybı, çift hak kullanı
 
 Denemeler, sonuçlar ve okul verileri hiçbir geri dönüşte silinmez.
 
-## Pilottan önce kapanması gereken eksik
+## İade ve pilot anahtarı
 
-Teknik iade ve pilot anahtarı için yönetici ekranı yok. Anahtar Firebase konsolundan değiştirilebilir. İade ise sunucuda çalışıyor ama yönetici onu ekrandan yapamıyor. Konsoldan elle değişiklik hak sayacını bozabilir. Pilottan önce Self-Study Manager paneline deneme listesi ve gerekçeli iade düğmesi eklenmeli.
+- Teknik iade, Self-Study Manager panelindeki **Reading attempts** sekmesinden gerekçe yazılarak yapılır. Öğrenci sınavı baştan alır. İade geri alınamaz. Aynı iadeyi tekrar göndermek ikinci hak vermez. Hak kayıtları konsoldan elle değiştirilmez.
+- Pilot anahtarının ekranı yok. `selfStudySettings/readingPilot` Firebase konsolundan değiştirilir.
 
 ## Hazırlıkta ölçülenler
 

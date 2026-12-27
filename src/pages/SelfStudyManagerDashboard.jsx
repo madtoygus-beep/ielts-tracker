@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom'
 import { auth, db } from '../firebase'
 import SelfStudyMasterLibrary from './SelfStudyMasterLibrary'
 import SelfStudyPackages from './SelfStudyPackages'
+import SelfStudyReadingAttempts from '../components/reading/SelfStudyReadingAttempts'
 
 // P4B: Platform Self-Study Managers are not institution Teachers or Students.
 // Their workspace uses only their own users/{uid} profile at this stage.
@@ -226,9 +227,13 @@ export default function SelfStudyManagerDashboard() {
             className={`rounded-xl px-5 py-3 text-sm font-semibold ${workspace === 'packages' ? 'bg-purple-700 text-white' : 'bg-white border border-gray-200 text-gray-700 hover:bg-gray-50'}`}>
             Packages and access
           </button>
+          <button type="button" role="tab" aria-selected={workspace === 'attempts'} onClick={() => setWorkspace('attempts')}
+            className={`rounded-xl px-5 py-3 text-sm font-semibold ${workspace === 'attempts' ? 'bg-purple-700 text-white' : 'bg-white border border-gray-200 text-gray-700 hover:bg-gray-50'}`}>
+            Reading attempts
+          </button>
         </div>
 
-        {workspace === 'library' ? <SelfStudyMasterLibrary /> : <SelfStudyPackages />}
+        {workspace === 'library' ? <SelfStudyMasterLibrary /> : workspace === 'packages' ? <SelfStudyPackages /> : <SelfStudyReadingAttempts />}
         <p className="text-xs text-gray-400 mt-9 text-right break-all">Signed in: {displayEmail}</p>
       </main>
     </div>

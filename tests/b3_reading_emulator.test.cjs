@@ -269,6 +269,35 @@ test('B4: the exam list shows only startable content and history, without exam t
   assert.equal(refunded.available.length, 1)
 })
 
+test('B6: only a manager lists attempts, with scores and refund reasons but no answers', async () => {
+  await db.doc('users/overview').set({ ...learner, name: 'Overview Learner', email: 'overview@example.test' })
+  await grant('overview')
+  const state = await call('overview', 'start')
+  const saved = await call('overview', 'save', { ...fields(state), draft: { ...draft('A'), studentNote: 'private note' } })
+  for (const uid of ['overview', 'school']) await assert.rejects(call(uid, 'attempts'), denied)
+  await assert.rejects(call(null, 'attempts'), { code: 'unauthenticated' })
+  // Records from the paused P4D practice have another shape and stay out.
+  await db.doc('selfStudyAttempts/legacy').set({ schemaVersion: 1, userId: 'overview', contentType: 'reading', startedAtMs: Date.now() })
+  const find = async () => {
+    const { attempts, limited } = await call('manager', 'attempts')
+    assert.equal(limited, false)
+    assert.equal(attempts.some(a => a.attemptId === 'legacy'), false)
+    assert.doesNotMatch(JSON.stringify(attempts), /private note|"answers"|"draft"|questions|writerId/)
+    return attempts.find(a => a.attemptId === state.attemptId)
+  }
+  const running = await find()
+  assert.equal(running.status, 'active')
+  assert.deepEqual(running.learner, { uid: 'overview', name: 'Overview Learner', email: 'overview@example.test' })
+  await call('overview', 'submit', fields(saved))
+  assert.equal((await find()).result.correct, 1)
+  await call('manager', 'refund', { attemptId: state.attemptId, reason: ' power cut ' })
+  const refunded = await find()
+  assert.equal(refunded.status, 'refunded')
+  assert.equal(refunded.refund.reason, 'power cut')
+  assert.equal(JSON.stringify((await call('overview', 'list')).attempts).includes('power cut'), false)
+  await db.doc('selfStudyAttempts/legacy').delete()
+})
+
 test('B4: the answer key is released only with a submitted attempt, never while active or after a refund', async () => {
   await seed('key')
   const state = await call('key', 'start')

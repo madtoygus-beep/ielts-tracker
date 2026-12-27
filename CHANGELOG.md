@@ -43,3 +43,7 @@ On kabul senaryosu iki hesap türüyle doğrulandı. Her sekme gönderilmemiş c
 ## B6 hazırlığı · 27 Aralık 2026
 
 Kapalı pilot için yayın sırası, durma koşulları ve geri dönüş planı yazıldı. Ekranın gösteremeyeceği eksik bireysel Reading içerikleri başlangıçta reddediliyor. Okul kodu değişmedi. Yayın yapılmadı.
+
+## Yönetici iadesi · 27 Aralık 2026
+
+Self-Study Manager paneline Reading attempts sekmesi eklendi. Yönetici denemeleri arayabiliyor ve gerekçe yazarak teknik iade yapabiliyor. Okul kodu değişmedi. Yayın yapılmadı.

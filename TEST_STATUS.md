@@ -88,3 +88,9 @@ Git arşivinden ayrı dizinlerde `0bc265d` ve `79e90f1` geri alındı. İki kopy
 - Mac'te Safari 27.3.1 ile giriş, liste, başlatma, cevap, not, vurgulama, yenileme, kopan bağlantı, ikinci pencerenin salt okunur açılması, teslim ve puan geçti.
 - İlk Safari denemesinde ekran boş kaldı. Neden Safari değil, uydurma içerikte başlık listesinin eksik olmasıydı. Gerçek içe aktarma başlıkları kopyalıyor. Yine de eksik içerik artık hak kullanılmadan reddediliyor, testi eklendi.
 - Xcode bulunmadığı için iPhone simülatörü kullanılmadı. Gerçek telefon ve gerçek içerik denenmedi. Günlükler work dizininde b6-suite.log, b6-node22-suite.log ve b6-build.log.
+
+## Yönetici iadesi · 27 Aralık 2026
+
+- `b28a926` üstünde `npm test` 93 dosyada **792/792**, `npm run build` başarılı. B3 emülatör testleri 16/16. Yeni test yalnızca yöneticinin listeyi görebildiğini, listede cevap ve not olmadığını, gerekçenin öğrenciye gitmediğini sınar.
+- Tarayıcıda uydurma içerikle devam eden ve teslim edilmiş iki sınav iade edildi. Boş gerekçe engellendi. Yanıtı kaybolan iade tekrar gönderildi, sunucuda tek iade ve tek hak oluştu. Öğrenci eski sınavda iptal mesajını, panelde yeniden başlatılabilir sınavı gördü.
+- 200'den fazla deneme ve telefon genişliğinde yönetici ekranı denenmedi. Günlükler work dizininde b6-refund-suite.log ve b6-refund-build.log.

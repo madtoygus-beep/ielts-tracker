@@ -172,26 +172,55 @@ async function refund(tx, uid, data, now) {
   return receipt
 }
 
+const SUMMARY_FIELDS = ['schemaVersion', 'contentType', 'userId', 'masterContentId', 'title', 'status', 'startedAtMs',
+  'deadlineMs', 'submittedAtMs', 'timedOut', 'result', 'refund']
+const isReading = d => d.get('schemaVersion') === 3 && d.get('contentType') === 'reading'
+function summary(d, now) {
+  const { masterContentId, title = '', status, startedAtMs, deadlineMs, submittedAtMs = null, timedOut = false, result } = d.data()
+  return {
+    attemptId: d.id, masterId: masterContentId, title, startedAtMs, deadlineMs, submittedAtMs, timedOut,
+    // Nobody has reopened this attempt since its time ran out.
+    status: status === 'active' && now >= deadlineMs ? 'expired' : status,
+    result: result ? { correct: result.correct, total: result.total, band: result.band } : null
+  }
+}
+
+// Manager view for support and technical refunds. Scores and times only: never
+// answers, notes or exam text.
+const MANAGER_LIMIT = 200
+async function listForManager(uid, now) {
+  if (!validManager((await db.collection('users').doc(uid).get()).data())) denied()
+  const rows = await db.collection('selfStudyAttempts').orderBy('startedAtMs', 'desc')
+    .select(...SUMMARY_FIELDS).limit(MANAGER_LIMIT).get()
+  const docs = rows.docs.filter(isReading)
+  const ids = [...new Set(docs.map(d => d.get('userId')))]
+  const users = ids.length
+    ? await db.getAll(...ids.map(id => db.collection('users').doc(id)), { fieldMask: ['name', 'fullName', 'email'] }) : []
+  const people = new Map(users.map(user => [user.id, user.data() || {}]))
+  return {
+    limited: rows.size === MANAGER_LIMIT,
+    attempts: docs.map(d => {
+      const person = people.get(d.get('userId')) || {}, refund = d.get('refund')
+      return {
+        ...summary(d, now),
+        learner: { uid: d.get('userId'), name: String(person.name || person.fullName || ''), email: String(person.email || '') },
+        refund: refund ? { reason: refund.reason, refundedAtMs: refund.refundedAtMs } : null
+      }
+    })
+  }
+}
+
 // Read-only overview. It never opens, closes or debits an attempt, and never
 // returns answers, drafts or exam text.
 async function list(uid, now) {
   if (!validIndividual((await db.collection('users').doc(uid).get()).data())) denied()
   const [rows, pilotSnap, grants] = await Promise.all([
     db.collection('selfStudyAttempts').where('userId', '==', uid)
-      .select('schemaVersion', 'contentType', 'masterContentId', 'title', 'status', 'startedAtMs', 'deadlineMs',
-        'submittedAtMs', 'timedOut', 'result').limit(300).get(),
+      .select(...SUMMARY_FIELDS).limit(300).get(),
     db.doc('selfStudySettings/readingPilot').get(),
     db.collection('selfStudyEntitlements').where('userId', '==', uid).limit(201).get()
   ])
-  const attempts = rows.docs.filter(d => d.get('schemaVersion') === 3 && d.get('contentType') === 'reading').map(d => {
-    const { masterContentId, title = '', status, startedAtMs, deadlineMs, submittedAtMs = null, timedOut = false, result } = d.data()
-    return {
-      attemptId: d.id, masterId: masterContentId, title, startedAtMs, deadlineMs, submittedAtMs, timedOut,
-      // Nobody has reopened this attempt since its time ran out.
-      status: status === 'active' && now >= deadlineMs ? 'expired' : status,
-      result: result ? { correct: result.correct, total: result.total, band: result.band } : null
-    }
-  }).sort((a, b) => b.startedAtMs - a.startedAtMs)
+  const attempts = rows.docs.filter(isReading).map(d => summary(d, now)).sort((a, b) => b.startedAtMs - a.startedAtMs)
 
   const pilot = pilotSnap.data()
   const masterIds = pilot?.enabled === true && Array.isArray(pilot.masterIds) ? pilot.masterIds.slice(0, 35) : []
@@ -221,8 +250,9 @@ exports.selfStudyReading = onCall({ invoker: 'public', maxInstances: 10 }, async
   const uid = request.auth?.uid
   if (!uid) fail('unauthenticated', 'Please sign in.')
   const data = request.data
-  if (!isMap(data) || !['prepare', 'start', 'resume', 'takeover', 'save', 'submit', 'refund', 'list'].includes(data.action)) invalid()
+  if (!isMap(data) || !['prepare', 'start', 'resume', 'takeover', 'save', 'submit', 'refund', 'list', 'attempts'].includes(data.action)) invalid()
   if (data.action === 'list') return { ...await list(uid, now), serverNowMs: Date.now() }
+  if (data.action === 'attempts') return { ...await listForManager(uid, now), serverNowMs: Date.now() }
   const run = () => db.runTransaction(async tx => {
     const profile = (await tx.get(db.collection('users').doc(uid))).data()
     if (data.action === 'refund') {
