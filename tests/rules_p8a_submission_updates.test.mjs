@@ -5,7 +5,7 @@ import test, { before, after, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing'
-import { doc, setDoc, updateDoc } from 'firebase/firestore'
+import { doc, setDoc, getDoc, updateDoc } from 'firebase/firestore'
 
 let env
 const T = 'teacher1234', S = 'student1234', W = 'writing1234', M = 'mock123456'
@@ -22,6 +22,9 @@ beforeEach(async () => {
   await env.withSecurityRulesDisabled(async ctx => {
     const db = ctx.firestore()
     await setDoc(doc(db, 'schools/maxima'), { status: 'active' })
+    await setDoc(doc(db, `schools/maxima/teacherAcademicIndex/${T}`),{
+      schemaVersion:1, source:'managed_active_classes', teacherId:T, schoolId:'maxima', activeStudentIds:[S]
+    })
     await setDoc(doc(db, `users/${T}`), { role: 'teacher', status: 'approved', schoolId: 'maxima' })
     await setDoc(doc(db, `users/${S}`), { role: 'student', status: 'approved', schoolId: 'maxima', teacherIds: [T] })
     await setDoc(doc(db, `writingHomeworks/${W}`), { schoolId: 'maxima', teacherId: T, teacherIds: [T] })
@@ -40,8 +43,9 @@ beforeEach(async () => {
 
 const teacherDb = () => env.authenticatedContext(T).firestore()
 
-test('teacher can still save a Writing review (existing UI payload)', async () => {
-  await assertSucceeds(updateDoc(doc(teacherDb(), `writingSubmissions/${S}_${W}`), {
+test('active teacher can read Writing, review writes are server-only', async () => {
+  await assertSucceeds(getDoc(doc(teacherDb(), `writingSubmissions/${S}_${W}`)))
+  await assertFails(updateDoc(doc(teacherDb(), `writingSubmissions/${S}_${W}`), {
     reviewed: true, reviewedAt: '2026-10-18T11:00:00.000Z', reviewedBy: T, review: { overall: '6.5' }
   }))
 })
@@ -56,8 +60,9 @@ for (const [label, patch] of [
   })
 }
 
-test('teacher can still save Mock Writing review fields', async () => {
-  await assertSucceeds(updateDoc(doc(teacherDb(), `mockSubmissions/${S}_${M}`), {
+test('active teacher can read Mock, review writes are server-only', async () => {
+  await assertSucceeds(getDoc(doc(teacherDb(), `mockSubmissions/${S}_${M}`)))
+  await assertFails(updateDoc(doc(teacherDb(), `mockSubmissions/${S}_${M}`), {
     reviewedAt: 'x', reviewedBy: T, writingReview: { status: 'reviewed' }, result: { reading: { band: 6 }, listening: { band: 7 }, writing: { band: 6.5 }, overall: 6.5 }
   }))
 })
@@ -69,7 +74,7 @@ test('teacher cannot rewrite Mock Reading or Listening score through result', as
   }))
 })
 
-test('teacher can edit Mock Writing and overall but must preserve objective scores', async () => {
+test('direct Mock Writing edits remain denied even with unchanged objective scores', async () => {
   const db = teacherDb()
   const result = {
     reading: { band: 6 }, listening: { band: 7 },
@@ -77,7 +82,7 @@ test('teacher can edit Mock Writing and overall but must preserve objective scor
     overall: 6.5, finalOverall: 6.5, reviewedOverall: 6.5,
     overallEstimate: 6.5
   }
-  await assertSucceeds(updateDoc(doc(db, `mockSubmissions/${S}_${M}`), {
+  await assertFails(updateDoc(doc(db, `mockSubmissions/${S}_${M}`), {
     reviewedAt: '2026-10-18T11:00:00.000Z', reviewedBy: T,
     writingReview: { overall: 6.5 }, result
   }))

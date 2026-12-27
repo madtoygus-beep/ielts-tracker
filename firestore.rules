@@ -471,15 +471,6 @@ service cloud.firestore {
         && documentId == expectedSubmissionId(parentId);
     }
 
-    // Q1A: prevent browser callers from falsifying exclusion metadata.
-    // Server callables use Admin SDK and are not subject to Firestore rules.
-    function statsModerationFieldsUnchanged() {
-      return !request.resource.data.diff(resource.data).affectedKeys().hasAny([
-        'excludedFromStats', 'statsExcludedAt',
-        'statsExcludedBy', 'statsChangedAt', 'statsChangedBy'
-      ]);
-    }
-
     // AUD-FIX1: The browser may only hide/restore a result. Every identity,
     // attempt, answer, grade, AI choice and billing field is server-owned.
     // A frozen/missing G1 gate pauses even this narrow admin metadata operation.
@@ -936,21 +927,6 @@ service cloud.firestore {
         );
     }
 
-    // P0-B: teacher updates to an existing score must never reassign its
-    // student, school, teacher, source or attempt identity. Admin repairs
-    // remain separate from browser teacher review.
-    function teacherScoreIdentityUnchanged() {
-      return request.resource.data.get('uid', '') == resource.data.get('uid', '')
-        && request.resource.data.get('studentId', '') == resource.data.get('studentId', '')
-        && schoolIdOf(request.resource.data) == schoolIdOf(resource.data)
-        && request.resource.data.get('teacherId', '') == resource.data.get('teacherId', '')
-        && request.resource.data.get('teacherIds', []) == resource.data.get('teacherIds', [])
-        && request.resource.data.get('source', '') == resource.data.get('source', '')
-        && request.resource.data.get('mockTestId', '') == resource.data.get('mockTestId', '')
-        && request.resource.data.get('attemptNumber', 1) == resource.data.get('attemptNumber', 1)
-        && request.resource.data.get('addedBy', '') == resource.data.get('addedBy', '');
-    }
-
     // Step750 P0-3: legitimate teacher-origin grade writes are narrow.
     // The Admin SDK remains responsible for computed grades, moderation and AI.
     // Historical score attribution stays immutable even after transfer.
@@ -1043,6 +1019,8 @@ service cloud.firestore {
       return teacherScoreCreateBase(data) && teacherManualScoreCreate(data);
     }
 
+    // The affectedKeys allowlist also freezes all identity, moderation and
+    // provenance fields, including deletion and addition of missing fields.
     // Manual score edits remain allowed; Mock Writing/overall edits must use
     // saveMockWritingReviewSecure, never client writes to scores.
     function teacherManualScoreUpdateOnly() {
@@ -1092,7 +1070,6 @@ service cloud.firestore {
       return resource.data.get('source', '') in ['', 'manual']
         && !resource.data.keys().hasAny(['mockTestId', 'mockId', 'gradedByServer', 'aiEstimatedWritingBand'])
         && teacherManualScoreUpdateOnly()
-        && teacherScoreIdentityUnchanged()
         && teacherScoreUpdateCurrentMembership(resource.data);
     }
 
@@ -1112,9 +1089,12 @@ service cloud.firestore {
       // Admin repair must use an audited server endpoint, never direct SDK.
       allow create: if teacherCanCreateAcademicScore(request.resource.data, scoreId);
 
-      allow update: if (
-        adminResultArchiveOnly()
-        || (statsModerationFieldsUnchanged() && teacherCanUpdateAcademicScore())
+      // Evaluate just one role's policy to stay inside the expression budget.
+      // Each branch still verifies the caller's active role and membership.
+      allow update: if isAuth() && (
+        userDoc(request.auth.uid).data.get('role', '') == 'admin'
+          ? adminResultArchiveOnly()
+          : teacherCanUpdateAcademicScore()
       );
       allow delete: if false; // Q1B-B audited server deletion only
     }

@@ -1,3 +1,4 @@
+const policy = require('./helpers/academicRules.cjs')
 // Step713 static source guard. No network, no application mutation.
 const test=require('node:test')
 const assert=require('node:assert/strict')
@@ -7,8 +8,8 @@ const hash=p=>crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex
 const ui=fs.readFileSync('src/pages/TeacherDashboard.jsx','utf8')
 const rules=fs.readFileSync('firestore.rules','utf8')
 test('reviewed source Rules and canonical Dashboard hashes match',()=>{
-  assert.equal(hash('firestore.rules'),'fbd5ff8ec4b01df03a265e815f4a74ee4550144ac6b96d49a8040456718d0596')
-  assert.equal(hash('src/pages/TeacherDashboard.jsx'),'55c2758df4a2bf69df10099e63b36886cf07fed87b5dc9216c8983f090dd96f0')
+  assert.equal(hash('firestore.rules'),policy.RULES_SHA)
+  assert.equal(hash('src/pages/TeacherDashboard.jsx'),'fc6048ff9c53ee850d865d242bca52c0e014c82337bf4a42b4b1f07b493fa7d9')
 })
 test('Dashboard uses paired uid+studentId queries and index-only teacher student profiles',()=>{
   const q=ui.slice(ui.indexOf('function buildCanonicalAcademicQuery('),ui.indexOf('function validCanonicalTeacherIndex('))
@@ -30,7 +31,7 @@ test('Dashboard removes cached results after revocation; school data remains sep
   assert.match(ui,/if \(isAdminUser\) \{/) // admin path stays available
 })
 test('transferred Mock review uses trusted server callable and never writes objective/AI client-side',()=>{
-  const start=ui.indexOf('const saveMockWritingReview = async () => {')
+  const start=ui.indexOf('const saveMockWritingReview = () => runWithDismissLock(writingReviewSavingRef, async () => {')
   const end=ui.indexOf('const getMockSubmittedCount',start)
   assert.ok(start>=0 && end>start)
   const body=ui.slice(start,end)

@@ -13,8 +13,8 @@ const {getFirestore,FieldValue} = requireFunctions('firebase-admin/firestore')
 const {createAiWritingSponsoredRecoveryService}=require('../functions/lib/aiWritingSponsoredRecovery')
 const HOST=process.env.FIRESTORE_EMULATOR_HOST || ''
 const PROJECT=process.env.GCLOUD_PROJECT || process.env.GOOGLE_CLOUD_PROJECT || ''
-assert.match(HOST,/^(127\.0\.0\.1|localhost):8085$/,
-  'STOP: This test requires a loopback Firestore Emulator on port 8085.')
+assert.match(HOST,/^(127\.0\.0\.1|localhost):(8081|8085)$/,
+  'STOP: This test requires a loopback Firestore Emulator on port 8081 or 8085.')
 assert.equal(PROJECT,'demo-maxima-p0a',
   'STOP: Use --project demo-maxima-p0a; production is forbidden.')
 const NOW=Date.parse('2026-11-02T00:00:00Z')

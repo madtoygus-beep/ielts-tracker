@@ -1,14 +1,14 @@
+import policy from './helpers/academicRules.cjs'
 // Step751R2: Firestore Rules Emulator - browser teachers may read active class
 // Mock evidence but may NOT directly write any nested result/AI/review fields.
 import test,{before,after,beforeEach} from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {createHash} from 'node:crypto'
-import {execFileSync} from 'node:child_process'
 import {initializeTestEnvironment,assertSucceeds} from '@firebase/rules-unit-testing'
 import {doc,setDoc,getDoc,updateDoc} from 'firebase/firestore'
 const PROJECT='demo-maxima-p0b'
-const SHA='9f862f5cd3042336e78821bad4755c871466a425fe0c4a5099b5c86db9bfadc3'
+const SHA=policy.RULES_SHA
 const CURRENT='step751r2_t',OLD='step751r2_old',ADMIN='step751r2_admin',STUDENT='step751r2_student'
 const ID='step751r2_synthetic_mock',PATH=`mockSubmissions/${ID}`
 let env
@@ -59,9 +59,7 @@ async function denied(uid,changes,label){
 before(async()=>{
   assert.match(process.env.FIRESTORE_EMULATOR_HOST||'',/^(127\.0\.0\.1|localhost):8081$/)
   assert.equal(process.env.GCLOUD_PROJECT||process.env.GOOGLE_CLOUD_PROJECT||PROJECT,PROJECT)
-  assert.equal(execFileSync('git',['branch','--show-current'],{encoding:'utf8'}).trim(),
-    'security/p0b-teacher-access-20261020')
-  assert.doesNotThrow(()=>execFileSync('git',['merge-base','--is-ancestor','9c7b233','HEAD']))
+  policy.assertLocalAcademicProject(PROJECT)
   assert.equal(createHash('sha256').update(readFileSync('firestore.rules')).digest('hex'),SHA)
   env=await initializeTestEnvironment({projectId:PROJECT,firestore:{host:'127.0.0.1',port:8081,
     rules:readFileSync('firestore.rules','utf8')}})
@@ -114,8 +112,8 @@ test('student and anonymous actor cannot directly change submitted Mock',async()
   await denied(STUDENT,review(),'STUDENT')
   await denied(null,review(),'ANONYMOUS')
 })
-test('admin can perform support repair but moderation stats remain backend-only',async()=>{
-  await assertSucceeds(updateDoc(ref(ADMIN),{adminRepairComment:'Checked'}))
-  assert.equal((await getDoc(ref(ADMIN))).data().adminRepairComment,'Checked')
+test('admin repairs and moderation stats remain backend-only',async()=>{
+  await denied(ADMIN,{adminRepairComment:'Checked'},'ADMIN_REPAIR_BACKEND_ONLY')
+  assert.equal((await getDoc(ref(ADMIN))).data().adminRepairComment,undefined)
   await denied(ADMIN,{excludedFromStats:true},'ADMIN_STATS_BACKEND_ONLY')
 })

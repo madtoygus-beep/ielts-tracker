@@ -24,12 +24,12 @@ const seedAccess = async (patch) => env.withSecurityRulesDisabled(async ctx => {
 })
 
 before(async () => {
-  assert.match(H, /^(127\.0\.0\.1|localhost):8080$/, 'STOP: Only loopback Firestore emulator on port 8080 is permitted.')
+  assert.match(H, /^(127\.0\.0\.1|localhost):(8080|8081)$/, 'STOP: Only loopback Firestore emulator on port 8080 or 8081 is permitted.')
   const rules = readFileSync(resolve(process.cwd(), 'firestore.rules'), 'utf8')
   assert.match(rules, /get\('accessType', ''\) == 'assignment'/, 'STOP: P8-C accessType protection absent from rules.')
   env = await initializeTestEnvironment({
     projectId: 'demo-maxima-p8c-rules-extra',
-    firestore: { host: '127.0.0.1', port: 8080, rules }
+    firestore: { host: '127.0.0.1', port: Number(H.split(':')[1]), rules }
   })
 })
 after(async () => { await env?.cleanup() })

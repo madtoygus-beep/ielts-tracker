@@ -1,3 +1,4 @@
+import policy from './helpers/academicRules.cjs'
 // Step749: objective submission integrity, client Firestore rules in demo Emulator only.
 // NO production connection; verifies teacher read permissions but rejects ALL
 // direct teacher edits to server-scored Reading, Listening and Vocabulary.
@@ -5,13 +6,11 @@ import test, { before, after, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
-import { execFileSync } from 'node:child_process'
 import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing'
 import { doc, getDoc, updateDoc, setDoc } from 'firebase/firestore'
 
 const PROJECT='demo-maxima-p0b'
-const RULES_SHA='9f862f5cd3042336e78821bad4755c871466a425fe0c4a5099b5c86db9bfadc3'
-const BRANCH='security/p0b-teacher-access-20261020'
+const RULES_SHA=policy.RULES_SHA
 const T='step749_active_teacher',OLD='step749_old_teacher',ADMIN='step749_admin'
 const S='step749_fake_student'
 const TARGETS=['readingSubmissions','listeningSubmissions','vocabularySubmissions']
@@ -56,8 +55,7 @@ async function denied(uid, target, patch) {
 before(async()=>{
   assert.match(process.env.FIRESTORE_EMULATOR_HOST||'', /^(127\.0\.0\.1|localhost):8081$/, 'STOP: local Emulator 8081 required')
   assert.equal(process.env.GCLOUD_PROJECT||process.env.GOOGLE_CLOUD_PROJECT||PROJECT,PROJECT,'STOP: only demo project')
-  assert.equal(execFileSync('git',['branch','--show-current'],{encoding:'utf8'}).trim(),BRANCH,'STOP: wrong branch')
-  assert.doesNotThrow(()=>execFileSync('git',['merge-base','--is-ancestor','9c7b233','HEAD']), 'STOP: required security baseline missing')
+  policy.assertLocalAcademicProject(PROJECT)
   assert.equal(hash('firestore.rules'),RULES_SHA,'STOP: Step749 vetted Rules hash differs')
   env=await initializeTestEnvironment({projectId:PROJECT,
     firestore:{host:'127.0.0.1',port:8081,rules:readFileSync('firestore.rules','utf8')}
@@ -112,14 +110,12 @@ test('student and former teacher cannot modify objective submissions',async()=>{
   }
 })
 
-test('admin retains existing support repair rights, but stats require audited backend',async()=>{
+test('admin can read but direct repairs and stats changes require audited backend',async()=>{
   for(const target of TARGETS){
-    await assertSucceeds(updateDoc(doc(client(ADMIN),path(target)),{
-      adminCorrectionNote:'Synthetic support repair test'
-    }))
+    await denied(ADMIN,target,{adminCorrectionNote:'Synthetic support repair test'})
     await denied(ADMIN,target,{excludedFromStats:true})
     const snap=await getDoc(doc(client(ADMIN),path(target)))
-    assert.equal(snap.data()?.adminCorrectionNote,'Synthetic support repair test')
+    assert.equal(snap.data()?.adminCorrectionNote,undefined)
   }
 })
 

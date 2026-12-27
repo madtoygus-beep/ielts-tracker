@@ -1,3 +1,4 @@
+import policy from './helpers/academicRules.cjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
@@ -6,7 +7,7 @@ import {initializeTestEnvironment} from '@firebase/rules-unit-testing'
 import {doc, setDoc} from 'firebase/firestore'
 
 const PROJECT='demo-maxima-p0b'
-const SHA='9f862f5cd3042336e78821bad4755c871466a425fe0c4a5099b5c86db9bfadc3'
+const SHA=policy.RULES_SHA
 const T='step750r2_teacher', S='step750r2_student', MOCK='step750r2_mock'
 const school='maxima'
 const getScore=(env,uid,id)=>doc(env.authenticatedContext(uid).firestore(),`scores/${id}`)
@@ -45,7 +46,7 @@ async function denied(promise,label){
     return true
   })
 }
-test('Step750R2 current teacher may create legitimate MANUAL and trusted MOCK',async()=>{
+test('Step750R2 current teacher may create manual scores but Mock creation is server-only',async()=>{
   assert.match(process.env.FIRESTORE_EMULATOR_HOST||'',/^(127\.0\.0\.1|localhost):8081$/,'Emulator required')
   assert.equal(process.env.GCLOUD_PROJECT||process.env.GOOGLE_CLOUD_PROJECT||PROJECT,PROJECT)
   const rules=readFileSync('firestore.rules','utf8')
@@ -54,8 +55,8 @@ test('Step750R2 current teacher may create legitimate MANUAL and trusted MOCK',a
   try{
     await seed(env)
     await setDoc(getScore(env,T,'r2_manual_positive'),manual())
-    await setDoc(getScore(env,T,`${S}_${MOCK}`),mock())
-    console.log('STEP750R2_LEGITIMATE_MANUAL_AND_MOCK=ALLOWED')
+    await denied(setDoc(getScore(env,T,`${S}_${MOCK}`),mock()),'SERVER_ONLY_MOCK')
+    console.log('STEP750R2_MANUAL=ALLOWED MOCK=SERVER_ONLY')
   }finally{await env.cleanup()}
 })
 test('Step750R2 score CREATE fails closed on teacher, school, learner and index revocations',async()=>{

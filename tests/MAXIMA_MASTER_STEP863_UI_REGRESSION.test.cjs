@@ -3,18 +3,22 @@ const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const read = p => fs.readFileSync(p, 'utf8')
 const hook = read('src/hooks/useEscapeDismiss.js')
+const policy = read('src/services/escapeDismissPolicy.js')
 const pages = ['ManageClasses','AdminDashboard','TeacherDashboard','StudentDashboard']
 
 test('one Escape action at a time, ignored when already handled', () => {
-  assert.match(hook, /event.key !== 'Escape' \|\| event.defaultPrevented/)
-  assert.match(hook, /handlerRef.current\(\) === true/)
-  assert.match(hook, /removeEventListener\('keydown', onKeyDown\)/)
+  assert.match(policy, /event.key !== 'Escape' \|\| event.defaultPrevented/)
+  assert.match(hook, /createEscapeDismissRegistry\(window\)/)
+  assert.match(hook, /return registry\.register\(\(\) => handlerRef\.current\?\.\(\) === true, priority\)/)
+  assert.match(policy, /removeEventListener\('keydown', onKeyDown\)/)
 })
 test('four dashboard screens wire shared Escape with saving protections', () => {
   for (const name of pages) assert.match(read('src/pages/'+name+'.jsx'), /useEscapeDismiss\(\(\) => \{/)
-  for (const name of ['ManageClasses','AdminDashboard','TeacherDashboard']) {
+  // Busy layers must consume Escape without closing or passing it to a lower layer.
+  for (const name of pages) {
     const src = read('src/pages/'+name+'.jsx')
-    assert.match(src, /if \(.*[Ss]aving.*\) return false/)
+    const dismiss = src.split('useEscapeDismiss(() => {').slice(1).map(body => body.split('\n  })')[0].split('\n    },')[0])
+    assert.ok(dismiss.some(body => /if \(.*[Ss]aving.*\) return true/.test(body)), name)
   }
 })
 test('managed class UI rejects archived and permanent-deletion accounts', () => {

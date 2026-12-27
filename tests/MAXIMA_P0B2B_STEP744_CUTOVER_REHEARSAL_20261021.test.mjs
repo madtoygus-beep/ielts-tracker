@@ -1,3 +1,4 @@
+import policy from './helpers/academicRules.cjs'
 // MAXIMA P0-B2B Step744: local demo Firestore cutover rehearsal ONLY.
 // Seeds invented fixture data, rehearses exactly two index documents, and
 // checks live-rule authorization through profile archival/restoration and
@@ -7,7 +8,6 @@ import test, { before, after, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
-import { execFileSync } from 'node:child_process'
 import { createRequire } from 'node:module'
 import { resolve, join } from 'node:path'
 import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing'
@@ -15,10 +15,8 @@ import { doc, getDoc } from 'firebase/firestore'
 
 const PROJECT='demo-maxima-p0b'
 const RULES='firestore.rules'
-const RULES_SHA='9f862f5cd3042336e78821bad4755c871466a425fe0c4a5099b5c86db9bfadc3'
+const RULES_SHA=policy.RULES_SHA
 const WRITER_SHA='b93023c08fbf01895cdc42cba4b8854c3050a15f07045735bc7b30b9e5ab6618'
-const BRANCH='security/p0b-teacher-access-20261020'
-const HEAD='9c7b233'
 const SCHOOL='maxima'
 const T1='step744_fake_teacher_1',T2='step744_fake_teacher_2',OLD='step744_fake_old_teacher'
 const S=Array.from({length:35},(_,i)=>'step744_fake_student_'+String(i+1).padStart(2,'0'))
@@ -38,8 +36,7 @@ const isActive=(p,role)=>p?.role===role && p.status==='approved'&&p.deleted!==tr
 before(async()=>{
   assert.match(process.env.FIRESTORE_EMULATOR_HOST||'',/^(127\.0\.0\.1|localhost):8081$/,'STOP: requires localhost Firestore Emulator port 8081')
   assert.equal(process.env.GCLOUD_PROJECT||process.env.GOOGLE_CLOUD_PROJECT||PROJECT,PROJECT,'STOP: wrong demo project')
-  assert.equal(execFileSync('git',['branch','--show-current'],{encoding:'utf8'}).trim(),BRANCH,'STOP: wrong Git branch')
-  assert.ok(execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim().startsWith(HEAD),'STOP: wrong checkpoint')
+  policy.assertLocalAcademicProject(PROJECT)
   assert.equal(sha(RULES),RULES_SHA,'STOP: rules hash changed')
   assert.equal(sha('functions/lib/p0bAcademicMembershipIndex.js'),WRITER_SHA,'STOP: writer hash changed')
   ;({activeClassStudents,collectStudentIds,mutateManagedClassWithIndex}=require(resolve('functions/lib/p0bAcademicMembershipIndex.js')))

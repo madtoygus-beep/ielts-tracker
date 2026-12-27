@@ -16,7 +16,7 @@ let env
 const dbFor = uid => env.authenticatedContext(uid).firestore()
 const ref = (uid, path) => doc(dbFor(uid), path)
 const scopeQuery = (uid, coll) => query(collection(dbFor(uid), coll),
-  where('schoolId', '==', 'maxima'), where('teacherId', '==', uid))
+  where('schoolId', '==', 'maxima'), where('uid', '==', STUDENT), where('studentId', '==', STUDENT))
 
 before(async () => {
   assert.match(HOST, /^(127\.0\.0\.1|localhost):8081$/, 'STOP: local emulator:8081 required')
@@ -41,6 +41,10 @@ beforeEach(async () => {
       [STUDENT]: {role: 'student', schoolId: 'maxima', teacherIds: [CURRENT, OLD]},
       [ADMIN]: {role: 'admin', schoolId: 'maxima'}
     })) await setDoc(doc(db, `users/${uid}`), {status: 'approved', deleted: false, ...extras})
+    await setDoc(doc(db,`schools/maxima/teacherAcademicIndex/${CURRENT}`),{
+      schemaVersion:1, source:'managed_active_classes', teacherId:CURRENT,
+      schoolId:'maxima', activeStudentIds:[STUDENT]
+    })
     const teacherIds = [OLD, CURRENT, MOVED, ARCHIVED]
     const source = {schoolId: 'maxima', teacherId: CURRENT, teacherIds, createdBy: OLD,
       archived: false}
@@ -63,17 +67,20 @@ beforeEach(async () => {
   })
 })
 
-test('Current teacher retains writing get, list and review', async () => {
+test('Current teacher can read Writing and must submit reviews through the server', async () => {
   await assertSucceeds(getDoc(ref(CURRENT, `writingSubmissions/${SUB}`)))
-  await assertSucceeds(getDocs(scopeQuery(CURRENT, 'writingSubmissions')))
-  await assertSucceeds(updateDoc(ref(CURRENT, `writingSubmissions/${SUB}`), {
+  const entries = await assertSucceeds(getDocs(scopeQuery(CURRENT, 'writingSubmissions')))
+  assert.deepEqual(entries.docs.map(row=>row.id), [SUB])
+  await assertFails(getDocs(query(collection(dbFor(CURRENT),'writingSubmissions'),
+    where('schoolId','==','maxima'), where('teacherId','==',CURRENT))))
+  await assertFails(updateDoc(ref(CURRENT, `writingSubmissions/${SUB}`), {
     reviewed: true, reviewedAt: '2026-10-20T13:00:00Z', reviewedBy: CURRENT,
     review: {generalFeedback: 'Good progress'} }))
 })
-test('Current teacher retains score get, list and update', async () => {
+test('Current teacher can read Mock scores but cannot directly update them', async () => {
   await assertSucceeds(getDoc(ref(CURRENT, `scores/${SCORE}`)))
   await assertSucceeds(getDocs(scopeQuery(CURRENT, 'scores')))
-  await assertSucceeds(updateDoc(ref(CURRENT, `scores/${SCORE}`), {writing: 6.5}))
+  await assertFails(updateDoc(ref(CURRENT, `scores/${SCORE}`), {writing: 6.5}))
 })
 test('Former teacher: academic get and update denied despite old arrays and creator', async () => {
   for (const path of [`writingSubmissions/${SUB}`, `scores/${SCORE}`,

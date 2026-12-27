@@ -18,8 +18,8 @@ test('02 normal Writing review requires server Callable',()=>{
  assert.match(ui,/saveWritingReviewSecureCall\(\{[\s\S]*?submittedAt: submission\.submittedAt/)
 })
 test('03 UI no longer directly mutates Writing review document',()=>{
- const a=ui.indexOf('const saveWritingReview = async () => {')
- const b=ui.indexOf('const saveMockWritingReview = async () => {',a)
+ const a=ui.indexOf('const saveWritingReview = () => runWithDismissLock(writingReviewSavingRef, async () => {')
+ const b=ui.indexOf('const saveMockWritingReview = () => runWithDismissLock(writingReviewSavingRef, async () => {',a)
  assert.ok(a>=0&&b>a)
  assert.doesNotMatch(ui.slice(a,b),/updateDoc\(/)
 })

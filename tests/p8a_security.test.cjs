@@ -72,6 +72,9 @@ function world({ attemptNumber = 1, control = null, policy = {}, submission = {}
     'aiWritingSchoolSettings/maxima': { schoolId: 'maxima', pilotEnabled: true },
     [`writingHomeworks/${W}`]: { schoolId: 'maxima', teacherId: TID, teacherIds: [TID], contentType: 'task2_only',
       task2: { prompt: 'Some people think...' } },
+    [`schools/maxima/teacherAcademicIndex/${TID}`]: {
+      teacherId:TID, schoolId:'maxima', schemaVersion:1, source:'managed_active_classes', activeStudentIds:[SID,S2]
+    },
     'classes/c1': { teacherId: TID, schoolId: 'maxima', status: 'active', name: 'IELTS A', studentIds: [SID, S2] },
     [`aiWritingSponsoredPolicies/writing_${W}`]: { schoolId: 'maxima', enabled: true, billing: 'institution',
       context: 'homework', contentId: W, contentType: 'writing', sourceCollection: 'writingHomeworks',
@@ -139,4 +142,16 @@ test('P8-A: teacher review write on attempt 1 is not a new attempt', async () =>
   let calls = 0
   const out = await trigger(db, async () => { calls++ }).submit('homework', event(db, cur))
   assert.equal(out.status, 'ignored'); assert.equal(calls, 0)
+})
+
+test('sponsored grading requires matching class and index membership before billing', async () => {
+  for (const key of ['classes/c1', `schools/maxima/teacherAcademicIndex/${TID}`]) {
+    const db = world()
+    db.docs.delete(key)
+    let calls = 0
+    const out = await trigger(db, async () => { calls++ }).submit('homework',event(db,null))
+    assert.equal(out.status,'ineligible')
+    assert.equal(calls,0)
+    assert.equal(db.writes.length,0)
+  }
 })

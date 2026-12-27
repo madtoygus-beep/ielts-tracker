@@ -2,7 +2,8 @@
 // Hard-coded demo project + loopback emulator: this file must never use a live database.
 const {test,before,beforeEach,after}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),{createRequire}=require('node:module')
 const req=createRequire(require('node:path').resolve(__dirname,'../../functions/package.json'))
-process.env.FIRESTORE_EMULATOR_HOST='127.0.0.1:8280'
+const emulatorPort = process.env.FIRESTORE_EMULATOR_HOST === '127.0.0.1:8081' ? 8081 : 8280
+process.env.FIRESTORE_EMULATOR_HOST = `127.0.0.1:${emulatorPort}`
 const projectId='demo-maxima-speaking-local'
 const {initializeApp,deleteApp}=req('firebase-admin/app'),{getFirestore}=req('firebase-admin/firestore')
 const {initializeTestEnvironment,assertFails}=require('@firebase/rules-unit-testing')
@@ -18,9 +19,9 @@ const schoolIdOf=p=>p?.schoolId||'maxima'
 async function actor(request,roles){const uid=request.auth?.uid,p=uid&&(await db.doc(`users/${uid}`).get()).data();if(!p||!roles.includes(p.role)||p.status!=='approved'||p.deleted||p.archived)throw new Fault('permission-denied','Account unavailable');return {uid,profile:p,schoolId:p.schoolId}}
 function service(database=db,now=()=>Date.now()){const objects=new Map();let paidCalls=0;const handler=createSpeakingService({db:database,HttpsError:Fault,schoolIdOf,now,requireCurrentTeacherAcademicStudent,requireStudent:r=>actor(r,['student']),requireAssignmentManager:r=>actor(r,['teacher','admin']),requireAssignedMock:async(mockId,student)=>{const mock=(await db.doc(`mockTests/${mockId}`).get()).data(),access=(await db.doc(`studentAccess/${student.uid}_mock_${mockId}`).get()).data();if(!mock||access?.status!=='active'||access.uid!==student.uid)throw new Fault('permission-denied','Mock is not assigned');return mock},bucket:{file:path=>({save:async bytes=>objects.set(path,bytes),download:async()=>[objects.get(path)]})},provider:async()=>{paidCalls++;throw Error('Synthetic provider failure')},aiEnabled:()=>true});return {call:(op,data={},uid='S1')=>handler.call({auth:{uid},data:{op,...data}}),paidCalls:()=>paidCalls,objects}}
 const denied=(p,code='permission-denied')=>assert.rejects(p,e=>e.code===code)
-before(async()=>{env=await initializeTestEnvironment({projectId,firestore:{host:'127.0.0.1',port:8280,rules:fs.readFileSync('firestore.rules','utf8')}})})
+before(async()=>{env=await initializeTestEnvironment({projectId,firestore:{host:'127.0.0.1',port:emulatorPort,rules:fs.readFileSync('firestore.rules','utf8')}})})
 beforeEach(async()=>{
- const response=await fetch(`http://127.0.0.1:8280/emulator/v1/projects/${projectId}/databases/(default)/documents`,{method:'DELETE'});assert(response.ok)
+ const response=await fetch(`http://127.0.0.1:${emulatorPort}/emulator/v1/projects/${projectId}/databases/(default)/documents`,{method:'DELETE'});assert(response.ok)
  const batch=db.batch();for(const [id,role] of [['T1','teacher'],['T2','teacher'],['A1','admin'],['S1','student'],['S2','student']])batch.set(db.doc(`users/${id}`),{role,status:'approved',schoolId:'maxima',name:`Synthetic ${id}`})
  batch.set(db.doc('schools/maxima'),{status:'active'})
  batch.set(db.doc('schools/maxima/teacherAcademicIndex/T1'),{teacherId:'T1',schoolId:'maxima',schemaVersion:1,source:'managed_active_classes',activeStudentIds:['S1']})

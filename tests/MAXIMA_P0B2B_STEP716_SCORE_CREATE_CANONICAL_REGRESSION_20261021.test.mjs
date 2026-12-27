@@ -1,15 +1,15 @@
+import policy from './helpers/academicRules.cjs'
 // MAXIMA Step716 — real-source score CREATE security regression (local Emulator only)
 // SOURCE EXPECTATION: historical teacherIds are compatibility metadata, not ACL.
 import test, { before, after, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
-import { execFileSync } from 'node:child_process'
 import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing'
 import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore'
 
 const PROJECT='demo-maxima-p0b'
-const RULES_SHA='9f862f5cd3042336e78821bad4755c871466a425fe0c4a5099b5c86db9bfadc3'
+const RULES_SHA=policy.RULES_SHA
 const NEW='step716_new_teacher'
 const OLD='step716_old_teacher'
 const ADMIN='step716_admin'
@@ -42,9 +42,7 @@ const validMock=(extra={})=>({
 before(async()=>{
   assert.match(process.env.FIRESTORE_EMULATOR_HOST||'',/^(127\.0\.0\.1|localhost):8081$/,'STOP: local Firestore Emulator required')
   assert.equal(process.env.GCLOUD_PROJECT||process.env.GOOGLE_CLOUD_PROJECT||PROJECT,PROJECT,'STOP: demo project only')
-  assert.equal(execFileSync('git',['branch','--show-current'],{encoding:'utf8'}).trim(),
-    'security/p0b-teacher-access-20261020','STOP: wrong branch')
-  assert.doesNotThrow(() => execFileSync('git', ['merge-base', '--is-ancestor', '9c7b233', 'HEAD']), 'STOP: required approved 9c7b233 ancestor is missing')
+  policy.assertLocalAcademicProject(PROJECT)
   assert.equal(hash('firestore.rules'),RULES_SHA,'STOP: verified local rules changed')
   env=await initializeTestEnvironment({projectId:PROJECT,firestore:{
     host:'127.0.0.1',port:8081,rules:readFileSync('firestore.rules','utf8')
@@ -109,15 +107,10 @@ test('transferred teacher can create MANUAL score without stale profile teacherI
   console.log('STEP716_TRANSFER_MANUAL CREATE=ALLOWED LEGACY_TEACHER_IDS=STALE')
 })
 
-test('transferred teacher can create first MOCK score without addedBy',async()=>{
-  const id=`${STUDENT}_step716_mock`
-  await assertSucceeds(setDoc(ref(NEW,id),validMock()))
-  const saved=await assertSucceeds(getDoc(ref(NEW,id)))
-  assert.equal(saved.data().teacherId,NEW)
-  assert.equal('addedBy' in saved.data(),false)
-  assert.equal(saved.data().updatedBy,NEW)
-  console.log('STEP716_TRANSFER_MOCK CREATE=ALLOWED ADDED_BY=ABSENT')
+test('transferred teacher cannot create a Mock score directly even for a real submission',async()=>{
+  await deniedAndUnwritten(NEW,validMock(),'trusted_mock')
 })
+
 
 test('former teacher cannot create score despite stale user.teacherIds',async()=>{
   await deniedAndUnwritten(OLD,validManual({teacherId:OLD,teacherIds:[OLD],addedBy:OLD}), 'old_teacher')
@@ -173,10 +166,6 @@ test('removed or other student cannot be granted score CREATE through legacy lin
   console.log('STEP716_REMOVED_INDEX CREATE=DENIED IMMEDIATELY')
 })
 
-test('admin server-support browser path remains authorized',async()=>{
-  const id=nextId('admin')
-  await assertSucceeds(setDoc(ref(ADMIN,id),validManual({teacherId:OLD,teacherIds:[OLD],addedBy:OLD})))
-  const saved=await assertSucceeds(getDoc(ref(ADMIN,id)))
-  assert.equal(saved.data().teacherId,OLD)
-  console.log('STEP716_ADMIN_CREATE ALLOWED')
+test('administrator cannot create an attributed manual score from the browser',async()=>{
+  await deniedAndUnwritten(ADMIN,validManual({teacherId:OLD,teacherIds:[OLD],addedBy:OLD}),'admin')
 })

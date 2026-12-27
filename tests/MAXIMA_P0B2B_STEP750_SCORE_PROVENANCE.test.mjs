@@ -1,12 +1,12 @@
+import policy from './helpers/academicRules.cjs'
 import test,{before,after,beforeEach} from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {createHash} from 'node:crypto'
-import {execFileSync} from 'node:child_process'
 import {initializeTestEnvironment,assertFails,assertSucceeds} from '@firebase/rules-unit-testing'
 import {doc,setDoc,getDoc,updateDoc} from 'firebase/firestore'
 
-const PROJECT='demo-maxima-p0b', SHA='9f862f5cd3042336e78821bad4755c871466a425fe0c4a5099b5c86db9bfadc3'
+const PROJECT='demo-maxima-p0b', SHA=policy.RULES_SHA
 const T='step750_teacher', OLD='step750_old', ADMIN='step750_admin', S='step750_student'
 const MOCK='step750_mock',SUBMISSION=`mockSubmissions/${S}_${MOCK}`
 let env,i=0
@@ -50,9 +50,7 @@ async function privilegedSeed(){await env.withSecurityRulesDisabled(async ctx=>{
 before(async()=>{
   assert.match(process.env.FIRESTORE_EMULATOR_HOST||'',/^(127\.0\.0\.1|localhost):8081$/)
   assert.equal(process.env.GCLOUD_PROJECT||process.env.GOOGLE_CLOUD_PROJECT||PROJECT,PROJECT)
-  assert.equal(execFileSync('git',['branch','--show-current'],{encoding:'utf8'}).trim(),
-    'security/p0b-teacher-access-20261020')
-  assert.doesNotThrow(()=>execFileSync('git',['merge-base','--is-ancestor','9c7b233','HEAD']))
+  policy.assertLocalAcademicProject(PROJECT)
   assert.equal(createHash('sha256').update(readFileSync('firestore.rules')).digest('hex'),SHA)
   env=await initializeTestEnvironment({projectId:PROJECT,
     firestore:{host:'127.0.0.1',port:8081,rules:readFileSync('firestore.rules','utf8')}})
@@ -79,10 +77,8 @@ test('manual score validates identities, grades, source and attribution',async()
     {speaking:'9.5'},{date:'bad-date'}, {uid:OLD}
   ]) await deniedCreate(T,manual(attack))
 })
-test('Mock first score requires real trusted matching canonical submission',async()=>{
-  await assertSucceeds(setDoc(score(T,`${S}_${MOCK}`),mock()))
-  const found=await getDoc(score(T,`${S}_${MOCK}`))
-  assert.equal(found.data().aiEstimatedWritingBand,6.5)
+test('even a matching trusted submission does not authorize browser Mock score creation',async()=>{
+  await deniedCreate(T,mock())
 })
 test('Mock first-score CREATE rejects forged AI, attempt, source and original bands',async()=>{
   for(const attack of [
@@ -93,11 +89,11 @@ test('Mock first-score CREATE rejects forged AI, attempt, source and original ba
     {writingSource:'ai'},{status:'reviewed'}
   ]) await deniedCreate(T,mock(attack))
 })
-test('teacher Mock review changes only Writing and derived overall while preserving server fields',async()=>{
-  await assertSucceeds(updateDoc(score(T,'trustedMock'),{
+test('direct Mock reviews cannot change Writing, overall or server fields',async()=>{
+  await deniedUpdate(T,'trustedMock',{
     writing:'7.0',writingSource:'teacher',overall:6.5,
     updatedAt:'2026-10-21T00:15:00Z',updatedBy:T
-  }))
+  })
   const after=await getDoc(score(T,'trustedMock'))
   assert.equal(after.data().gradedByServer,true)
   assert.equal(after.data().aiEstimatedWritingBand,6.5)
@@ -116,17 +112,18 @@ test('teacher cannot change provenance, objective bands or metadata on existing 
 })
 test('manual score UPDATE rejects arbitrary metadata and invalid grades',async()=>{
   await assertSucceeds(setDoc(score(T,'manualFix'),manual()))
-  await assertSucceeds(updateDoc(score(T,'manualFix'),{writing:'7.5',overall:'7.0',updatedBy:T}))
+  await deniedUpdate(T,'manualFix',{writing:'7.5',overall:'7.0',updatedBy:T})
+  await assertSucceeds(updateDoc(score(T,'manualFix'),{writing:'7.5',overall:'6.5',updatedBy:T}))
   for(const attack of [
     {gradedByServer:true},{aiEstimatedWritingBand:9},{excludedFromStats:true},
     {teacherId:OLD},{createdAt:'2000-01-01'}, {listening:10},
     {overall:99},{updatedBy:OLD}, {date:'2022-01-01'}
   ]) await deniedUpdate(T,'manualFix',attack)
 })
-test('previous teacher revoked and admin retains support repair powers',async()=>{
+test('previous teacher revoked and admin repairs require audited backend',async()=>{
   await deniedCreate(OLD,manual({teacherId:OLD,teacherIds:[OLD],addedBy:OLD}))
   await deniedUpdate(OLD,'trustedMock',{writing:7,writingSource:'teacher',updatedBy:OLD})
-  await assertSucceeds(updateDoc(score(ADMIN,'trustedMock'),{adminNote:'support fix'}))
+  await deniedUpdate(ADMIN,'trustedMock',{adminNote:'support fix'})
 })
 test('canonical membership removal blocks score creates and updates immediately',async()=>{
   await env.withSecurityRulesDisabled(async ctx=>{await updateDoc(doc(ctx.firestore(),

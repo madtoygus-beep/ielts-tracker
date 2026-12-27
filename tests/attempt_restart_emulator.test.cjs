@@ -5,7 +5,8 @@ const assert = require('node:assert/strict')
 const fs = require('node:fs'), vm = require('node:vm'), { createRequire } = require('node:module')
 const { createHash } = require('node:crypto')
 const parser = require('@babel/parser')
-process.env.FIRESTORE_EMULATOR_HOST = '127.0.0.1:8290'
+const emulatorPort = process.env.FIRESTORE_EMULATOR_HOST === '127.0.0.1:8081' ? 8081 : 8290
+process.env.FIRESTORE_EMULATOR_HOST = `127.0.0.1:${emulatorPort}`
 const projectId = 'demo-maxima-attempt-restart'
 const req = createRequire(require('node:path').resolve(__dirname, '../functions/package.json'))
 const { initializeApp, deleteApp } = req('firebase-admin/app')
@@ -55,7 +56,7 @@ async function restart(config, options = {}) {
 const denied = (promise, code = 'permission-denied') => assert.rejects(promise, error => error.code === code)
 let env
 before(async () => {
-  env = await initializeTestEnvironment({ projectId, firestore: { host: '127.0.0.1', port: 8290,
+  env = await initializeTestEnvironment({ projectId, firestore: { host: '127.0.0.1', port: emulatorPort,
     rules: fs.readFileSync('firestore.rules', 'utf8') } })
 })
 beforeEach(async () => {

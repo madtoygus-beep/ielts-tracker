@@ -82,7 +82,7 @@ test('P4D-08 malformed provider result refunds and is not exposed as completed',
 })
 
 test('P4D-09 too-short Writing cannot reserve monthly quota or personal credit',async()=>{
-  const w=world({words:40,credits:2,funded:false})
+  const w=world({words:20,credits:2,funded:false})
   await denies(w.personal.evaluate(w.request),'failed-precondition')
   assert.equal(w.calls(),0);assert.equal(w.writes.length,0)
 })
@@ -283,4 +283,12 @@ test('P4D-34 options fail closed when both routes switched off',async()=>{
   const options=await w.choiceService.getOptionsForStudent({uid:STUDENT,schoolId:'maxima'},WRITING)
   assert.equal(options.canChooseAi,false)
   assert.equal(options.reason,'pilot_off')
+})
+
+test('P4D: a 21-word Writing passes the minimum and repeated requests use the same evaluation',async()=>{
+  const w=world({words:21,credits:2,funded:false})
+  await w.personal.evaluate(w.request)
+  await w.personal.evaluate(w.request)
+  assert.equal(w.calls(),1)
+  assert.equal(w.access().creditsRemaining,1)
 })

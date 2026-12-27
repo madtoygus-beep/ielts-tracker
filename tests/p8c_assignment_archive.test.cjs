@@ -31,7 +31,9 @@ class FakeDB {
     for (let tries=0;tries<6;tries++) {
       const reads=new Map(), actions=[]
       const tx={
-        get: async ref => { const path=ref.path; reads.set(path,this.version.get(path)||0); return this.get(path) },
+        get: async ref => {
+          if (typeof ref.get === 'function') return ref.get()
+          const path=ref.path; reads.set(path,this.version.get(path)||0); return this.get(path) },
         set:(ref,data,{merge}={})=>actions.push({kind:'set',path:ref.path,data,merge}),
         update:(ref,data)=>actions.push({kind:'update',path:ref.path,data})
       }
@@ -57,7 +59,15 @@ const accessPath=(uid,type='writing',id='Homework01')=>`studentAccess/${uid}_${t
 const sourceDoc={schoolId:SCHOOL,createdBy:MANAGER,teacherId:MANAGER,teacherIds:[MANAGER],archived:false}
 const access=uid=>({uid,schoolId:SCHOOL,contentType:'writing',contentId:'Homework01',sourceCollection:'writingHomeworks',accessType:'assignment',status:'active'})
 const student=uid=>({role:'student',status:'approved',accountType:'institution',schoolId:SCHOOL,uid})
+const membership = teacherId => ({
+  [`schools/${SCHOOL}/teacherAcademicIndex/${teacherId}`]: {
+    schemaVersion:1, source:'managed_active_classes', schoolId:SCHOOL, teacherId,
+    activeStudentIds:[STUDENT1,STUDENT2]
+  },
+  [`classes/${teacherId}`]: {teacherId, schoolId:SCHOOL, status:'active', studentIds:[STUDENT1,STUDENT2]}
+})
 const fixture=(overrides={})=>new FakeDB({
+  ...membership(MANAGER),
   [SOURCE]:sourceDoc,
   [`users/${MANAGER}`]:{role:'teacher',status:'approved',schoolId:SCHOOL,accountType:'institution'},
   [`users/${ADMIN}`]:{role:'admin',status:'approved',schoolId:SCHOOL},
@@ -290,6 +300,7 @@ test('P8C-26 stale teacherIds cannot override current teacherId for assignment w
 test('P8C-27 legitimate current teacher can write despite stale teacherIds', async () => {
   const newTeacher = 'Teacher0002'
   const db = fixture({
+    ...membership(newTeacher),
     [SOURCE]:{...sourceDoc,teacherId:newTeacher,teacherIds:[MANAGER]},
     [`users/${newTeacher}`]:{role:'teacher',status:'approved',schoolId:SCHOOL,accountType:'institution'}
   })
@@ -320,4 +331,13 @@ test('P8C-30 legacy array-only teacher link still authorizes assignment manageme
   const db = fixture({[SOURCE]:{schoolId:SCHOOL,teacherIds:[MANAGER],archived:false}})
   await svc(db).write(managerReq([add(STUDENT1)]))
   assert.equal(db.get(accessPath(STUDENT1)).data().accessType,'assignment')
+})
+
+test('adding a learner requires both current class membership and the teacher index', async () => {
+  for (const path of [`classes/${MANAGER}`,`schools/${SCHOOL}/teacherAcademicIndex/${MANAGER}`]) {
+    const db=fixture()
+    db.docs.delete(path)
+    await assert.rejects(svc(db).write(managerReq([add(STUDENT1)])), {code:'permission-denied'})
+    assert.equal(db.get(accessPath(STUDENT1)).exists,false)
+  }
 })

@@ -7,8 +7,15 @@ const source = fs.readFileSync(p.join(__dirname,'..','storage.rules'),'utf8');
 test('suspended user lifecycle is consistently guarded', () => {
   assert.match(source, /function isApprovedUser\(\)[\s\S]*?status == 'approved'[\s\S]*?deleted'[\s\S]*?archived'[\s\S]*?permanentDeleteInProgress'/);
 });
-test('listening audio and maps are limited by school, not broad approved user', () => {
-  assert.equal((source.match(/allow read: if sameSchoolListeningRead\(ownerId\);/g)||[]).length,2);
+test('Listening audio and maps are private, uploads must enter staging', () => {
+  for (const bucket of ['listening-audios','listening-map-images']) {
+    const start = source.indexOf('match /'+bucket+'/')
+    assert.ok(start >= 0)
+    const block = source.slice(start, source.indexOf('match /', start+1))
+    assert.match(block, /allow read: if false;/)
+    assert.match(block, /allow update: if false;/)
+    assert.match(block, /allow create:[\s\S]+pendingPrivateUpload\(\)/)
+  }
   assert.doesNotMatch(source, /allow read: if isApprovedUser\(\);/);
   assert.equal((source.match(/&& validListeningUploader\(ownerId\)/g)||[]).length,2);
 });
@@ -24,9 +31,9 @@ test('public brand logos and server-only master library remain deliberate', () =
   assert.match(source,/match \/self-study-master\/[\s\S]*?allow read, write: if false/);
   assert.match(source,/match \/\{allPaths=\*\*\}[\s\S]*?allow read, write: if false/);
 });
-test('Storage cross-service access uses user and at most one uploader or material document', () => {
-  assert.equal((source.match(/firestore\.get\(/g)||[]).length,3);
-  assert.match(source,/function legacyMediaOwner\(ownerId\)/);
+test('Storage cross-service access uses only user and material documents', () => {
+  assert.equal((source.match(/firestore\.get\(/g)||[]).length,2);
+  assert.doesNotMatch(source,/function legacyMediaOwner\(ownerId\)/);
   assert.match(source,/function materialDoc\(materialId\)/);
   assert.match(source,/function userDoc\(\)/);
 });

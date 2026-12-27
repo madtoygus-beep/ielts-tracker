@@ -75,8 +75,12 @@ test('04 manual score creation and editing remain available to active teacher',a
     date:'2026-10-22',listening:'6.0',reading:'6.5',writing:'7.0',speaking:'6.0',overall:'6.5',
     addedBy:TEACHER,source:'manual'
   }))
-  await assertSucceeds(updateDoc(doc(client(TEACHER),'scores/manual'),{
-    writing:'7.0',overall:'7.0',updatedAt:'2026-10-22T12:00:00Z',updatedBy:TEACHER
+  // Mean 6.625 rounds to 6.5. An inconsistent overall must be rejected.
+  const manual=doc(client(TEACHER),'scores/manual')
+  const err=await assertFails(updateDoc(manual,{writing:'7.0',overall:'7.0'}))
+  assert.doesNotMatch(err.message,/1000 expressions|too many calls/i)
+  await assertSucceeds(updateDoc(manual,{
+    writing:'7.0',overall:'6.5',updatedAt:'2026-10-22T12:00:00Z',updatedBy:TEACHER
   }))
 })
 test('05 teacher browser cannot forge normal Writing reviewer or review content',async()=>{

@@ -1,13 +1,13 @@
+import policy from './helpers/academicRules.cjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
-import { execFileSync } from 'node:child_process'
 import { initializeTestEnvironment } from '@firebase/rules-unit-testing'
 import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore'
 
 const PROJECT='demo-maxima-p0b'
-const BASE_SHA='9f862f5cd3042336e78821bad4755c871466a425fe0c4a5099b5c86db9bfadc3'
+const BASE_SHA=policy.RULES_SHA
 const T='step750r4_teacher', OLD='step750r4_old', ADMIN='step750r4_admin', S='step750r4_student'
 const NAMES=['CACHED_FIELD_FIRST']
 const EXPECTED={CACHED_FIELD_FIRST:BASE_SHA}
@@ -17,7 +17,7 @@ const short=e=>String(e?.message||e).replace(/\s+/g,' ').slice(0,160)
 const budget=/maximum of 1000 expressions|1000 expressions|too many calls|maximum memory usage/i
 const evalErr=/Type error|Null value error/i
 const review={writing:'7.0',writingSource:'teacher',overall:6.5,updatedAt:'2026-10-21T00:25:00Z',updatedBy:T}
-const manualReview={writing:'7.5',overall:'7.0',updatedAt:'2026-10-21T00:25:00Z',updatedBy:T}
+const manualReview={writing:'7.5',overall:'6.5',updatedAt:'2026-10-21T00:25:00Z',updatedBy:T}
 async function prepare(env){
   await env.clearFirestore()
   await env.withSecurityRulesDisabled(async ctx=>{
@@ -56,10 +56,9 @@ async function attempt(env,actor,id,patch,label,r){
   }
 }
 async function run(env,name){
-  const r={candidate:name,positiveMock:false,positiveManual:false,positiveLegacy:false,denied:0,budget:0,evalErr:0,unexpectedAllow:0,problems:[],clean:false}
+  const r={candidate:name,positiveManual:false,positiveLegacy:false,denied:0,budget:0,evalErr:0,unexpectedAllow:0,problems:[],clean:false}
   await prepare(env)
-  try {await updateDoc(score(env,T,'trustedMock'),review);r.positiveMock=true}
-  catch(e){r.problems.push('VALID_MOCK '+short(e))}
+  await attempt(env,T,'trustedMock',review,'SERVER_ONLY_MOCK',r)
   try {await updateDoc(score(env,T,'manual'),manualReview);r.positiveManual=true}
   catch(e){r.problems.push('VALID_MANUAL '+short(e))}
   try {await updateDoc(score(env,T,'legacyUidOnly'),manualReview);r.positiveLegacy=true}
@@ -102,18 +101,18 @@ async function run(env,name){
     await prepare(env)
     await env.withSecurityRulesDisabled(async ctx=>await updateDoc(doc(ctx.firestore(),path),change))
     await attempt(env,T,'trustedMock',review,'REVOKED_'+label,r)
+    await attempt(env,T,'manual',{...manualReview,reading:'6.0'},'REVOKED_MANUAL_'+label,r)
   }
-  r.clean=r.positiveMock&&r.positiveManual&&r.positiveLegacy
-    &&r.denied===mockBad.length+manualBad.length+2+revoked.length
+  r.clean=r.positiveManual&&r.positiveLegacy
+    &&r.denied===mockBad.length+manualBad.length+3+revoked.length*2
     &&r.budget===0&&r.evalErr===0&&r.unexpectedAllow===0&&r.problems.length===0
   return r
 }
 
-test('Step750R5 selected score update path: 3 positives and 35 clean denials',async()=>{
+test('Step750R5 selected score update path: manual and legacy edits succeed, revoked and server-only edits fail cleanly',async()=>{
   assert.match(process.env.FIRESTORE_EMULATOR_HOST||'',/^(127\.0\.0\.1|localhost):8081$/,'STOP: demo emulator required')
   assert.equal(process.env.GCLOUD_PROJECT||process.env.GOOGLE_CLOUD_PROJECT||PROJECT,PROJECT,'STOP: demo project only')
-  assert.equal(execFileSync('git',['branch','--show-current'],{encoding:'utf8'}).trim(),'security/p0b-teacher-access-20261020','STOP: wrong branch')
-  assert.doesNotThrow(()=>execFileSync('git',['merge-base','--is-ancestor','9c7b233','HEAD']),'STOP: unexpected Git history')
+  policy.assertLocalAcademicProject(PROJECT)
   assert.equal(sha(readFileSync('firestore.rules')),BASE_SHA,'STOP: local Rules not Step750R2')
   let results=[]
   for(const name of NAMES){

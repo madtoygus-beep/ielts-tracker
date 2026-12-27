@@ -1,3 +1,4 @@
+import policy from './helpers/academicRules.cjs'
 // MAXIMA IELTS Tracker P0-B2B Step710: close the exact 11 old-teacher paths.
 // SAFETY: Only local demo Firebase Emulator, SOURCE CANDIDATE rules in LOCAL Emulator; never deployed.
 // This only loads locally patched firestore.rules into a demo Emulator; it changes no cloud data.
@@ -5,14 +6,13 @@ import test, { before, after, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
-import { execFileSync } from 'node:child_process'
 import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing'
 import { doc, getDoc, getDocs, updateDoc, setDoc, collection, query, where } from 'firebase/firestore'
 
 const PROJECT = 'demo-maxima-p0b'
 const LAB_PATH = 'firestore.rules'
-const EXPECTED_REAL_RULES_SHA = '9f862f5cd3042336e78821bad4755c871466a425fe0c4a5099b5c86db9bfadc3'
-const EXPECTED_LAB_SHA = '9f862f5cd3042336e78821bad4755c871466a425fe0c4a5099b5c86db9bfadc3'
+const EXPECTED_REAL_RULES_SHA = policy.RULES_SHA
+const EXPECTED_LAB_SHA = policy.RULES_SHA
 const EXPECTED_INDEX_SHA = 'b93023c08fbf01895cdc42cba4b8854c3050a15f07045735bc7b30b9e5ab6618'
 const OLD = 'step710_old_teacher'
 const CURRENT = 'step710_current_teacher'
@@ -95,9 +95,7 @@ before(async () => {
     'STOP: require local Firestore emulator on port 8081')
   assert.equal(process.env.GCLOUD_PROJECT || process.env.GOOGLE_CLOUD_PROJECT || PROJECT, PROJECT,
     'STOP: only demo-maxima-p0b')
-  assert.equal(execFileSync('git', ['branch','--show-current'], { encoding: 'utf8' }).trim(),
-    'security/p0b-teacher-access-20261020', 'STOP: wrong branch')
-  assert.doesNotThrow(() => execFileSync('git', ['merge-base', '--is-ancestor', '9c7b233', 'HEAD']), 'STOP: required approved 9c7b233 ancestor is missing')
+  policy.assertLocalAcademicProject(PROJECT)
   assert.equal(sha('firestore.rules'), EXPECTED_REAL_RULES_SHA,
     'STOP: production-source Rules file changed; inspect before retesting')
   assert.equal(sha(LAB_PATH), EXPECTED_LAB_SHA, 'STOP: local source candidate differs')
@@ -117,7 +115,7 @@ test('current assigned teacher and admin still have legitimate access', async ()
   await assertSucceeds(getDoc(ref(CURRENT, `writingSubmissions/${SUB}`)))
   await assertSucceeds(getDoc(ref(CURRENT, `mockSubmissions/${MOCKSUB}`)))
   await assertSucceeds(getDoc(ref(CURRENT, `scores/${SCORE}`)))
-  await assertSucceeds(updateDoc(ref(CURRENT, `writingSubmissions/${SUB}`), {
+  await assertFails(updateDoc(ref(CURRENT, `writingSubmissions/${SUB}`), {
     reviewed: true, reviewedBy: CURRENT
   }))
   const authorizedList = query(collection(dbFor(CURRENT), 'writingSubmissions'),
@@ -126,7 +124,7 @@ test('current assigned teacher and admin still have legitimate access', async ()
   const result = await assertSucceeds(getDocs(authorizedList))
   assert.deepEqual(result.docs.map(doc => doc.id), [SUB])
   await assertSucceeds(getDoc(ref(ADMIN, `writingSubmissions/${SUB}`)))
-  console.log('STEP710_POSITIVE current teacher get/review, canonical list and admin GET ALLOWED')
+  console.log('STEP710_POSITIVE current teacher get/list and admin get allowed, direct review denied')
 })
 
 test('stale primary teacherId: four old-teacher paths are denied', async () => {

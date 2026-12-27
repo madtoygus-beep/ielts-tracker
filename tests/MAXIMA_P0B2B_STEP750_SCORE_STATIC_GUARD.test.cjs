@@ -1,8 +1,9 @@
+const policy = require('./helpers/academicRules.cjs')
 const test=require('node:test'), assert=require('node:assert/strict')
 const fs=require('node:fs'), crypto=require('node:crypto')
 const rules=fs.readFileSync('firestore.rules','utf8'),ui=fs.readFileSync('src/pages/TeacherDashboard.jsx','utf8')
 const sha=crypto.createHash('sha256').update(rules).digest('hex')
-test('Step750 exact Rules SHA and validated source',()=>assert.equal(sha,'fbd5ff8ec4b01df03a265e815f4a74ee4550144ac6b96d49a8040456718d0596'))
+test('Step750 exact Rules SHA and validated source',()=>assert.equal(sha,policy.RULES_SHA))
 test('score manual CREATE has a strict key whitelist',()=>{
   assert.match(rules,/function teacherManualScoreCreate\(data\)/)
   assert.match(rules,/data\.keys\(\)\.hasOnly\(/)
