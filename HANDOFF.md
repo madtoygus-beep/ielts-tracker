@@ -6,7 +6,7 @@
 
 **Sıradaki iş** — Kapalı pilotun canlı adımları. Kullanıcının sürüm ve hedef için açık onayı, katılımcı ve sınav seçimi olmadan başlamaz. Yerelde pilotu engelleyen bilinen eksik yok.
 
-- Canlıda bireysel Reading işlevi ve ekranları yok. Canlı işlevlerin hangi kayıttan yayınlandığı yerelden doğrulanmadı.
+- Canlıda bireysel Reading işlevi ve ekranları yok. 27 Aralık salt okunur kontrolünde web `79e90f1` çıktı, canlı işlevler ise farklı kayıtlardan yayınlanmış. İlk yayın yalnızca `selfStudyReading` olmalı. Ayrıntı [pilot planında](B6_PILOT.md).
 - Pilot anahtarı ekrandan değil Firebase konsolundan değiştirilir. Gerçek telefon ve gerçek sınav içeriği denenmedi.
 - Teslim edilen denemede cevap anahtarı okuldaki gibi gösterilir. İade edilen denemede gösterilmez.
 

@@ -12,20 +12,29 @@ Bu belge yayın izni değildir. Her canlı adım, kullanıcının sürümü ve h
 
 | Parça | Değişiklik | Okula etkisi |
 |---|---|---|
-| Firebase işlevleri | `selfStudyReading` yeni. `permanentlyDeleteManagedUser` ve `getManagedUserDeletionPreview` yeni iki bireysel koleksiyonu da kapsar. | Okul teslim işlevleri yayınlanmaz. |
+| Firebase işlevi | Yalnızca yeni `selfStudyReading`. | Canlıdaki 99 işlevin hiçbiri değişmez. |
 | Web | Bireysel ekranlar ve ortak Reading görünümü. | **Okulun Reading ekranı da yeni dosyadan çalışır.** Asıl risk burada. |
 | Firestore ve Storage kuralları | Değişiklik yok. Yeni koleksiyonlar istemciye kapalı. | Yayın gerekmez. |
 
 `selfStudyPackages.js` içindeki diğer işlevlerin yayını pilot için şart değil. Eski sürümleri çalışmaya devam eder, başlangıç yetkisini `selfStudyReading` kendisi denetler.
 
+**Pilot boyunca katılımcı hesabı kalıcı silinmez, gerekirse arşivlenir.** Canlıdaki silme işlevleri yeni `selfStudyReadingSlots` ve `selfStudyReadingSources` koleksiyonlarını bilmez, bu kayıtlar geride kalır. `permanentlyDeleteManagedUser` ve `getManagedUserDeletionPreview` güncellemesi ayrı bir yayın ve ayrı bir onaydır. Canlıdaki sürümleri bir Git kaydıyla eşleştirilemediği için birebir geri dönüşleri yok.
+
+## Canlı durum · 27 Aralık 2026, salt okunur kontrol
+
+- **Web:** `www.maximatracker.com` ana dosyaları `79e90f1` kaydının yerel derlemesiyle aynı özet adlarını taşıyor. GitHub `main` de `79e90f1`. Vercel panelindeki dağıtım kaydına bakılmadı.
+- **İşlevler:** 99 işlev, hepsi ACTIVE ve Node 22. Adları `79e90f1` ile aynı, `selfStudyReading` yok.
+- **İşlev sürümleri tek kayıttan değil.** Canlıda 21 ayrı sürüm var. 11 sürüm (44 işlev) bir Git kaydıyla eşleşti, 10 sürüm (55 işlev) eşleştirilemedi. Kullanıcı silme işlevleri de bunların arasında. Kaynakları bilinmiyor, bu yüzden toplu `--only functions` yayını yapılmaz.
+- **Okul teslimi:** `submitReadingSecure` canlıda `2771159` kaydından. İşlevin gövdesi yereldekiyle aynı ve yeni ekran aynı alanları gönderiyor.
+
 ## Sıra
 
-1. **Yayın öncesi.** Çalışma ağacı temiz, `npm test` ve `npm run build` başarılı. Canlıdaki web kaydının `79e90f1` olduğu Vercel'den, işlev listesi `firebase functions:list` ile doğrulanır. Canlı işlevlerin hangi kayıttan yayınlandığı yerelden bilinmiyor. Farklıysa dur.
+1. **Yayın öncesi.** Çalışma ağacı temiz, `npm test` ve `npm run build` başarılı. Web'in hâlâ `79e90f1`, işlev listesinin hâlâ yukarıdaki 99 işlev olduğu yeniden doğrulanır. Farklıysa dur.
 2. **Pilot kapalı mı.** Firestore'da `selfStudySettings/readingPilot` belgesi yok veya `enabled` değeri `false`.
-3. **İşlevler önce.** Web önce yayınlanırsa bütün bireysel öğrenciler panelde bağlantı uyarısı görür.
+3. **İşlev önce.** Web önce yayınlanırsa bütün bireysel öğrenciler panelde bağlantı uyarısı görür.
 
    ```bash
-   firebase deploy --project maxima-tracker --only functions:selfStudyReading,functions:permanentlyDeleteManagedUser,functions:getManagedUserDeletionPreview
+   firebase deploy --project maxima-tracker --only functions:selfStudyReading
    ```
 
 4. **Web.** Onaylanan kayıt `main` dalına gönderilir. Vercel üretim yayınını başlatır. READY durumu ve kayıt kimliği kontrol edilir.
