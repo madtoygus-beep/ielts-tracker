@@ -44,7 +44,8 @@ Bu belge yayın izni değildir. Her canlı adım, kullanıcının sürümü ve h
 - **İlk canlı deneme · 27 Aralık 2026.** Kullanıcı deneme hesabıyla sınavı bilgisayardaki uygulama tarayıcısında çözüp teslim etti. Sınav süresi sayaca göre yaklaşık 20 dakika, hazırlık ekranındaki değer not edilmedi. 13/13 cevap yenilemeden sonra geri geldi. Puan 1/13, cevap anahtarıyla elle sayıldı ve doğru. Sonuç yeniden açılınca ve panelde aynı. İşlev günlüğünde hata yok.
   - Teslim düğmesi önce tepki vermedi. Neden sitede değil, Claude'un aynı sekmede onay penceresini geçici koduyla değiştirip bırakmasıydı. Sayfa yenilenince düzeldi. Canlı denemelerde sayfaya kod bırakılmaz, bırakıldıysa sayfa yenilenir.
   - İki şıklı soruda tek doğru şık 1 puan getiriyor, ama inceleme ekranı soruyu "Wrong" gösteriyor. Okul ekranında da aynı.
-- **7. adımda kalan.** Gerçek telefon denemesi. Bunun için hak yönetici panelinden iade edilir. Bu bitmeden başka öğrenciye hak verilmez.
+- **İlk canlı iade · 27 Aralık 2026, 22.35.** Deneme hesabının hakkı "Telefon denemesi" gerekçesiyle panelden geri verildi. Eski puan yönetici listesinde kaldı.
+- **7. adımda kalan.** Gerçek telefon denemesi, hak hazır. Bu bitmeden başka öğrenciye hak verilmez.
 
 ## Sıra
 
