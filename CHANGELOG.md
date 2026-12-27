@@ -62,4 +62,4 @@ Self-Study Manager panelindeki elle hak verme listesi artık ücretsiz etkin pak
 
 ## Telefon düzeltmesi · 27 Aralık 2026
 
-Reading ve Listening'de Türkçe klavyeyle yazılan İ ve ı harfleri artık puan kaybettirmiyor. Cevap kutuları iPhone'da sayfayı büyütmüyor, otomatik büyük harf ve düzeltme kapalı. Reading tesliminden sonra puan hemen görünüyor. Okul ve deneme sınavı dahil. Yalnızca yerelde, yayınlanmadı.
+Reading ve Listening'de Türkçe klavyeyle yazılan İ ve ı harfleri artık puan kaybettirmiyor. Cevap kutuları iPhone'da sayfayı büyütmüyor, otomatik büyük harf ve düzeltme kapalı. Reading tesliminden sonra puan hemen görünüyor. Okul dahil. `342ab6b` olarak canlıya yayınlandı. Deneme sınavının puanlama işlevi yayınlanmadı, orada yalnızca ekran değişti.

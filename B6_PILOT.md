@@ -52,7 +52,10 @@ Bu belge yayın izni değildir. Her canlı adım, kullanıcının sürümü ve h
 - **Telefon düzeltmesi · 27 Aralık 2026, yalnızca yerel.** Reading ve Listening puanlaması Türkçe İ ve ı harflerini i sayar, okul ve deneme sınavı dahil. Vocabulary değişmedi. Cevap kutularında otomatik büyük harf ve düzeltme kapalı, dokunmatik ekranda yazı 16 piksel. Teslimden sonra sayfa başa döner. iPhone simülatöründe yakınlaştırma olmadı, "İnsects" puan aldı, puan ekranda göründü. Klavye açıkken süre hâlâ ekran dışında kalıyor, klavye kapanınca görünüyor.
   - **Yayın kapsamı.** Web ile adı verilerek `submitReadingSecure`, `submitListeningSecure`, `submitMockSecure` ve `selfStudyReading`. Önce işlevler, sonra web. İlk ikisi canlıda `2771159` kaydından ve gövdeleri yereldekiyle aynı. `submitMockSecure` canlı kaynağı yayından önce doğrulanmalı; doğrulanamazsa o işlev yayınlanmaz.
   - **Eski sonuçlar.** Kayıtlı puanlar değişmez. İnceleme işaretleri ekranda yeniden hesaplandığı için eski bir "İnsects" cevabı "Correct" görünürken kayıtlı puan eski kalabilir.
-- **7. adımda kalan.** Düzeltmenin onaylı yayını, sonra gerçek telefon denemesi. Hak hazır. Bu bitmeden başka öğrenciye hak verilmez.
+- **Telefon düzeltmesi canlıda · 27 Aralık 2026.** Kullanıcı onayıyla `342ab6b` sürümünden `submitReadingSecure`, `submitListeningSecure` ve `selfStudyReading`, ardından web yayınlandı. Diğer 97 işlevin sürümü değişmedi. Canlı 58 web dosyası bu sürümün derlemesiyle aynı.
+  - **`submitMockSecure` yayınlanmadı.** Canlı sürümü 12 işlevlik bir grupta ve hiçbir Git kaydıyla eşleşmiyor. Bu grubun canlıda `MAXIMA_AI_WRITING_ENABLED` ve `MAXIMA_AI_WRITING_SPONSORED_AUTO_ENABLED` ayarları var, yerelde yok. Yayından önce bu ayarların korunacağı doğrulanmalı. O zamana kadar deneme sınavında İ/ı ile yazılan cevap puan almaz, ama inceleme ekranı doğru gösterebilir.
+  - **Geri dönüş.** Web için önceki sürüm `5371965`. Okul Reading ve Listening işlevleri için `2771159`, `selfStudyReading` için `0a36ef9` kaydı.
+- **7. adımda kalan.** Gerçek telefon denemesi. Hak hazır. Bu bitmeden başka öğrenciye hak verilmez.
 
 ## Sıra
 
