@@ -51,3 +51,7 @@ Self-Study Manager paneline Reading attempts sekmesi eklendi. Yönetici denemele
 ## İlk canlı pilot adımı · 27 Aralık 2026
 
 Kullanıcı onayıyla `0a36ef9` sürümünden yalnızca `selfStudyReading` işlevi canlıya yayınlandı. Pilot kapalı, web ve diğer işlevler değişmedi.
+
+## Web yayını · 27 Aralık 2026
+
+Kullanıcı onayıyla `58b64be` canlıya çıktı. Okulun Reading ekranı artık ortak dosyadan çalışıyor, bireysel ekranlar pilot kapalı olarak yayında.

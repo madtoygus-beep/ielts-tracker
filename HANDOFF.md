@@ -2,11 +2,11 @@
 
 **Yayın sınırı** — Kullanıcı ilgili sürümü ve hedefi açıkça onaylamadan yayın yapma. “Devam”, test başarısı, kota devri ve eski yayın onayları izin sayılmaz. Bu kural Firebase, Vercel, üretime geri dönüş ve yayın tetikleyen Git gönderimleri için de geçerli. Onaysız çalışmayı yerel tut.
 
-**Son tamamlanan adım** — Self-Study Manager panelinde bireysel Reading denemeleri listeleniyor ve gerekçeli teknik iade yapılabiliyor (Claude Code, yerel). [Kapalı pilot planı](B6_PILOT.md) hazır. 27 Aralık 2026'da kullanıcı onayıyla `0a36ef9` sürümünden yalnızca `selfStudyReading` işlevi canlıya yayınlandı. Web yayını ve Git gönderimi yok. Pilot ayarı kapalı, ödeme kapalı.
+**Son tamamlanan adım** — Self-Study Manager panelinde bireysel Reading denemeleri listeleniyor ve gerekçeli teknik iade yapılabiliyor (Claude Code, yerel). [Kapalı pilot planı](B6_PILOT.md) hazır. 27 Aralık 2026'da kullanıcı onayıyla `0a36ef9` sürümünden yalnızca `selfStudyReading` işlevi canlıya yayınlandı. Ardından `58b64be` kullanıcı onayıyla `main` dalına gönderildi ve web canlıya çıktı. Pilot ayarı kapalı, ödeme kapalı.
 
-**Sıradaki iş** — [Pilot planının](B6_PILOT.md) 4. adımı, web yayını. İşlev onayı bunu kapsamaz, web için ayrı açık onay gerekir. Pilotun açılması da ayrı onay, katılımcı ve sınav seçimi ister. Yerelde pilotu engelleyen bilinen eksik yok.
+**Sıradaki iş** — [Pilot planının](B6_PILOT.md) 5. adımı. Okul deneme öğrencisi ve öğretmeniyle canlı Reading kontrolü yapılır, sorun çıkarsa web `79e90f1` sürümüne döner. Bu geri dönüş ve pilotun açılması ayrı onay ister. Yerelde pilotu engelleyen bilinen eksik yok.
 
-- Canlıda işlev var, bireysel ekranlar yok. Web `79e90f1`. Diğer 99 işlev farklı kayıtlardan yayınlanmış, toplu işlev yayını yapma. Ayrıntı [pilot planında](B6_PILOT.md).
+- Canlıda işlev ve bireysel ekranlar var. Web `58b64be`. Diğer 99 işlev farklı kayıtlardan yayınlanmış, toplu işlev yayını yapma. Ayrıntı [pilot planında](B6_PILOT.md).
 - Pilot anahtarı ekrandan değil Firebase konsolundan değiştirilir. Gerçek telefon ve gerçek sınav içeriği denenmedi.
 - Teslim edilen denemede cevap anahtarı okuldaki gibi gösterilir. İade edilen denemede gösterilmez.
 

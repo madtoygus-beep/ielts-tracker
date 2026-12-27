@@ -31,6 +31,9 @@ Bu belge yayın izni değildir. Her canlı adım, kullanıcının sürümü ve h
 
 - **27 Aralık 2026, 21.23 · 3. adım tamam.** `0a36ef9` sürümünden `selfStudyReading` `maxima-tracker` projesine yayınlandı. Yayın öncesi `selfStudySettings/readingPilot` belgesi yoktu, yani pilot kapalı. Sonrasında 100 işlev var, önceki 99 işlevin sürüm özetleri aynı. Oturumsuz dört çağrı 401 ile reddedildi, canlı siteden çağrı izni doğru. Oturumlu canlı deneme yapılmadı, bu 5. ve 7. adımın işi.
 
+- **27 Aralık 2026 · 4. adım tamam.** Kullanıcı onayıyla `58b64be` GitHub `main` dalına gönderildi, web canlıya çıktı. Canlı dosyaların adları bu kaydın Vercel ayarlarıyla yapılan yerel derlemesiyle aynı, 58 dosyanın hepsi açılıyor. Gönderimden önce 792/792 test geçti. Web geri dönüş sürümü `79e90f1`.
+- **5. adım bekliyor.** Okul deneme öğrencisi ve öğretmeniyle canlı Reading kontrolü yapılmadan pilot açılmaz.
+
 ## Sıra
 
 1. **Yayın öncesi.** Çalışma ağacı temiz, `npm test` ve `npm run build` başarılı. Web'in hâlâ `79e90f1`, işlev listesinin beklenen halde olduğu yeniden doğrulanır. Farklıysa dur.
