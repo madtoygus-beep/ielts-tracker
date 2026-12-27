@@ -112,3 +112,10 @@ Sonuçlar [test durumunda](TEST_STATUS.md) B6 hazırlığı başlığında. Emü
 - **Yayın yolu.** `854ae3e` kaydındaki `functions` temiz bir klasöre çıkarılır, aynı ayar dosyası eklenir, yalnızca `submitMockSecure` yayınlanır. Bu yol canlıya dokunmadan prova edildi. Yayından sonra iki ayarın `true` kaldığı ve diğer 99 işlevin değişmediği doğrulanır.
 - **Geri dönüş.** Aynı yöntemle `79df4bc`.
 - **Durum.** Kullanıcı onayıyla `e36a638` kaydından yayınlandı (28 Aralık 2026, 00.19). İki Writing ayarı `true` kaldı, diğer 99 işlev değişmedi, hepsi çalışır durumda. Oturumsuz çağrı reddedildi. Yeni sürümle canlıda henüz deneme sınavı teslim edilmedi. Günlük work dizininde b6-deploy-submitMockSecure.log.
+
+## İnceleme düzeltmelerinin yayını · 28 Aralık 2026
+
+- Kullanıcı onayıyla `61fd8e0` kaydından önce yalnızca `selfStudyReading`, sonra web yayınlandı. Diğer 99 işlev değişmedi, hepsi çalışır durumda. Oturumsuz çağrı reddedildi.
+- Canlı web'in ana sayfası ve 59 dosyası bu kaydın derlemesiyle aynı.
+- Geri dönüş: web için Vercel'de `854ae3e`, işlev için `342ab6b`.
+- Bu sürümle canlıda henüz sınav teslim edilmedi. Padel sınavı yeni içerik denetiminden geçirilmedi.

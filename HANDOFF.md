@@ -2,19 +2,19 @@
 
 **Yayın sınırı** — Kullanıcı ilgili sürümü ve hedefi açıkça onaylamadan yayın yapma. “Devam”, test başarısı, kota devri ve eski yayın onayları izin sayılmaz. Bu kural Firebase, Vercel, üretime geri dönüş ve yayın tetikleyen Git gönderimleri için de geçerli. Onaysız çalışmayı yerel tut.
 
-**Son tamamlanan adım** — Codex canlıdaki kodu salt okunur inceledi, Claude Code bulguları kodda doğrulayıp yerelde düzeltti, Codex değişikliği iki tur daha okudu (28 Aralık 2026). Düzeltmeler canlıda değil.
+**Son tamamlanan adım** — Codex canlıdaki kodu salt okunur inceledi, Claude Code bulguları kodda doğrulayıp yerelde düzeltti, Codex değişikliği iki tur daha okudu (28 Aralık 2026). Düzeltmeler kullanıcı onayıyla canlıda (`61fd8e0`).
 
 **Kullanıcı kararı · 27 Aralık 2026** — Şimdilik pilota kimse alınmayacak, okul öğrencileri okul tarafında kalacak. 8. adım (katılımcılar) bekliyor. Yeni hak tanımlama.
 
-**Sıradaki iş** — Kullanıcı onaylarsa bu düzeltmelerin yayını: önce yalnızca `selfStudyReading`, sonra web. Hesap silme işlevleri ayrı yayın ve ayrı onay ister.
+**Sıradaki iş** — Bekleyen zorunlu iş yok. Hesap silme işlevlerinin yayını ayrı onay ister. Pilota katılımcı alınmadan önce Padel sınavının yeni içerik denetiminden geçtiği görülmeli.
 
 ## Canlı durum
 
 | Parça | Sürüm | Önceki sürüm |
 |---|---|---|
-| Web (`main`) | `854ae3e` | `342ab6b` |
+| Web (`main`) | `61fd8e0` | `854ae3e` |
 | `submitReadingSecure`, `submitListeningSecure` | `342ab6b` | `2771159` |
-| `selfStudyReading` | `342ab6b` | `0a36ef9` |
+| `selfStudyReading` | `61fd8e0` | `342ab6b` |
 | `submitMockSecure` | `e36a638` | `79df4bc`, iki `MAXIMA_AI_WRITING_*` ayarıyla |
 | Diğer 96 işlev | Karışık, 43 tanesinin kaynağı bilinmiyor | Toplu işlev yayını yapma |
 

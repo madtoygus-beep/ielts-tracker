@@ -75,3 +75,7 @@ Deneme sınavında Türkçe klavyeyle yazılan İ ve ı harfleri artık puan kay
 ## Codex incelemesi ve düzeltmeler · 28 Aralık 2026
 
 Codex'in sekiz bulgusu doğrulanıp düzeltildi. Sınavdan çıkarken son cevap kaydediliyor, geç yanıt süreyi geri almıyor, ekranda çözülemeyecek sınav hak harcamadan reddediliyor. Öğretmen analizi kısa cevapları ve kısmi puanı sunucuyla aynı sayıyor. İki şıklı soruda "Partly correct (1/2)" yazıyor. Telefonda üst başlık görünmediğinde süre köşede kalıyor, Writing kutuları iPhone'da sayfayı büyütmüyor. Kayıtlı puanlar değişmedi. Yayın yapılmadı.
+
+## Yayın · 61fd8e0 · 28 Aralık 2026
+
+İnceleme düzeltmeleri canlıya alındı: `selfStudyReading` işlevi ve web. Diğer işlevler ve pilot ayarı değişmedi.
