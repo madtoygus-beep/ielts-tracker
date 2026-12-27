@@ -1,6 +1,6 @@
 # Maxima Individual · Uygulama planı
 
-**Durum** — [B1 envanteri](B1_READING.md), B1.1 sayaç düzeltmesi, B2 erişim kontrolleri, B3 deneme akışı ve B4 ortak ekran yerelde tamamlandı. Sırada B5 var. Pilot kapalı. Güncel aşama [HANDOFF.md](HANDOFF.md) içinde.
+**Durum** — [B1 envanteri](B1_READING.md), B1.1 sayaç düzeltmesi, B2 erişim kontrolleri, B3 deneme akışı, B4 ortak ekran ve B5 kabul senaryoları yerelde tamamlandı. B6 kapalı pilot ayrı onay bekliyor. Pilot kapalı. Güncel aşama [HANDOFF.md](HANDOFF.md) içinde.
 
 
 ## İlk teslim
@@ -26,7 +26,7 @@ Deneme hesabıyla oturum açan bireysel öğrenci, kendisine elle tanımlanmış
 
 ## Kabul senaryoları
 
-Aşağıdaki liste test tasarımıdır. Uygulama aşamasında sonuçlar ayrı kaydedilecek.
+Aşağıdaki liste test tasarımıdır. Sonuçlar [test durumunda](TEST_STATUS.md) B5 başlığı altında.
 
 | No | Deneme | Geçme koşulu |
 |---|---|---|

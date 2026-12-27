@@ -57,3 +57,25 @@ Git arşivinden ayrı dizinlerde `0bc265d` ve `79e90f1` geri alındı. İki kopy
 - Uydurma içerikle ve ayrı `demo-maxima-b4` emülatörleriyle uygulamanın yerleşik tarayıcısında denendi. Pilot kapalı ekranı, hak tüketmeyen hazırlık, başlatma, yenileme, kopan bağlantı ve kendiliğinden kayıt, iki sekme ve devir, iki sürümden birini seçme, yanıtı kaybolan teslim, süre bitimi ve puanlanmayan cevap bildirimi, geçmiş, vurgulama ve telefon genişliği geçti.
 - Okul ödevinde taslak, bağlantı hatasından sonra yeniden teslim, sonuç ve yeniden açılınca inceleme geçti. Öğretmen ekranı, okulun süre sonu ve öğretmenin yeniden açtığı deneme bu turda tarayıcıda denenmedi. Functions emülatörü hedef Node 22 yerine Node 24 ile çalıştı.
 - Çoğaltılmış sekme tarayıcıda, teslim ile iadenin eşzamanlı çalışması hiç denenmedi. Günlükler work dizininde b4-final-suite.log ve b4-final-build.log.
+
+## B5 · 27 Aralık 2026
+
+`dfbad6c` üstünde `npm test` 93 dosyada **790/790**, `npm run build` başarılı, `node --test tools/handoff.test.mjs` 4/4. Yeni [kabul testleri](tests/b5_acceptance_emulator.test.cjs) 6/6, oturum testleri 15/15. Tarayıcı denemesi uydurma içerikle ve ayrı `demo-maxima-b4` emülatörlerinde yapıldı.
+
+| No | Sonuç | Kanıt |
+|---|---|---|
+| 1 | Geçti | Emülatör, tarayıcı. Kaybolan başlatma yanıtından sonra aynı deneme açıldı. |
+| 2 | Geçti | Emülatörde eşzamanlı başlatma. Tarayıcıda ikinci sekme onaya kadar salt okunur. |
+| 3 | Geçti | Emülatör, oturum testi, tarayıcı. Eski sekmenin gönderilmeyen cevabı görülebildi. |
+| 4 | Geçti | Emülatör, tarayıcı (B4 turunda). Puanlanmayan cevap bildirildi. |
+| 5 | Geçti | Emülatör, iki hesap türünde. Tarayıcıda yanıtı kaybolan teslim tek sonuç verdi (B4 turunda). |
+| 6 | Geçti | Emülatör, tarayıcı. Sınav sürerken pilot kapatıldı, kayıt ve teslim sürdü. |
+| 7 | Geçti | Emülatör ve oturum testi. Aynı tarayıcıda iki bireysel hesap ayrıca denenmedi. |
+| 8 | Geçti | Emülatör. Bireysel hesap okul ödevini tarayıcıda da açamadı. |
+| 9 | Geçti | Emülatör. İadenin teslim, kayıt ve çift iadeyle yarışı sınandı. |
+| 10 | Geçti | Emülatörde okul başlangıç, çift teslim ve inceleme akışı pilot açık ve kapalıyken. Pilot ayarını yalnızca bireysel sunucu kodu okuyor. |
+
+- Aynı cevaplar okul ve bireysel çağrılarda dokuz soru türünde aynı puanı verdi. Fazla, eksik ve tekrarlı seçimler dahil.
+- Tarayıcıda okulun süre sonu kilidi ve elle yeniden gönderimi, öğretmenin aynı 1/4 puanı görmesi, "Reopen Answers" ile yeniden açma ve ikinci teslim (3/4, ilk deneme geçmişte) geçti.
+- Çoğaltılmış sekme, aynı oturum deposunu paylaşan bir çerçeveyle gerçek tarayıcı kilitleri üzerinde denendi. Tarayıcının kendi sekme çoğaltma komutu kullanılmadı.
+- Denenmeyenler: Node 22 işlev ortamı, gerçek telefon, Safari, gerçek sınav içeriği, yük. Günlükler work dizininde b5-suite.log ve b5-build.log.

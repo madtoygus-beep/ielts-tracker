@@ -13,13 +13,13 @@ const LOCK_MS = 2000
 const FINAL_ERRORS = /(permission-denied|unauthenticated|invalid-argument|not-found)$/
 
 export function createReadingSession({
-  uid, request, storage, onChange = () => {}, writerId = crypto.randomUUID(),
+  uid, request, storage, onChange = () => {}, writerId = crypto.randomUUID(), liveWriters = async () => [],
   clock = () => performance.now(), delay = 1500, retryDelay = 4000
 }) {
   if (!uid || typeof request !== 'function') throw new Error('An authenticated learner is required.')
   let server, key, pending, saveTimer, retryTimer, lockTimer, expiryTimer, lastSync, error
   let closed = false, finishing = false, recoverable = true, uncertain = false, failures = 0
-  let queue = Promise.resolve()
+  let queue = Promise.resolve(), live = []
 
   const remaining = () => server?.status === 'active'
     ? Math.max(0, server.deadlineMs - server.serverNowMs - (clock() - lastSync)) : 0
@@ -41,10 +41,32 @@ export function createReadingSession({
 
   function persist() {
     try {
-      if (pending) storage.setItem(key, JSON.stringify(pending))
+      if (pending) storage.setItem(key, JSON.stringify({ ...pending, at: Date.now() }))
       else storage.removeItem(key)
       recoverable = true
     } catch { recoverable = false }
+  }
+
+  // Each tab keeps its own backup, so one tab's save cannot delete answers that
+  // another tab has not sent. A closed tab's backup passes to the next one.
+  function restore(scope) {
+    key = JSON.stringify([...scope, writerId])
+    const own = storage.getItem(key)
+    if (own) return JSON.parse(own)
+    let newest = null
+    for (let i = 0; i < storage.length; i++) {
+      const name = storage.key(i)
+      let parts
+      try { parts = JSON.parse(name) } catch { continue }
+      if (!Array.isArray(parts) || parts.length !== scope.length + 1 ||
+          !scope.every((value, n) => parts[n] === value) || live.includes(parts.at(-1))) continue
+      const value = JSON.parse(storage.getItem(name))
+      if (!newest || value.at > newest.value.at) newest = { name, value }
+    }
+    if (!newest) return null
+    storage.setItem(key, JSON.stringify(newest.value))
+    storage.removeItem(newest.name)
+    return newest.value
   }
 
   function enqueue(task) {
@@ -78,8 +100,9 @@ export function createReadingSession({
     if (closed) return
     if (server && response.attemptId !== server.attemptId) throw new Error('Attempt changed.')
     if (!server) {
-      key = JSON.stringify(['individual', 'reading', uid, response.masterId, response.attemptId])
-      try { pending = JSON.parse(storage.getItem(key)) } catch { recoverable = false }
+      try {
+        pending = restore(['individual', 'reading', uid, response.masterId, response.attemptId])
+      } catch { recoverable = false }
     }
     // A successful save need not resend the passage. Never persist exam content.
     server = { ...response, source: response.status === 'active' && server?.source ? server.source : response.source }
@@ -159,7 +182,9 @@ export function createReadingSession({
     draft: () => pending?.draft ?? server?.draft,
     open: data => enqueue(async () => {
       if (server || !['start', 'resume'].includes(data.action)) throw new Error('Invalid session open.')
-      const opened = accept(await request({ ...data, writerId }))
+      const response = await request({ ...data, writerId })
+      live = await liveWriters().catch(() => [])
+      const opened = accept(response)
       // Answers kept on this device from before a reload.
       if (pending && writable() && !review()) schedule()
       return opened

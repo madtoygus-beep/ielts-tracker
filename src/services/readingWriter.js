@@ -29,5 +29,11 @@ export async function claimWriterId({ storage, locks, wait = 200, createId = () 
   return id
 }
 
+// Writer identities of the tabs that are open right now.
+export async function liveWriterIds(locks = navigator.locks) {
+  const { held = [] } = await locks?.query?.() || {}
+  return held.filter(lock => lock.name.startsWith(`${KEY}:`)).map(lock => lock.name.slice(KEY.length + 1))
+}
+
 let current
 export const readingWriterId = () => (current ??= claimWriterId({ storage: sessionStorage, locks: navigator.locks }))

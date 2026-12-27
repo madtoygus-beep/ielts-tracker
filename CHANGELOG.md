@@ -35,3 +35,7 @@ Süre bitiminde önceden alınmış kaydın tamamlanması için 2,5 saniyelik ka
 ## B4 · 27 Aralık 2026
 
 Okulun Reading görünümü ortak bileşene ayrıldı ve bireysel deneme aynı ekrana bağlandı. Bireysel panele sınav listesi, devam etme ve geçmiş eklendi. Pilot kapalıyken ve geçmiş yokken eski bilgilendirme ekranı kalıyor. Teslim edilen denemede cevaplar inceleniyor. Kaydedilemeyen cevaplar kendiliğinden yeniden gönderiliyor. Okulun yetki, taslak, süre ve teslim kodu değişmedi.
+
+## B5 · 27 Aralık 2026
+
+On kabul senaryosu iki hesap türüyle doğrulandı. Her sekme gönderilmemiş cevapları ayrı yedekliyor. Bir sekmenin kaydı diğerinin yedeğini silmiyor, kapanan sekmenin yedeği sonraki açılışta öğrenciye sunuluyor. Sunucu ve okul kodu değişmedi.

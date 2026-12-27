@@ -6,7 +6,8 @@ const draft = q => ({ answers: { q }, studentNote: '', highlights: [], flaggedQu
 const start = { action: 'start', packageId: 'p', masterId: 'm', generation: 0 }
 function fixture(t) {
   const records = new Map()
-  const storage = { setItem: (k, v) => records.set(k, v), getItem: k => records.get(k) ?? null, removeItem: k => records.delete(k) }
+  const storage = { setItem: (k, v) => records.set(k, v), getItem: k => records.get(k) ?? null, removeItem: k => records.delete(k),
+    get length() { return records.size }, key: i => [...records.keys()][i] ?? null }
   let data = { status: 'active', masterId: 'm', attemptId: 'a', writerEpoch: 1, revision: 0, draft: draft(''),
     deadlineMs: 11000, serverNowMs: 1000, canWrite: true, source: { title: 'Exam' } }
   const calls = []
@@ -189,6 +190,40 @@ test('B4 client: after another tab takes over, the old tab turns read-only at on
   assert.equal(state.editable, false)
   assert.equal(state.local.answers.q, 'A')
   assert.equal(f.calls.filter(c => c.action === 'save').length, 0)
+})
+
+test('B5 client: a save in one tab keeps the unsent backup of another open tab', async t => {
+  const f = fixture(t)
+  const liveWriters = async () => ['tab-one', 'tab-two']
+  const one = f.session({ writerId: 'tab-one', liveWriters })
+  await one.open(start)
+  one.edit(draft('unsent in one'))
+  const two = f.session({ writerId: 'tab-two', liveWriters })
+  assert.equal((await two.open(start)).unsent, false)
+  f.update({ writerEpoch: 2 })
+  await two.refresh()
+  two.edit(draft('from two'))
+  await two.flush()
+  one.close()
+  const reloaded = f.session({ writerId: 'tab-one', liveWriters })
+  const state = await reloaded.open(start)
+  assert.equal(state.needsReview, true)
+  assert.equal(state.local.answers.q, 'unsent in one')
+  assert.equal(state.server.draft.answers.q, 'from two')
+})
+
+test('B5 client: the backup of a closed tab is recovered once, only for the same learner and attempt', async t => {
+  const f = fixture(t)
+  const closed = f.session({ writerId: 'closed-tab' })
+  await closed.open(start)
+  closed.edit(draft('left behind'))
+  closed.close()
+  f.records.set('unrelated', 'not json')
+  assert.equal((await f.session({ uid: 'someone-else', writerId: 'new-tab' }).open(start)).unsent, false)
+  const next = await f.session({ writerId: 'new-tab' }).open(start)
+  assert.equal(next.local.answers.q, 'left behind')
+  assert.equal((await f.session({ writerId: 'third-tab', liveWriters: async () => ['new-tab'] }).open(start)).unsent, false)
+  assert.equal([...f.records.keys()].filter(key => key.includes('individual')).length, 1)
 })
 
 test('B4 client: steady typing still saves, and answers lock early enough for the final save', async t => {

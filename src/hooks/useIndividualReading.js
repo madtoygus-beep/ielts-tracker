@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createReadingSession } from '../services/individualReadingSession'
-import { readingWriterId } from '../services/readingWriter'
+import { liveWriterIds, readingWriterId } from '../services/readingWriter'
 import { selfStudyReading } from '../services/selfStudyReadingApi'
 
 // Connects one browser tab to one attempt. Mount it with a key made of the
@@ -20,7 +20,7 @@ export function useIndividualReading(uid, attemptId) {
     readingWriterId().then(writerId => {
       if (!active) return
       session = createReadingSession({
-        uid, writerId, storage, request: selfStudyReading,
+        uid, writerId, liveWriters: () => liveWriterIds(), storage, request: selfStudyReading,
         onChange: next => {
           if (!active || !next.server) return
           setSnapshot(next)

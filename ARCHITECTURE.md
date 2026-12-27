@@ -32,6 +32,7 @@ React ve Vite istemcisi, Firebase Auth, Firestore, Storage ve Cloud Functions ku
 - Sunucudaki `list` işlemi başlatılabilir sınavları ve geçmişi verir. Deneme açmaz, kapatmaz, hak kullanmaz. Soru metni, taslak veya cevap döndürmez. Uygunluk kuralı başlangıç işlemiyle ortaktır (pilotReadingAllowed).
 - Cevap anahtarı yalnızca `submitted` denemeyle döner. Etkin veya iade edilmiş denemede dönmez.
 - Sekme kimliği [readingWriter.js](src/services/readingWriter.js) içinde. Yenilemede korunur, çoğaltılan sekme Web Locks sayesinde yeni kimlik alır.
+- Onay bekleyen cevapların cihaz yedeği hesap, deneme ve sekme kimliğiyle ayrılır. Yeni sekme yalnızca açık olmayan bir sekmenin yedeğini devralır.
 - Cevap alanları sunucu bitişinden 2 saniye önce kilitlenir ve bekleyen kayıt gönderilir. Başarısız kayıt artan aralıklarla yeniden denenir, erişim reddi denenmez.
 
 ## Pilot için tasarım kararları
