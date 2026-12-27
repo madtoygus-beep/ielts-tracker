@@ -34,7 +34,8 @@ Bu belge yayın izni değildir. Her canlı adım, kullanıcının sürümü ve h
 - **27 Aralık 2026 · 4. adım tamam.** Kullanıcı onayıyla `58b64be` GitHub `main` dalına gönderildi, web canlıya çıktı. Canlı dosyaların adları bu kaydın Vercel ayarlarıyla yapılan yerel derlemesiyle aynı, 58 dosyanın hepsi açılıyor. Gönderimden önce 792/792 test geçti. Web geri dönüş sürümü `79e90f1`.
 - **5. adım, öğrenci tarafı tamam · 27 Aralık 2026.** Kullanıcının deneme hesabı olarak doğruladığı okul öğrencisiyle tek gruplu, 10 dakikalık bir Reading çözüldü. Yenilemeden sonra cevap, not ve işaret geri geldi. Teslim yaklaşık 5 saniye sürdü, puan cevap anahtarıyla uyumlu (0/4), ödev tamamlananlara geçti. Eski 14 soruluk bir sonuç da açıldı. Konsol hatası yok.
 - **5. adım, öğretmen tarafı tamam · 27 Aralık 2026.** Öğretmen aynı teslimi 0/4 olarak gördü. Cevap incelemesindeki dört öğrenci cevabı ve doğru cevap öğrenci ekranıyla aynı. Hiçbir kayıt değiştirilmedi.
-- **5. adımda kalan.** Bireysel hesap eski bilgilendirme ekranını görmeli. Bu bitmeden pilot açılmaz. Canlıda diğer soru biçimleri çözülerek denenmedi.
+- **5. adım, bireysel taraf tamam · 27 Aralık 2026.** Kullanıcının açtığı yeni bireysel deneme hesabı pilot kapalıyken eski bilgilendirme ekranını gördü. Canlı işlev oturumlu listeyi 200 ile döndürdü. Uydurma kimliklerle başlatma adresi reddedildi. Bireysel hesap okul ödevini, okul hesabı bireysel sayfayı açamadı. Bu hesap 7. adımda telefon denemesi için kullanılacak, pilot bitene kadar kalıcı silinmez.
+- **5. adımın tamamı bitti.** Sırada 6. adım, sınav seçimi ve haklar. Canlıda okul Reading'inin diğer soru biçimleri çözülerek denenmedi.
 
 ## Sıra
 

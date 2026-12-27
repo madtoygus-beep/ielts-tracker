@@ -4,7 +4,7 @@
 
 **Son tamamlanan adım** — Self-Study Manager panelinde bireysel Reading denemeleri listeleniyor ve gerekçeli teknik iade yapılabiliyor (Claude Code, yerel). [Kapalı pilot planı](B6_PILOT.md) hazır. 27 Aralık 2026'da kullanıcı onayıyla `0a36ef9` sürümünden yalnızca `selfStudyReading` işlevi canlıya yayınlandı. Ardından `58b64be` kullanıcı onayıyla `main` dalına gönderildi ve web canlıya çıktı. Pilot ayarı kapalı, ödeme kapalı.
 
-**Sıradaki iş** — [Pilot planının](B6_PILOT.md) 5. adımı. Okul öğrencisi ve öğretmen tarafı canlıda geçti. Bireysel hesap ekranı kaldı. Sorun çıkarsa web `79e90f1` sürümüne döner. Bu geri dönüş ve pilotun açılması ayrı onay ister. Yerelde pilotu engelleyen bilinen eksik yok.
+**Sıradaki iş** — [Pilot planının](B6_PILOT.md) 6. adımı. 5. adımın okul öğrencisi, öğretmen ve bireysel hesap kontrolleri canlıda geçti. Kullanıcının seçeceği sınavlar ana kütüphaneye ve pakete alınır, hak önce yalnızca bireysel deneme hesabına verilir. Canlı kayıt değiştiren her adım ve pilotun açılması ayrı onay ister. Sorun çıkarsa web `79e90f1` sürümüne döner, bu da onay ister.
 
 - Canlıda işlev ve bireysel ekranlar var. Web `58b64be`. Diğer 99 işlev farklı kayıtlardan yayınlanmış, toplu işlev yayını yapma. Ayrıntı [pilot planında](B6_PILOT.md).
 - Pilot anahtarı ekrandan değil Firebase konsolundan değiştirilir. Gerçek telefon ve gerçek sınav içeriği denenmedi.
