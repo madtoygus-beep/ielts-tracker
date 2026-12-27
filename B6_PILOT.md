@@ -55,7 +55,9 @@ Bu belge yayın izni değildir. Her canlı adım, kullanıcının sürümü ve h
 - **Telefon düzeltmesi canlıda · 27 Aralık 2026.** Kullanıcı onayıyla `342ab6b` sürümünden `submitReadingSecure`, `submitListeningSecure` ve `selfStudyReading`, ardından web yayınlandı. Diğer 97 işlevin sürümü değişmedi. Canlı 58 web dosyası bu sürümün derlemesiyle aynı.
   - **`submitMockSecure` yayınlanmadı.** Canlı sürümü 12 işlevlik bir grupta ve hiçbir Git kaydıyla eşleşmiyor. Bu grubun canlıda `MAXIMA_AI_WRITING_ENABLED` ve `MAXIMA_AI_WRITING_SPONSORED_AUTO_ENABLED` ayarları var, yerelde yok. Yayından önce bu ayarların korunacağı doğrulanmalı. O zamana kadar deneme sınavında İ/ı ile yazılan cevap puan almaz, ama inceleme ekranı doğru gösterebilir.
   - **Geri dönüş.** Web için önceki sürüm `5371965`. Okul Reading ve Listening işlevleri için `2771159`, `selfStudyReading` için `0a36ef9` kaydı.
-- **7. adımda kalan.** Gerçek telefon denemesi. Hak hazır. Bu bitmeden başka öğrenciye hak verilmez.
+- **İkinci canlı deneme · 27 Aralık 2026.** Yeni sürümle baştan sona tamamlandı, 2/13. Puan incelemedeki cevaplarla tutuyor: tek doğru, iki şıklı bir soru. Ağ kayıtlarına göre sınav bilgisayardaki tarayıcı panelinde başlatıldı, yani telefon denemesi sayılmaz. Tek hak kullanıldı.
+- **Bulunan sorun, düzeltilmedi.** Web yayınından önce açılmış bir sayfada başka ekrana geçilince eski dosya artık bulunamıyor (`Failed to fetch dynamically imported module`), hata yakalanmadığı için ekran boş kalabilir. Sayfa yenilenince düzelir. Bütün hesap türlerini her web yayınında etkileyebilir, bireysel çalışmadan önce de vardı. Öneri: Vite'ın `vite:preloadError` olayında sayfayı bir kez yenilemek.
+- **7. adımda kalan.** Hakkın yeniden iadesi ve gerçek telefon denemesi. Hak hazır. Bu bitmeden başka öğrenciye hak verilmez.
 
 ## Sıra
 
