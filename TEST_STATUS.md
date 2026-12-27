@@ -8,7 +8,7 @@
 
 - B0 için `node --test tools/handoff.test.mjs` geçici Git kopyalarında çalışır. Firebase, canlı kullanıcı, ağ veya npm bağımlılığı gerekmez.
 - `npm test` Firestore ve Storage emülatörlerini `firebase.test.json` ile ayrı bir demo projesinde çalıştırır. Node 24 ve uyumlu Java gerekir. `npm run build` web derlemesidir. Normal geliştirme yapılandırması canlı projeye bağlanabilir. Veri yazan tarayıcı denemeleri sadece izole demo ortamında yapılır.
-- B1 ve Reading pilotu henüz çalıştırılmadı. [On kabul senaryosu](PROJECT_PLAN.md) her iki hesap türü ve pilot ayarlarıyla doğrulanacak.
+- Bireysel Reading pilotu henüz çalıştırılmadı. [On kabul senaryosu](PROJECT_PLAN.md) her iki hesap türü ve pilot ayarlarıyla doğrulanacak.
 - Yeni kayıt için tarih, aşama, çalıştırılan komut, denenmiş sürüm, geçen ve kalan testler ile engelleri yaz. Gizli değerler veya gerçek öğrenci bilgileri ekleme.
 
 ## B0 · 27 Aralık 2026
@@ -19,3 +19,9 @@
 ## B0 · Yedekten geri yükleme
 
 Git arşivinden ayrı dizinlerde `0bc265d` ve `79e90f1` geri alındı. İki kopyada Git bütünlüğü kontrol edildi. Mevcut yerel bağımlılıklarla `npm run build` iki kez başarılı oldu ve iki dist dizininin içerikleri aynı çıktı. Devir notu güncellemesinden sonra 4/4 devir testi geçti.
+
+## B1 · 27 Aralık 2026
+
+- Başlangıç kaydı `b17c19b`. `npm test` ile 88 dosyada **742/742** geçti. 737 mevcut teste [5 B1 testi](tests/b1_reading_emulator.test.cjs) eklendi. `npm run build` başarılı.
+- Chrome'da demo hesaplarla cevap ve notun geri yüklenmesi, normal ve süre sonu teslimi, öğrenci sonuç incelemesi, öğretmen ekranında aynı puan ve bireysel bekleme ekranı doğrulandı. Bağlantı hatası sonrası yeniden gönderim çalıştı. [B1-01](B1_READING.md) açık kaldı. Tarayıcı denemeleri 742 sayısına dahil değil.
+- Yerel kanıtlar çalışma klasörünün yanındaki work dizininde b1-suite.log, b1-build.log, b1-flow.log, b1-teacher.log, b1-timer.log ve b1-retry.log dosyalarında bulunur. Bu günlükler Git'e eklenmedi. Emülatörler kapatıldı.

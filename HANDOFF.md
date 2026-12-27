@@ -2,14 +2,12 @@
 
 **Yayın sınırı** — Kullanıcı ilgili sürümü ve hedefi açıkça onaylamadan yayın yapma. “Devam”, test başarısı, kota devri ve eski yayın onayları izin sayılmaz. Bu kural Firebase, Vercel, üretime geri dönüş ve yayın tetikleyen Git gönderimleri için de geçerli. Onaysız çalışmayı yerel tut.
 
-**Son tamamlanan adım** — B0, Codex ve Claude Code için ortak devir düzeni. Uygulama kodu değişmedi. B1 henüz başlamadı.
+**Son tamamlanan adım** — [B1 Reading envanteri](B1_READING.md) tamamlandı. Claude Code salt okunur inceleme yaptı. Codex beş koruma testi ekledi, iki hesap türünü ve öğretmen incelemesini yerel emülatörlerde doğruladı. Uygulama kodu ve kurallar değişmedi. Bireysel çalışma kapalı.
 
-**B1 öncesi yedek** — Geliştirme kodu `0bc265d` ve canlı web kaynağı `79e90f1` ayrı klasörlerde geri yüklendi. Yayın kuralı yerel devir notlarına eklendi.
+**Sıradaki iş** — B1-01 için iki dakikalık Reading sınavında ilk teslim isteği başarısız olunca duran sayacı yeniden üret. Kullanıcı düzeltmeye geçilmesini istediğinde cevapları ve teslimin tekilliğini koruyarak bu hatayı ayrı bir değişiklikte ele al. B2 için bireysel profil kontrolü ve puanlama eşitliğini öncele. Yayın izni yok.
 
-**İlk iş** — Kullanıcı B1'e geçilmesini istediğinde önce kurumsal Reading'in içerik okuma, süre, taslak, geri yükleme, teslim ve sonuç bağımlılıklarını çıkar. Başlangıç noktaları `src/App.jsx`, `src/pages/DoReading.jsx` ve `functions/lib/selfStudyPackages.js`. Kurumsal ve bireysel yolu yan yana belgeleyip mevcut testlerle ilişkilendir. Henüz bireysel pratiği açma.
+**Doğrulama** — [Test durumu](TEST_STATUS.md) içinde 742/742 otomatik test ve başarılı derleme kayıtlı. Süre hatası tarayıcıda doğrulandı ve açık. Bireysel pilot kabul senaryoları henüz tamamlanmadı.
 
-**Doğrulama** — [TEST_STATUS.md](TEST_STATUS.md). Pilot senaryoları tasarlandı, henüz yürütülmedi. Son üretim referansı `79e90f1`. Güncel çalışma kaydını aşağıdaki komut gösterir.
+**Geri dönüş** — B1 başlangıcı `b17c19b`. GitHub ortak dalı son bilinen `0bc265d`, canlı web referansı `79e90f1`. B1 ve yayın sınırı kaydı yalnızca bu bilgisayardaki `individual/shared` dalında. Aynı çalışma klasörünü kullan. Yarım iş için `node tools/handoff.mjs` çıktısını kontrol et.
 
-**Yarım kalan işler** — B0 sonrasında planlanmış yarım kod değişikliği yok. Kota kesintisinde bu metin eski kalabilir. `node tools/handoff.mjs` çıktısındaki değişen, yeni ve hazırlanmış dosyaları mutlaka incele. Son test sonucu belirsizse yeniden çalıştır.
-
-**Kapsam** — Ortak dal `individual/shared`. Canlıya yayın, öğrenci verisi üzerinde deneme ve ödeme açma yok. [Devir usulü](PROJECT_STATUS.md) · [Plan](PROJECT_PLAN.md) · [Mimari](ARCHITECTURE.md) · [Değişiklikler](CHANGELOG.md)
+[Devir usulü](PROJECT_STATUS.md) · [Plan](PROJECT_PLAN.md) · [Mimari](ARCHITECTURE.md) · [Değişiklikler](CHANGELOG.md)

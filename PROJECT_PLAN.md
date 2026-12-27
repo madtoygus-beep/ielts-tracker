@@ -1,6 +1,6 @@
 # Maxima Individual · Uygulama planı
 
-**Durum** — B0 ortak çalışma düzeni kuruldu. Güncel aşama [HANDOFF.md](HANDOFF.md) içinde.
+**Durum** — [B1 envanteri](B1_READING.md) tamamlandı. B2 ve pilot henüz başlamadı. Güncel aşama [HANDOFF.md](HANDOFF.md) içinde.
 
 
 ## İlk teslim

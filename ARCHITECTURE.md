@@ -19,4 +19,4 @@ React ve Vite istemcisi, Firebase Auth, Firestore, Storage ve Cloud Functions ku
 - Hesap, kapsam, içerik ve deneme kimlikleri her taslağı ayıracak. Kurumsal sonuçlar taşınmayacak. Aynı sınava eşzamanlı istekler tek etkin deneme açacak. Sunucu süreyi, düzenleme yetkisini ve kayıt sırasını denetleyecek.
 - Hazırlıkta hak tüketilmeyecek. Başlatma ve hak kullanımı birlikte kaydedilecek. Tekrar teslim aynı sonucu döndürecek. Sunucuya ulaşmayan cevapların durumu öğrenciye gösterilecek.
 - Normal pilot kapanışında yeni denemeler engellenecek, devam eden denemeler tamamlanabilecek. Erişim ihlalinde güvenliği öncele ve etkilenen işlemi durdur.
-- Ayrıntılar ve kabul koşulları [uygulama planında](PROJECT_PLAN.md). B1 sırasında bağımlılıkları kodla doğrula. Planlanmış özellikleri çalışıyor olarak raporlama.
+- Ayrıntılar ve kabul koşulları [uygulama planında](PROJECT_PLAN.md). B1 doğrulaması ve kalan farklar [Reading envanterinde](B1_READING.md). Planlanmış özellikleri çalışıyor olarak raporlama.
