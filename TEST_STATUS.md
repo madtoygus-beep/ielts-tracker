@@ -42,3 +42,10 @@ Git arşivinden ayrı dizinlerde `0bc265d` ve `79e90f1` geri alındı. İki kopy
 ## B3 · Sunucu ilk tur · 27 Aralık 2026
 
 `cc0fbf0` üzerinde ilk turda 90 dosyada 761/761 geçti. [B3 emülatör testleri](tests/b3_reading_emulator.test.cjs) 10/10. Bireysel pilota yalnızca ayrı demo projesinde izin verildi. Chrome'da kurumsal öğrenci taslak geri yüklemesi ve teslimi geçti, öğretmen aynı 1/1 sonucunu gördü.
+
+## B3 · Kapanış · 27 Aralık 2026
+
+- `db0c67c` üstünde `npm test` 91 dosyada **771/771**, `npm run build` başarılı. `node --test tools/handoff.test.mjs` ayrıca 4/4. Codex'in son turu 770/770 idi, sekme devri testi sonradan eklendi.
+- [B3 emülatör testleri](tests/b3_reading_emulator.test.cjs) 13/13. Süre sınırında kapanış payı, boş denemenin sıfır puanı, iadeden sonra korunan sonuç, yanıtı kaybolan devrin tekrarı ve diğer sekme kaydederken devir eklendi.
+- [Oturum testleri](tests/b3_reading_session.test.mjs) 7/7. Sahte sunucu yanıtlarıyla kayıp onay, çevrimdışı cevap, eski taslak, iki hesap, yavaş kayıt ve süre kilidi sınandı. Tarayıcıda ve gerçek ekranda denenmedi.
+- Teslim ile iadenin eşzamanlı çalışması ayrıca sınanmadı. Günlükler work dizininde b3-final-suite.log ve b3-final-build.log.

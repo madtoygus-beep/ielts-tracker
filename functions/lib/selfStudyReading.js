@@ -10,6 +10,7 @@ const { idOf, validIndividual, validManager, requirePilotReading } = require('./
 const { publicReading, gradeIndividualReading } = require('./selfStudyContent')
 
 const db = getFirestore()
+const SETTLE_MS = 2500
 const hash = (...values) => createHash('sha256').update(JSON.stringify(values)).digest('hex')
 const slotRef = (uid, masterId) => db.doc('selfStudyReadingSlots/' + hash(uid, masterId))
 const attemptRef = id => db.collection('selfStudyAttempts').doc(id)
@@ -106,6 +107,11 @@ async function continueAttempt(tx, uid, ref, state, data, now) {
   if (state.status !== 'active') return view(ref, state, data)
   const expired = now >= state.deadlineMs
   const action = data.action
+  // Give an already received write time to commit. Never sleep while holding
+  // the transaction's locks. The original receipt time still gates all edits.
+  if (expired && Date.now() < state.deadlineMs + SETTLE_MS) {
+    return { settleUntil: state.deadlineMs + SETTLE_MS }
+  }
   if (!expired && (action === 'save' || action === 'submit')) {
     if (state.writerId !== data.writerId || data.writerEpoch !== state.writerEpoch) conflict()
     if (!Number.isSafeInteger(data.revision) || data.revision < 0) invalid()
@@ -131,7 +137,9 @@ async function continueAttempt(tx, uid, ref, state, data, now) {
     return view(ref, { ...state, ...patch }, data)
   }
   if (action === 'takeover' && state.writerId !== data.writerId) {
-    if (data.confirm !== true || data.writerEpoch !== state.writerEpoch || data.revision !== state.revision) conflict()
+    // The epoch alone settles who writes. The other tab may keep saving while
+    // the learner confirms, so return its latest draft instead of rejecting.
+    if (data.confirm !== true || data.writerEpoch !== state.writerEpoch) conflict()
     const patch = { writerId: data.writerId, writerEpoch: state.writerEpoch + 1 }
     tx.update(ref, patch)
     state = { ...state, ...patch }
@@ -162,7 +170,7 @@ exports.selfStudyReading = onCall({ invoker: 'public', maxInstances: 10 }, async
   if (!uid) fail('unauthenticated', 'Please sign in.')
   const data = request.data
   if (!isMap(data) || !['prepare', 'start', 'resume', 'takeover', 'save', 'submit', 'refund'].includes(data.action)) invalid()
-  const response = await db.runTransaction(async tx => {
+  const run = () => db.runTransaction(async tx => {
     const profile = (await tx.get(db.collection('users').doc(uid))).data()
     if (data.action === 'refund') {
       if (!validManager(profile)) denied()
@@ -174,5 +182,12 @@ exports.selfStudyReading = onCall({ invoker: 'public', maxInstances: 10 }, async
     const ref = attemptRef(idOf(data.attemptId))
     return continueAttempt(tx, uid, ref, (await tx.get(ref)).data(), data, now)
   })
+  let response = await run()
+  if (response.settleUntil) {
+    await new Promise(resolve => setTimeout(resolve, Math.max(0, response.settleUntil - Date.now()) + 10))
+    response = await run()
+    if (response.settleUntil) conflict()
+  }
+  if (data.action === 'save') response.saved = response.status === 'active'
   return { ...response, serverNowMs: Date.now() }
 })

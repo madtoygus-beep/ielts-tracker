@@ -100,6 +100,7 @@ test('B3: saved revisions are idempotent, recoverable and protected from stale t
   const firstSave = { ...fields(initial), draft: draft('A') }
   const saved = await call('writer', 'save', firstSave)
   assert.equal(saved.revision, 1)
+  assert.equal(saved.saved, true)
   assert.equal((await call('writer', 'save', firstSave)).revision, 1)
   await assert.rejects(call('writer', 'save', { ...firstSave, draft: draft('B') }), conflict)
   const peer = { writerId: second, ...fields(saved) }
@@ -110,6 +111,8 @@ test('B3: saved revisions are idempotent, recoverable and protected from stale t
   await assert.rejects(call('writer', 'takeover', peer), conflict)
   const switched = await call('writer', 'takeover', { ...peer, confirm: true })
   assert.equal(switched.writerEpoch, 2)
+  const retry = await call('writer', 'takeover', { ...peer, confirm: true })
+  assert.equal(retry.writerEpoch, switched.writerEpoch)
   assert.equal(switched.canWrite, true)
   await assert.rejects(call('writer', 'save', { ...fields(saved), draft: draft('B') }), conflict)
   await assert.rejects(call('writer', 'submit', fields(saved)), conflict)
@@ -117,6 +120,22 @@ test('B3: saved revisions are idempotent, recoverable and protected from stale t
   const edited = await call('writer', 'save', { ...fields(switched), writerId: second, draft: draft('B') })
   assert.equal(edited.revision, 2)
   assert.deepEqual(edited.draft, draft('B'))
+})
+
+test('B3: a takeover confirmed while the other tab keeps saving returns the newest draft and locks that tab', async () => {
+  await seed('busy')
+  const initial = await call('busy', 'start')
+  const seen = await call('busy', 'resume', { ...fields(initial), writerId: second })
+  const newer = await call('busy', 'save', { ...fields(initial), draft: draft('A') })
+  const switched = await call('busy', 'takeover', { ...fields(seen), writerId: second, confirm: true })
+  assert.equal(switched.canWrite, true)
+  assert.equal(switched.writerEpoch, 2)
+  assert.equal(switched.revision, newer.revision)
+  assert.deepEqual(switched.draft, draft('A'))
+  await assert.rejects(call('busy', 'save', { ...fields(newer), draft: draft('B') }), conflict)
+  // A third tab holding the previous epoch must look again before taking over.
+  await assert.rejects(call('busy', 'takeover', { ...fields(newer), writerId: 'browser-3-unique-session', confirm: true }), conflict)
+  assert.deepEqual((await attempt(initial).get()).data().draft, draft('A'))
 })
 
 test('B3: simultaneous saves from a single revision cannot silently overwrite each other', async () => {
@@ -167,6 +186,7 @@ test('B3: late answers never replace the last timely revision and retries return
     call('late', 'submit', fields(saved))
   ])
   assert.equal(late.timedOut, true)
+  assert.equal(late.saved, false)
   assert.equal(late.canWrite, false)
   assert.deepEqual(late.draft, draft('A'))
   assert.equal(late.result.correct, 1)
@@ -230,4 +250,35 @@ test('B3: missing pilot selection or malformed keys never consume a use', async 
     await pilot.set(settings)
     await db.doc('masterContent/r').set(master)
   }
+})
+
+test('B3: an empty expired attempt scores zero and a completed result survives a refund', async () => {
+  await seed('empty')
+  const state = await call('empty', 'start')
+  await attempt(state).update({ deadlineMs: Date.now() - 5000 })
+  const result = await call('empty', 'resume', fields(state))
+  assert.equal(result.result.correct, 0)
+  assert.equal(result.timedOut, true)
+  const receipt = await call('manager', 'refund', { ...fields(state), reason: 'technical incident' })
+  assert.equal(receipt.attemptId, state.attemptId)
+  const closed = await call('empty', 'resume', fields(state))
+  assert.equal(closed.status, 'refunded')
+  assert.deepEqual(closed.result, result.result)
+})
+
+test('B3: closing waits outside the transaction for a previously received revision, never admits late edits', async () => {
+  await seed('boundary')
+  const state = await call('boundary', 'start')
+  const ref = attempt(state)
+  await ref.update({ deadlineMs: Date.now() - 1 })
+  const closing = call('boundary', 'save', { ...fields(state), draft: draft('B') })
+  // Simulate the separate transaction of a pre-deadline save committing late.
+  await new Promise(resolve => setTimeout(resolve, 300))
+  assert.equal((await ref.get()).data().status, 'active')
+  await ref.update({ revision: 1, draft: draft('A') })
+  const closed = await closing
+  assert.equal(closed.saved, false)
+  assert.equal(closed.timedOut, true)
+  assert.deepEqual(closed.draft, draft('A'))
+  assert.equal(closed.result.correct, 1)
 })

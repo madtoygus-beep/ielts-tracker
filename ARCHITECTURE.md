@@ -20,6 +20,12 @@ React ve Vite istemcisi, Firebase Auth, Firestore, Storage ve Cloud Functions ku
 - [selfStudyContent.js](functions/lib/selfStudyContent.js) içindeki publicReading öğrenci görünümünü üretir. gradeIndividualReading kurumsal puanlama seçeneğini kullanır. İki seçimli soruların anahtarları farklı iki geçerli seçeneğe karşılık gelmeli.
 - [selfStudyPackages.js](functions/lib/selfStudyPackages.js) içindeki eski etkinlik ve teslim çağrıları kapalı kalıyor. B3 için yeni denemeler yalnızca bireysel alanda tutulacak. İlk erişim koşulunu devam eden denemenin her kaydında yeniden uygulamak paket süresi biten öğrencinin teslimini engeller. B3'te devam yetkisini ayrıca denetle.
 
+## B3 · Reading denemesi
+
+- [selfStudyReading.js](functions/lib/selfStudyReading.js) tek çağrıda hazırlık, başlatma, devam, devir, kayıt, teslim ve iade işlemlerini yürütür. Hak kullanımı `selfStudyReadingSlots`, deneme `selfStudyAttempts`, cevap anahtarlı içerik kopyası `selfStudyReadingSources` içinde. Üçü de istemciye kapalı. Yeni başlangıç için `selfStudySettings/readingPilot` açık olmalı ve içeriği listelemeli.
+- `writerEpoch` hangi sekmenin yazdığını, `revision` kayıt sırasını belirler. Süre sunucuda tutulur. Süre dolunca son onaylı kayıt puanlanır. Kapanış sonraki çağrıda yapılır, zamanlanmış görev yok.
+- [individualReadingSession.js](src/services/individualReadingSession.js) her sekme ve deneme için onay bekleyen cevapları cihazda saklar. Eski taslağı başka sekmenin cevaplarının üstüne kendiliğinden yazmaz.
+
 ## Pilot için tasarım kararları
 
 - Tek Reading görünümü iki veri kaynağıyla çalışacak. Sunucu hesap türünü ve içerik hakkını belirleyecek. Bireysel içerik yalnızca açıkça seçilen katalogdan gelecek.

@@ -27,3 +27,7 @@ Bireysel profil, paket, öğrenciye özel hak ve bağımsız Reading kaynağı i
 ## B3 · Sunucu · 27 Aralık 2026
 
 Bireysel Reading için hazırlık, tek hakla başlatma, ayrı içerik kopyası, sürümlü taslak, doğrulamalı sekme devri, son onaylı cevapları teslim etme ve gerekçeli tek iade eklendi. Pilot seçimi eksikse yeni başlangıç kapalı. Okulun sınav ve teslim kodu değişmedi.
+
+## B3 · Kapanış · 27 Aralık 2026
+
+Süre bitiminde önceden alınmış kaydın tamamlanması için 2,5 saniyelik kapanış payı eklendi. Bu pay yeni cevap kabul etmez. Kayıt yanıtı cevabın saklanıp saklanmadığını açıkça bildiriyor. Sekme devri, diğer sekme kaydetmeyi sürdürse de çalışıyor ve en yeni taslağı döndürüyor. Onay bekleyen cevapları cihazda saklayan oturum yöneticisi eklendi, henüz ekrana bağlı değil. Okulun sınav ve teslim kodu değişmedi.
