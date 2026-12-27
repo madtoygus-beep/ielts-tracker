@@ -1,4 +1,6 @@
-import { lazy, Suspense } from 'react'
+import { Suspense } from 'react'
+import { lazy } from './services/lazyPage'
+import PageLoadBoundary from './components/PageLoadBoundary'
 import SiteAnalytics from './components/SiteAnalytics'
 import Landing from './pages/Landing'
 import { BrowserRouter, Routes, Route, Navigate, Outlet } from 'react-router-dom'
@@ -64,6 +66,7 @@ function PageLoader() {
 function App() {
   return (
     <BrowserRouter>
+      <PageLoadBoundary>
       <Suspense fallback={<PageLoader />}>
         <Routes>
           <Route path="/" element={<Landing />} />
@@ -123,6 +126,7 @@ function App() {
           <Route path="*" element={<NotFound />} />
         </Routes>
       </Suspense>
+      </PageLoadBoundary>
       <SiteAnalytics />
     </BrowserRouter>
   )

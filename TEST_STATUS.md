@@ -107,3 +107,10 @@ Git arşivinden ayrı dizinlerde `0bc265d` ve `79e90f1` geri alındı. İki kopy
 - iPhone 18 Pro simülatöründe uydurma içerikle bireysel sınav: kutuya dokununca yakınlaştırma yok, klavye küçük harfle açıldı, "İnsects" ve "stone" ile 2/13 beklenen puan, puan teslimden sonra ekranda. Seçim listesi de yakınlaştırmadı.
 - Demo tarayıcısında okul Reading'inde "İnsects", okul Listening'inde "ınsects" ve "İreland" doğru sayıldı, yanlış cevaplar yanlış kaldı.
 - Denenmeyenler: gerçek telefon, Android klavyesi, deneme sınavı ekranı tarayıcıda, Listening not kutusu simülatörde. Writing ekranının kutuları kapsam dışıydı, yazısı hâlâ 14 piksel. Günlükler work dizininde b6-phone-suite.log ve b6-phone-build.log.
+
+## Yayın sonrası boş ekran · 27 Aralık 2026
+
+- `dcab07c` üstünde `npm test` 95 dosyada **799/799**, `npm run build` başarılı. [Yeni testler](tests/b6_page_reload.test.mjs) tek yenilemeyi, döngü olmamasını, bağlantı yokken ve başka hatalarda yenilenmemeyi sınar.
+- Demo tarayıcısında giriş sayfası açıkken yeni derlemeye geçildi. Düzeltmesiz sürümde kayıt sayfası tamamen boş kaldı. Düzeltmeli sürüm kendini yeniledi ve yeni sayfayı açtı.
+- Dosya kalıcı olarak eksikken tek yenilemeden sonra uyarı göründü, 4 saniye içinde yeni yenileme olmadı. Dosya geri gelince "Reload page" sayfayı açtı.
+- Denenmeyenler: Safari ve telefon, sınav ekranından geçiş. Sayfa dışındaki iki küçük yükleme (giriş ekranındaki okul logosu ve hesap bilgisi) bu korumanın dışında. Günlükler work dizininde b6-reload-suite.log ve b6-reload-build.log.
