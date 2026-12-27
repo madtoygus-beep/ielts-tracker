@@ -7,13 +7,18 @@ function sameData(a, b) {
   return keys.length === Object.keys(b).length && keys.every(key => Object.hasOwn(b, key) && sameData(a[key], b[key]))
 }
 
+// Editing stops shortly before the server deadline so that the last answers
+// can still be received in time.
+const LOCK_MS = 2000
+const FINAL_ERRORS = /(permission-denied|unauthenticated|invalid-argument|not-found)$/
+
 export function createReadingSession({
   uid, request, storage, onChange = () => {}, writerId = crypto.randomUUID(),
-  clock = () => performance.now(), delay = 300
+  clock = () => performance.now(), delay = 1500, retryDelay = 4000
 }) {
   if (!uid || typeof request !== 'function') throw new Error('An authenticated learner is required.')
-  let server, key, pending, saveTimer, expiryTimer, lastSync, error
-  let closed = false, finishing = false, recoverable = true
+  let server, key, pending, saveTimer, retryTimer, lockTimer, expiryTimer, lastSync, error
+  let closed = false, finishing = false, recoverable = true, uncertain = false, failures = 0
   let queue = Promise.resolve()
 
   const remaining = () => server?.status === 'active'
@@ -21,10 +26,17 @@ export function createReadingSession({
   const writable = () => !closed && server?.canWrite && remaining() > 0
   const review = () => Boolean(pending && (!writable() || pending.revision !== server.revision ||
     pending.writerEpoch !== server.writerEpoch))
-  const state = () => structuredClone({
-    server, local: pending?.draft, remainingMs: remaining(), editable: Boolean(writable() && !finishing && !review()),
-    needsReview: review(), unsent: Boolean(pending), recoverable, finishing, error
-  })
+  const editingMs = () => Math.max(0, remaining() - LOCK_MS)
+  const editable = () => Boolean(writable() && editingMs() > 0 && !finishing && !review())
+  const state = () => {
+    // The exam text never changes within an attempt. Share it instead of
+    // copying a long passage on every keystroke.
+    const { source, ...rest } = server || {}
+    const copy = structuredClone({ server: server && rest, local: pending?.draft, remainingMs: editingMs(),
+      editable: editable(), needsReview: review(), unsent: Boolean(pending), recoverable, finishing, error })
+    if (server) copy.server.source = source
+    return copy
+  }
   const notify = () => { if (!closed) onChange(state()) }
 
   function persist() {
@@ -42,6 +54,11 @@ export function createReadingSession({
         return await task()
       } catch (err) {
         error = err.code || 'unconfirmed'
+        // The server may or may not have received it. Look before sending again.
+        uncertain = true
+        // A conflict means another tab wrote or took over: find out at once.
+        const conflict = error.endsWith('failed-precondition') && failures === 0
+        if (server?.status === 'active' && !FINAL_ERRORS.test(error)) retryLater(conflict ? Math.min(retryDelay, 300) : undefined)
         notify()
         throw err
       }
@@ -50,7 +67,14 @@ export function createReadingSession({
     return next
   }
 
-  function accept(response, sent) {
+  function retryLater(wait) {
+    clearTimeout(retryTimer)
+    if (closed) return
+    retryTimer = setTimeout(() => flush().catch(() => {}), wait ?? Math.min(retryDelay * 2 ** failures, 30000))
+    failures += 1
+  }
+
+  function accept(response) {
     if (closed) return
     if (server && response.attemptId !== server.attemptId) throw new Error('Attempt changed.')
     if (!server) {
@@ -58,19 +82,28 @@ export function createReadingSession({
       try { pending = JSON.parse(storage.getItem(key)) } catch { recoverable = false }
     }
     // A successful save need not resend the passage. Never persist exam content.
-    server = { ...response }
+    server = { ...response, source: response.status === 'active' && server?.source ? server.source : response.source }
     lastSync = clock()
     error = null
+    uncertain = false
+    failures = 0
+    clearTimeout(retryTimer)
     if (pending && sameData(pending.draft, server.draft)) {
       pending = null
       persist()
-    } else if (pending && sent && server.canWrite && sameData(sent.draft, server.draft)) {
-      // The student typed again while the earlier revision was in flight.
-      pending.revision = server.revision
+    } else if (pending?.sent && server.canWrite && pending.writerEpoch === server.writerEpoch &&
+        pending.revision + 1 === server.revision && sameData(pending.sent, server.draft)) {
+      // The student typed again after this tab sent the now saved revision.
+      pending = { revision: server.revision, writerEpoch: server.writerEpoch, draft: pending.draft }
       persist()
     }
+    clearTimeout(lockTimer)
     clearTimeout(expiryTimer)
     if (server.status === 'active') {
+      lockTimer = setTimeout(() => {
+        notify()
+        if (pending) flush().catch(() => {})
+      }, Math.min(editingMs() + 10, 2147483647))
       expiryTimer = setTimeout(() => {
         notify()
         refresh().catch(() => {})
@@ -83,33 +116,37 @@ export function createReadingSession({
   function fields() {
     return { writerId, attemptId: server.attemptId, writerEpoch: server.writerEpoch, revision: server.revision }
   }
-  async function send(action, extra = {}, sent) {
+  async function send(action, extra = {}) {
     const response = await request({ action, ...fields(), ...extra })
-    const next = response.status === 'active' && !response.source ? { ...response, source: server.source } : response
-    const snapshot = accept(next, sent)
-    if (action === 'save' && next.status === 'active' && (!next.saved || !sameData(sent.draft, next.draft))) {
+    const snapshot = accept(response)
+    if (action === 'save' && response.status === 'active' && (!response.saved || !sameData(extra.draft, response.draft))) {
       throw new Error('The server has not confirmed this draft.')
     }
     return snapshot
   }
   function refresh() { return enqueue(() => send('resume')) }
-  async function drain() {
+  async function drain({ once = false } = {}) {
     clearTimeout(saveTimer)
+    saveTimer = null
+    if (server?.status === 'active' && (uncertain || remaining() === 0)) await send('resume')
     while (pending && writable() && !review()) {
-      const sent = pending
-      await send('save', { draft: sent.draft }, sent)
+      pending = { ...pending, sent: pending.draft }
+      persist()
+      await send('save', { draft: pending.sent })
+      if (once) break
     }
+    if (pending && writable() && !review()) schedule()
     return state()
   }
   function flush() { return enqueue(drain) }
+  // Do not restart the timer on every keystroke: steady typing must still save.
   function schedule() {
-    clearTimeout(saveTimer)
-    saveTimer = setTimeout(() => flush().catch(() => {}), delay)
+    saveTimer ??= setTimeout(() => enqueue(() => drain({ once: true })).catch(() => {}), delay)
   }
   function edit(draft) {
-    if (!writable() || finishing || review()) throw new Error('Draft is locked.')
+    if (!editable()) throw new Error('Draft is locked.')
     pending = {
-      revision: server.revision, writerEpoch: server.writerEpoch,
+      revision: server.revision, writerEpoch: server.writerEpoch, sent: pending?.sent,
       draft: structuredClone({ answers: draft.answers, flaggedQuestions: draft.flaggedQuestions ?? [],
         highlights: draft.highlights ?? [], studentNote: draft.studentNote ?? '' })
     }
@@ -118,11 +155,20 @@ export function createReadingSession({
     schedule()
   }
   return {
-    state, edit, flush, refresh,
+    state, edit, flush, refresh, timeLeft: editingMs,
+    draft: () => pending?.draft ?? server?.draft,
     open: data => enqueue(async () => {
       if (server || !['start', 'resume'].includes(data.action)) throw new Error('Invalid session open.')
-      return accept(await request({ ...data, writerId }))
+      const opened = accept(await request({ ...data, writerId }))
+      // Answers kept on this device from before a reload.
+      if (pending && writable() && !review()) schedule()
+      return opened
     }),
+    // After sleep or a reconnect, trust the server clock and draft again.
+    sync() {
+      uncertain = true
+      return flush()
+    },
     takeOver: () => enqueue(() => send('takeover', { confirm: true })),
     // Explicit decision after showing the two versions. Stale edits are never
     // automatically rebased on another tab's answers.
@@ -130,7 +176,7 @@ export function createReadingSession({
       if (!pending || closed || finishing) throw new Error('No draft to resolve.')
       if (choice === 'server') { pending = null; persist(); notify(); return }
       if (choice !== 'local' || !writable()) throw new Error('Draft is locked.')
-      pending = { ...pending, revision: server.revision, writerEpoch: server.writerEpoch }
+      pending = { draft: pending.draft, revision: server.revision, writerEpoch: server.writerEpoch }
       persist()
       notify()
       schedule()
@@ -154,8 +200,7 @@ export function createReadingSession({
     },
     close() {
       closed = true
-      clearTimeout(saveTimer)
-      clearTimeout(expiryTimer)
+      for (const timer of [saveTimer, retryTimer, lockTimer, expiryTimer]) clearTimeout(timer)
     }
   }
 }

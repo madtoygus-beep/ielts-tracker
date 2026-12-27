@@ -40,7 +40,7 @@ test('unmount disposes all handlers and queued gesture cleanup',async()=>{
  const f=await fixture();f.emit('pointerup');f.watcher.dispose();assert.equal(f.listeners.size,0);f.emit('selectionchange');assert.equal(f.captures,0)
 })
 test('Reading scopes watcher to current passage and editable attempt, retaining native text selection',()=>{
- const s=fs.readFileSync('src/pages/DoReading.jsx','utf8')
+ const s=fs.readFileSync('src/components/reading/ReadingExam.jsx','utf8')
  assert.match(s,/enabled: Boolean\(reading\) && !submitted/)
  assert.match(s,/\}, \[reading, submitted\]\)/)
  assert.match(s,/ref=\{highlightToolbarRef\}/)

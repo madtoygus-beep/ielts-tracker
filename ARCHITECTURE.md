@@ -6,7 +6,7 @@ React ve Vite istemcisi, Firebase Auth, Firestore, Storage ve Cloud Functions ku
 
 | Alan | Başlangıç dosyası | Korunacak davranış |
 |---|---|---|
-| Rotalar | `src/App.jsx` | Bireysel pratik bağlantısı şimdilik öğrenci paneline döner. |
+| Rotalar | `src/App.jsx` | Eski bireysel pratik bağlantısı öğrenci paneline döner. Bireysel Reading `/self-study/reading` altındadır. |
 | Bireysel hesap | `src/pages/SelfStudyDashboard.jsx` | Profil ve hesap türü denetlenir. |
 | Kurumsal Reading | `src/pages/DoReading.jsx` | Mevcut öğrenci, ödev, sonuç ve gezinme davranışı korunur. |
 | Paket ve içerikler | `functions/lib/selfStudyPackages.js` | Bireysel pratik ve teslim kapalıdır. Satın alma etkin değildir. |
@@ -25,6 +25,14 @@ React ve Vite istemcisi, Firebase Auth, Firestore, Storage ve Cloud Functions ku
 - [selfStudyReading.js](functions/lib/selfStudyReading.js) tek çağrıda hazırlık, başlatma, devam, devir, kayıt, teslim ve iade işlemlerini yürütür. Hak kullanımı `selfStudyReadingSlots`, deneme `selfStudyAttempts`, cevap anahtarlı içerik kopyası `selfStudyReadingSources` içinde. Üçü de istemciye kapalı. Yeni başlangıç için `selfStudySettings/readingPilot` açık olmalı ve içeriği listelemeli.
 - `writerEpoch` hangi sekmenin yazdığını, `revision` kayıt sırasını belirler. Süre sunucuda tutulur. Süre dolunca son onaylı kayıt puanlanır. Kapanış sonraki çağrıda yapılır, zamanlanmış görev yok.
 - [individualReadingSession.js](src/services/individualReadingSession.js) her sekme ve deneme için onay bekleyen cevapları cihazda saklar. Eski taslağı başka sekmenin cevaplarının üstüne kendiliğinden yazmaz.
+
+## B4 · Ortak ekran
+
+- [ReadingExam.jsx](src/components/reading/ReadingExam.jsx) soru görünümü, gezinme, vurgulama ve sonuç incelemesidir. Firebase'i içe aktarmaz, kendisi yüklemez, kaydetmez ve teslim etmez. [DoReading.jsx](src/pages/DoReading.jsx) okul erişimini, taslağını, sayacını ve teslimini yönetir. [DoSelfStudyReading.jsx](src/pages/DoSelfStudyReading.jsx) bireysel denemeyi [useIndividualReading.js](src/hooks/useIndividualReading.js) ile bağlar.
+- Sunucudaki `list` işlemi başlatılabilir sınavları ve geçmişi verir. Deneme açmaz, kapatmaz, hak kullanmaz. Soru metni, taslak veya cevap döndürmez. Uygunluk kuralı başlangıç işlemiyle ortaktır (pilotReadingAllowed).
+- Cevap anahtarı yalnızca `submitted` denemeyle döner. Etkin veya iade edilmiş denemede dönmez.
+- Sekme kimliği [readingWriter.js](src/services/readingWriter.js) içinde. Yenilemede korunur, çoğaltılan sekme Web Locks sayesinde yeni kimlik alır.
+- Cevap alanları sunucu bitişinden 2 saniye önce kilitlenir ve bekleyen kayıt gönderilir. Başarısız kayıt artan aralıklarla yeniden denenir, erişim reddi denenmez.
 
 ## Pilot için tasarım kararları
 

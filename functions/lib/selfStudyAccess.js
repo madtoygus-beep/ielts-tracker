@@ -41,6 +41,17 @@ function eligibleMaster(master) {
   return master?.schemaVersion === 1 && master.status === 'draft'
 }
 
+// One rule for both the start transaction and the learner's exam list.
+function pilotReadingAllowed({ uid, packageId, masterId }, p, e, m) {
+  return p?.schemaVersion === 1 && p.status === 'active' && p.accessType === 'free' && p.priceMinor === 0 &&
+    Array.isArray(p.contentIds) && p.contentIds.includes(masterId) &&
+    e?.schemaVersion === 1 && e.userId === uid && e.packageId === packageId &&
+    e.source === 'admin_grant' && entitlementActive(e) &&
+    eligibleMaster(m) && m.contentType === 'reading' && !m.linkedFromMasterMockId &&
+    m.sourceType === 'institution' && m.sourceCollection === 'readings' &&
+    Array.isArray(m.content?.questions) && m.content.questions.length > 0
+}
+
 // Internal only. B3 must call this inside the start transaction, before writes.
 // Catalog visibility and free samples alone do not grant a pilot seat.
 async function requirePilotReading(tx, request) {
@@ -55,15 +66,9 @@ async function requirePilotReading(tx, request) {
     db.collection('selfStudyEntitlements').doc(entitlementId(uid, packageId)),
     db.collection('masterContent').doc(masterId)
   )
-  const p = pkg.data(), e = grant.data(), m = master.data()
+  const m = master.data()
   if (!validIndividual(user.data()) ||
-      p?.schemaVersion !== 1 || p.status !== 'active' || p.accessType !== 'free' || p.priceMinor !== 0 ||
-      !Array.isArray(p.contentIds) || !p.contentIds.includes(masterId) ||
-      e?.schemaVersion !== 1 || e.userId !== uid || e.packageId !== packageId ||
-      e.source !== 'admin_grant' || !entitlementActive(e) ||
-      !eligibleMaster(m) || m.contentType !== 'reading' || m.linkedFromMasterMockId ||
-      m.sourceType !== 'institution' || m.sourceCollection !== 'readings' ||
-      !Array.isArray(m.content?.questions) || !m.content.questions.length) {
+      !pilotReadingAllowed({ uid, packageId, masterId }, pkg.data(), grant.data(), m)) {
     fail('permission-denied', 'This Reading is not available for this account.')
   }
   validateReadingChoices(m.content)
@@ -73,5 +78,5 @@ async function requirePilotReading(tx, request) {
 
 module.exports = {
   INDIVIDUAL_ID, idOf, validIndividual, validManager, entitlementId, entitlementActive,
-  eligibleMaster, requirePilotReading
+  eligibleMaster, pilotReadingAllowed, requirePilotReading
 }

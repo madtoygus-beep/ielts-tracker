@@ -11,6 +11,8 @@ const Signup = lazy(() => import('./pages/Signup'))
 
 const StudentDashboard = lazy(() => import('./pages/StudentDashboard'))
 const SelfStudyDashboard = lazy(() => import('./pages/SelfStudyDashboard'))
+const SelfStudyReadingStart = lazy(() => import('./pages/SelfStudyReadingStart'))
+const DoSelfStudyReading = lazy(() => import('./pages/DoSelfStudyReading'))
 const SelfStudyManagerDashboard = lazy(() => import('./pages/SelfStudyManagerDashboard'))
 const TeacherDashboard = lazy(() => import('./pages/TeacherDashboard'))
 const AdminDashboard = lazy(() => import('./pages/AdminDashboard'))
@@ -76,6 +78,9 @@ function App() {
             {/* P4D interim checkpoint: incomplete individual practice is disabled.
                 Preserve the prototype file; direct/bookmarked links return to the protected learner dashboard. */}
             <Route path="/self-study/practice/:masterId" element={<Navigate to="/self-study" replace />} />
+            {/* The server decides who may start. New starts stay closed until the pilot setting is on. */}
+            <Route path="/self-study/reading/start/:packageId/:masterId" element={<SelfStudyReadingStart />} />
+            <Route path="/self-study/reading/:attemptId" element={<DoSelfStudyReading />} />
             <Route path="/self-study-manager" element={<SelfStudyManagerDashboard />} />
             <Route path="/teacher" element={<TeacherDashboard />} />
             <Route path="/admin" element={<AdminDashboard />} />

@@ -50,9 +50,15 @@ function publicReading(source) {
   return safe
 }
 
+// 0 means the stored limit is unusable.
+function readingDurationMs(source) {
+  const ms = Number(source.timeLimit ?? 60) * 60000
+  return Number.isSafeInteger(ms) && ms > 0 ? ms : 0
+}
+
 function gradeIndividualReading(source, answers) {
   validateReadingChoices(source)
   return gradeReading(source, answers, { institutionalScoring: true })
 }
 
-module.exports = { stripKeys, validateReadingChoices, publicReading, gradeIndividualReading }
+module.exports = { stripKeys, validateReadingChoices, publicReading, readingDurationMs, gradeIndividualReading }

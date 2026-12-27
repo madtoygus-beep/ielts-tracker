@@ -49,3 +49,11 @@ Git arşivinden ayrı dizinlerde `0bc265d` ve `79e90f1` geri alındı. İki kopy
 - [B3 emülatör testleri](tests/b3_reading_emulator.test.cjs) 13/13. Süre sınırında kapanış payı, boş denemenin sıfır puanı, iadeden sonra korunan sonuç, yanıtı kaybolan devrin tekrarı ve diğer sekme kaydederken devir eklendi.
 - [Oturum testleri](tests/b3_reading_session.test.mjs) 7/7. Sahte sunucu yanıtlarıyla kayıp onay, çevrimdışı cevap, eski taslak, iki hesap, yavaş kayıt ve süre kilidi sınandı. Tarayıcıda ve gerçek ekranda denenmedi.
 - Teslim ile iadenin eşzamanlı çalışması ayrıca sınanmadı. Günlükler work dizininde b3-final-suite.log ve b3-final-build.log.
+
+## B4 · 27 Aralık 2026
+
+- `f57df9f` üstünde `npm test` 92 dosyada **782/782**, `npm run build` başarılı, `node --test tools/handoff.test.mjs` 4/4. Sunucu 15/15, oturum 13/13, sekme kimliği 3/3.
+- Görünüm betikle taşındı. Eski DoReading dosyasındaki her satır yeni iki dosyayla karşılaştırıldı, fark yalnızca bağlantı noktalarında. Kaynak metnini okuyan iki test yeni dosyaya yönlendirildi, koşulları değişmedi.
+- Uydurma içerikle ve ayrı `demo-maxima-b4` emülatörleriyle uygulamanın yerleşik tarayıcısında denendi. Pilot kapalı ekranı, hak tüketmeyen hazırlık, başlatma, yenileme, kopan bağlantı ve kendiliğinden kayıt, iki sekme ve devir, iki sürümden birini seçme, yanıtı kaybolan teslim, süre bitimi ve puanlanmayan cevap bildirimi, geçmiş, vurgulama ve telefon genişliği geçti.
+- Okul ödevinde taslak, bağlantı hatasından sonra yeniden teslim, sonuç ve yeniden açılınca inceleme geçti. Öğretmen ekranı, okulun süre sonu ve öğretmenin yeniden açtığı deneme bu turda tarayıcıda denenmedi. Functions emülatörü hedef Node 22 yerine Node 24 ile çalıştı.
+- Çoğaltılmış sekme tarayıcıda, teslim ile iadenin eşzamanlı çalışması hiç denenmedi. Günlükler work dizininde b4-final-suite.log ve b4-final-build.log.

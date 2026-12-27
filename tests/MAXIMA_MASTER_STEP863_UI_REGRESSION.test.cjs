@@ -27,7 +27,7 @@ test('managed class UI rejects archived and permanent-deletion accounts', () => 
   assert.match(src, /userData.permanentDeleteInProgress === true/)
 })
 test('Table Completion answers auto-resize when restored', () => {
-  const src=read('src/pages/DoReading.jsx')
+  const src=read('src/components/reading/ReadingExam.jsx')
   assert.match(src, /function AutoGrowTableAnswer/)
   assert.match(src, /useLayoutEffect\(\(\) => \{/)
   assert.match(src, /\}, \[value\]\)/)

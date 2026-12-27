@@ -117,6 +117,108 @@ test('B3 client: edits during a slow save are serialized on the latest revision'
   assert.equal(s.state().unsent, false)
 })
 
+test('B4 client: typing on after a lost acknowledgment continues from the saved revision without a false conflict', async t => {
+  const f = fixture(t)
+  let drop = true
+  const s = f.session({ request: async input => {
+    const response = await f.request(input)
+    if (input.action === 'save' && drop) { drop = false; throw new Error('offline') }
+    return response
+  } })
+  await s.open(start)
+  s.edit(draft('A'))
+  await assert.rejects(s.flush(), /offline/)
+  s.edit(draft('AB'))
+  const done = await s.flush()
+  assert.equal(done.needsReview, false)
+  assert.equal(done.unsent, false)
+  assert.deepEqual(f.calls.map(c => [c.action, c.revision]), [['start', undefined], ['save', 0], ['resume', 0], ['save', 1]])
+  assert.equal(f.calls.at(-1).draft.answers.q, 'AB')
+})
+
+test('B4 client: a reload after a lost acknowledgment restores newer answers and saves them by itself', async t => {
+  const f = fixture(t)
+  const s = f.session({ request: async input => {
+    const response = await f.request(input)
+    if (input.action === 'save') throw new Error('offline')
+    return response
+  } })
+  await s.open(start)
+  s.edit(draft('A'))
+  await assert.rejects(s.flush(), /offline/)
+  s.edit(draft('AB'))
+  s.close()
+  const saved = Promise.withResolvers()
+  const next = f.session({ delay: 5, onChange: state => { if (state.server.revision === 2) saved.resolve(state) } })
+  const opened = await next.open({ action: 'resume', attemptId: 'a' })
+  assert.equal(opened.needsReview, false)
+  assert.equal(opened.local.answers.q, 'AB')
+  assert.equal((await saved.promise).unsent, false)
+})
+
+test('B4 client: a dropped connection is retried, a refusal is not', async t => {
+  for (const [code, retried] of [['functions/unavailable', true], ['functions/permission-denied', false]]) {
+    const f = fixture(t)
+    let failing = true
+    const s = f.session({ retryDelay: 5, request: async input => {
+      if (input.action === 'save' && failing) { failing = false; throw Object.assign(new Error('failed'), { code }) }
+      return f.request(input)
+    } })
+    await s.open(start)
+    s.edit(draft('A'))
+    await assert.rejects(s.flush())
+    assert.equal(s.state().error, code)
+    await new Promise(resolve => setTimeout(resolve, 60))
+    assert.equal(s.state().unsent, !retried)
+    assert.equal(s.state().local?.answers.q, retried ? undefined : 'A')
+  }
+})
+
+test('B4 client: after another tab takes over, the old tab turns read-only at once and keeps its unsent answers', async t => {
+  const f = fixture(t)
+  const locked = Promise.withResolvers()
+  const s = f.session({ retryDelay: 20, onChange: state => { if (state.server?.canWrite === false) locked.resolve(state) }, request: async input => {
+    if (input.action === 'save') throw Object.assign(new Error('changed'), { code: 'functions/failed-precondition' })
+    const response = await f.request(input)
+    return input.action === 'resume' ? { ...response, canWrite: false, writerEpoch: 2 } : response
+  } })
+  await s.open(start)
+  s.edit(draft('A'))
+  await assert.rejects(s.flush())
+  const state = await locked.promise
+  assert.equal(state.editable, false)
+  assert.equal(state.local.answers.q, 'A')
+  assert.equal(f.calls.filter(c => c.action === 'save').length, 0)
+})
+
+test('B4 client: steady typing still saves, and answers lock early enough for the final save', async t => {
+  const f = fixture(t)
+  let elapsed = 0
+  const s = f.session({ delay: 20, clock: () => elapsed })
+  await s.open(start)
+  for (let i = 0; i < 12; i++) {
+    s.edit(draft('x'.repeat(i + 1)))
+    await new Promise(resolve => setTimeout(resolve, 8))
+  }
+  assert.ok(f.calls.filter(c => c.action === 'save').length >= 2)
+  s.edit(draft('last'))
+  elapsed = 8500
+  assert.equal(s.state().editable, false)
+  assert.equal(s.state().remainingMs, 0)
+  assert.throws(() => s.edit(draft('too late')))
+  assert.equal((await s.flush()).server.draft.answers.q, 'last')
+})
+
+test('B4 client: snapshots share the exam text but never the editable draft', async t => {
+  const f = fixture(t)
+  const s = f.session()
+  const first = await s.open(start)
+  s.edit(draft('A'))
+  assert.equal(s.state().server.source, first.server.source)
+  s.state().local.answers.q = 'changed'
+  assert.equal(s.draft().answers.q, 'A')
+})
+
 test('B3 client: server time locks input and a storage failure is visible', async t => {
   const f = fixture(t)
   let elapsed = 0

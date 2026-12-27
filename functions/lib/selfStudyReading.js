@@ -6,8 +6,8 @@ const { createHash } = require('node:crypto')
 const { isDeepStrictEqual } = require('node:util')
 const { onCall, HttpsError } = require('firebase-functions/v2/https')
 const { getFirestore } = require('firebase-admin/firestore')
-const { idOf, validIndividual, validManager, requirePilotReading } = require('./selfStudyAccess')
-const { publicReading, gradeIndividualReading } = require('./selfStudyContent')
+const { idOf, validIndividual, validManager, entitlementActive, pilotReadingAllowed, requirePilotReading } = require('./selfStudyAccess')
+const { publicReading, gradeIndividualReading, readingDurationMs } = require('./selfStudyContent')
 
 const db = getFirestore()
 const SETTLE_MS = 2500
@@ -72,8 +72,8 @@ async function open(tx, uid, request, now) {
     fail('failed-precondition', 'New Reading starts are paused.')
   }
   const { packageId, source } = await requirePilotReading(tx, request)
-  const durationMs = Number(source.timeLimit ?? 60) * 60000
-  if (!Number.isSafeInteger(durationMs) || durationMs <= 0 || Buffer.byteLength(JSON.stringify(source)) > 800000) {
+  const durationMs = readingDurationMs(source)
+  if (!durationMs || Buffer.byteLength(JSON.stringify(source)) > 800000) {
     fail('failed-precondition', 'Invalid Reading duration or size.')
   }
   const visible = publicReading(source)
@@ -84,7 +84,7 @@ async function open(tx, uid, request, now) {
   const ref = attemptRef('reading_' + hash(uid, masterId, generation))
   const state = {
     schemaVersion: 3, userId: uid, masterContentId: masterId, contentType: 'reading',
-    packageId, generation, status: 'active', startedAtMs: now, deadlineMs: now + durationMs,
+    title: visible.title || '', packageId, generation, status: 'active', startedAtMs: now, deadlineMs: now + durationMs,
     writerId: data.writerId, writerEpoch: 1, revision: 0, draft: emptyDraft()
   }
   tx.create(sourceRef(ref.id), { userId: uid, source })
@@ -96,15 +96,24 @@ async function open(tx, uid, request, now) {
 function view(ref, state, data) {
   const { status, masterContentId, generation, startedAtMs, deadlineMs, writerEpoch, revision, draft } = state
   return {
-    attemptId: ref.id, status, masterId: masterContentId, generation, startedAtMs, deadlineMs,
+    attemptId: ref.id, status, masterId: masterContentId, title: state.title || '', generation, startedAtMs, deadlineMs,
     writerEpoch, revision, draft, canWrite: status === 'active' && state.writerId === data.writerId,
     result: state.result || null, timedOut: state.timedOut === true
   }
 }
 
+// The answer key belongs to a submitted attempt only. A refunded one can be
+// taken again from the same content, so its source stays on the server.
+async function closedView(tx, uid, ref, state, data) {
+  if (state.status !== 'submitted') return view(ref, state, data)
+  const pinned = (await tx.get(sourceRef(ref.id))).data()
+  if (pinned?.userId !== uid || !pinned.source) conflict()
+  return { ...view(ref, state, data), source: pinned.source }
+}
+
 async function continueAttempt(tx, uid, ref, state, data, now) {
   if (state?.userId !== uid || state.schemaVersion !== 3 || state.contentType !== 'reading') denied()
-  if (state.status !== 'active') return view(ref, state, data)
+  if (state.status !== 'active') return closedView(tx, uid, ref, state, data)
   const expired = now >= state.deadlineMs
   const action = data.action
   // Give an already received write time to commit. Never sleep while holding
@@ -134,7 +143,7 @@ async function continueAttempt(tx, uid, ref, state, data, now) {
     const result = gradeIndividualReading(pinned.source, state.draft.answers)
     const patch = { status: 'submitted', timedOut: expired, submittedAtMs: now, result }
     tx.update(ref, patch)
-    return view(ref, { ...state, ...patch }, data)
+    return { ...view(ref, { ...state, ...patch }, data), source: pinned.source }
   }
   if (action === 'takeover' && state.writerId !== data.writerId) {
     // The epoch alone settles who writes. The other tab may keep saving while
@@ -163,13 +172,57 @@ async function refund(tx, uid, data, now) {
   return receipt
 }
 
+// Read-only overview. It never opens, closes or debits an attempt, and never
+// returns answers, drafts or exam text.
+async function list(uid, now) {
+  if (!validIndividual((await db.collection('users').doc(uid).get()).data())) denied()
+  const [rows, pilotSnap, grants] = await Promise.all([
+    db.collection('selfStudyAttempts').where('userId', '==', uid)
+      .select('schemaVersion', 'contentType', 'masterContentId', 'title', 'status', 'startedAtMs', 'deadlineMs',
+        'submittedAtMs', 'timedOut', 'result').limit(300).get(),
+    db.doc('selfStudySettings/readingPilot').get(),
+    db.collection('selfStudyEntitlements').where('userId', '==', uid).limit(201).get()
+  ])
+  const attempts = rows.docs.filter(d => d.get('schemaVersion') === 3 && d.get('contentType') === 'reading').map(d => {
+    const { masterContentId, title = '', status, startedAtMs, deadlineMs, submittedAtMs = null, timedOut = false, result } = d.data()
+    return {
+      attemptId: d.id, masterId: masterContentId, title, startedAtMs, deadlineMs, submittedAtMs, timedOut,
+      // Nobody has reopened this attempt since its time ran out.
+      status: status === 'active' && now >= deadlineMs ? 'expired' : status,
+      result: result ? { correct: result.correct, total: result.total, band: result.band } : null
+    }
+  }).sort((a, b) => b.startedAtMs - a.startedAtMs)
+
+  const pilot = pilotSnap.data()
+  const masterIds = pilot?.enabled === true && Array.isArray(pilot.masterIds) ? pilot.masterIds.slice(0, 35) : []
+  const active = grants.docs.filter(d => d.get('source') === 'admin_grant' && entitlementActive(d.data()))
+  if (!masterIds.length || !active.length) return { available: [], attempts }
+  const [packages, masters, slots] = await Promise.all([
+    db.getAll(...active.map(d => db.collection('selfStudyPackages').doc(d.get('packageId')))),
+    db.getAll(...masterIds.map(id => db.collection('masterContent').doc(id))),
+    db.getAll(...masterIds.map(id => slotRef(uid, id)))
+  ])
+  const available = []
+  masters.forEach((master, index) => {
+    if (slots[index].data()?.used === 1) return
+    const position = active.findIndex((grant, i) => pilotReadingAllowed(
+      { uid, packageId: packages[i].id, masterId: master.id }, packages[i].data(), grant.data(), master.data()))
+    if (position < 0) return
+    const { content } = master.data()
+    const durationMs = readingDurationMs(content)
+    if (durationMs) available.push({ masterId: master.id, packageId: packages[position].id, title: content.title || '', durationMs })
+  })
+  return { available, attempts }
+}
+
 exports.selfStudyReading = onCall({ invoker: 'public', maxInstances: 10 }, async request => {
   // Capture once. A transaction retry must never extend an exam clock.
   const now = Date.now()
   const uid = request.auth?.uid
   if (!uid) fail('unauthenticated', 'Please sign in.')
   const data = request.data
-  if (!isMap(data) || !['prepare', 'start', 'resume', 'takeover', 'save', 'submit', 'refund'].includes(data.action)) invalid()
+  if (!isMap(data) || !['prepare', 'start', 'resume', 'takeover', 'save', 'submit', 'refund', 'list'].includes(data.action)) invalid()
+  if (data.action === 'list') return { ...await list(uid, now), serverNowMs: Date.now() }
   const run = () => db.runTransaction(async tx => {
     const profile = (await tx.get(db.collection('users').doc(uid))).data()
     if (data.action === 'refund') {

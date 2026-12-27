@@ -31,3 +31,7 @@ Bireysel Reading için hazırlık, tek hakla başlatma, ayrı içerik kopyası, 
 ## B3 · Kapanış · 27 Aralık 2026
 
 Süre bitiminde önceden alınmış kaydın tamamlanması için 2,5 saniyelik kapanış payı eklendi. Bu pay yeni cevap kabul etmez. Kayıt yanıtı cevabın saklanıp saklanmadığını açıkça bildiriyor. Sekme devri, diğer sekme kaydetmeyi sürdürse de çalışıyor ve en yeni taslağı döndürüyor. Onay bekleyen cevapları cihazda saklayan oturum yöneticisi eklendi, henüz ekrana bağlı değil. Okulun sınav ve teslim kodu değişmedi.
+
+## B4 · 27 Aralık 2026
+
+Okulun Reading görünümü ortak bileşene ayrıldı ve bireysel deneme aynı ekrana bağlandı. Bireysel panele sınav listesi, devam etme ve geçmiş eklendi. Pilot kapalıyken ve geçmiş yokken eski bilgilendirme ekranı kalıyor. Teslim edilen denemede cevaplar inceleniyor. Kaydedilemeyen cevaplar kendiliğinden yeniden gönderiliyor. Okulun yetki, taslak, süre ve teslim kodu değişmedi.
