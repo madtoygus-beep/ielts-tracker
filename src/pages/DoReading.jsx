@@ -95,6 +95,8 @@ export default function DoReading() {
   const [timeLeft, setTimeLeft] = useState(null)
   const [submitted, setSubmitted] = useState(false)
   const [submitting, setSubmitting] = useState(false)
+  const [submitFailed, setSubmitFailed] = useState(false)
+  const expired = timeLeft !== null && timeLeft <= 0
   const [result, setResult] = useState(null)
   const [alreadyDone, setAlreadyDone] = useState(false)
   const [loadError, setLoadError] = useState(null)
@@ -107,7 +109,8 @@ export default function DoReading() {
   const [attemptState, setAttemptState] = useState(null)
 
   const timerRef = useRef(null)
-  const submittingRef = useRef(false)
+  // A late response must never close a newer attempt or recreate a cleared draft.
+  const sessionRef = useRef(null)
   const restoredRef = useRef(false)
   const questionRefs = useRef({})
   const highlightMessageTimerRef = useRef(null)
@@ -155,7 +158,8 @@ export default function DoReading() {
       setResult(null)
       setSubmitted(false)
       setAlreadyDone(false)
-      submittingRef.current = false
+      sessionRef.current = { pending: false, closed: false, expiredPayload: null }
+      setSubmitFailed(false)
       restoredRef.current = false
       setSubmitting(false)
       setFlaggedQuestions([])
@@ -418,6 +422,7 @@ export default function DoReading() {
 
     return () => {
       active = false
+      sessionRef.current = null
       unsub()
     }
   }, [id, navigate, getReadingProgressStorageKey, getHighlightStorageKey])
@@ -450,7 +455,9 @@ export default function DoReading() {
     if (!storageKey || !reading || submitted || alreadyDone) return
     if (!restoredRef.current) return
 
-    const timeout = setTimeout(() => {
+    const session = sessionRef.current
+    const save = () => {
+      if (!session || session !== sessionRef.current || session.closed) return
       try {
         localStorage.setItem(
           storageKey,
@@ -465,8 +472,10 @@ export default function DoReading() {
       } catch (error) {
         console.warn('Could not save reading progress:', error)
       }
-    }, 300)
-
+    }
+    // Persist the final answers and zero together, even if the page reloads mid-request.
+    if (timeLeft === 0) return save()
+    const timeout = setTimeout(save, 300)
     return () => clearTimeout(timeout)
   }, [
     storageKey,
@@ -1513,7 +1522,8 @@ export default function DoReading() {
   }
 
   const handleSubmit = async (autoSubmit = false) => {
-    if (submittingRef.current || submitted || alreadyDone || !reading || !user) return
+    const session = sessionRef.current
+    if (!session || session.pending || session.closed || submitted || alreadyDone || !reading || !user) return
 
     if (!autoSubmit) {
       const unansweredLabels = getUnansweredQuestionLabels()
@@ -1543,14 +1553,14 @@ export default function DoReading() {
       if (!ok) return
     }
 
-    submittingRef.current = true
+    // Only confirmed success stops the countdown. A failed attempt at zero
+    // stays locked until an explicit retry, without starting a request loop.
+    session.pending = true
+    setSubmitFailed(false)
     setSubmitting(true)
 
-    clearInterval(timerRef.current)
-
     try {
-      // 8D-2: scoring and immutable submission creation happen on the server.
-      const response = await submitReadingSecure({
+      const payload = session.expiredPayload || {
         attemptGeneration,
         readingId: id,
         answers,
@@ -1559,7 +1569,10 @@ export default function DoReading() {
         highlights,
         finishedLate: timeLeft <= 0,
         autoSubmitted: autoSubmit
-      })
+      }
+      if (expired) session.expiredPayload = payload
+      const response = await submitReadingSecure(payload)
+      if (session !== sessionRef.current) return
 
       const secureData = response?.data || {}
       let reviewSource = secureData.reviewSource
@@ -1570,6 +1583,7 @@ export default function DoReading() {
           type: 'reading',
           assignmentId: id
         })
+        if (session !== sessionRef.current) return
         reviewSource = reviewResponse?.data?.source
         secureResult = reviewResponse?.data?.result || secureResult
       }
@@ -1581,6 +1595,7 @@ export default function DoReading() {
       // If another tab submitted first, restore the answers that are actually stored.
       if (secureData.alreadySubmitted === true) {
         const existing = await getStudentVisibleResultSnapshot('reading', id)
+        if (session !== sessionRef.current) return
 
         if (!existing.empty) {
           const stored = existing.docs[0].data()
@@ -1596,6 +1611,7 @@ export default function DoReading() {
         setAlreadyDone(true)
       }
 
+      session.closed = true
       if (storageKey) {
         try {
           localStorage.removeItem(storageKey)
@@ -1621,9 +1637,10 @@ export default function DoReading() {
       setSubmitted(true)
       setSubmitting(false)
     } catch (error) {
+      if (session !== sessionRef.current) return
       console.error('Secure Reading submission failed:', error)
-      alert('Could not submit your answers. Please try again.')
-      submittingRef.current = false
+      session.pending = false
+      setSubmitFailed(true)
       setSubmitting(false)
     }
   }
@@ -2552,9 +2569,24 @@ export default function DoReading() {
             {getAnsweredQuestionCount()} / {getTotalQuestionCount()} answered
           </span>
         </div>
+        {(submitFailed || (expired && submitting)) && (
+          <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-amber-900">
+            <span>
+              {submitting ? 'Time is up. Submitting answers…' : expired
+                ? 'Time is up. Submission unconfirmed. Answers are locked. Check your connection and retry.'
+                : 'Submission unconfirmed. The timer is still running. Check your connection and try again.'}
+            </span>
+            {!submitting && (
+              <button type="button" onClick={() => handleSubmit(expired)}
+                className="rounded-xl bg-purple-700 px-4 py-2 font-semibold text-white">
+                Retry submission
+              </button>
+            )}
+          </div>
+        )}
       </nav>
 
-      <div className="max-w-[1500px] mx-auto px-4 md:px-6 py-6">
+      <div inert={submitting || expired} className="max-w-[1500px] mx-auto px-4 md:px-6 py-6">
         {attemptState?.open && (
           <div className="mb-5 bg-purple-50 border border-purple-100 rounded-2xl px-5 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
@@ -3395,7 +3427,7 @@ export default function DoReading() {
 
                 <button
                   onClick={() => handleSubmit(false)}
-                  disabled={submitting}
+                  disabled={submitting || expired}
                   className="w-full bg-purple-600 text-white rounded-xl py-4 text-sm font-medium hover:bg-purple-700 disabled:opacity-60"
                 >
                   {submitting ? 'Submitting...' : 'Submit answers'}

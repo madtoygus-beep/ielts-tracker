@@ -15,3 +15,7 @@ Yayın için kullanıcıdan o sürüme ve hedefe açık onay alınacağı her ik
 ## B1 · 27 Aralık 2026
 
 Reading'in kurumsal ve bireysel bağımlılıkları karşılaştırıldı. Beş koruma testi eklendi. Teslim isteği kesildiğinde duran sayaç, bireysel profil ve puanlama farkları [B1 raporunda](B1_READING.md) kayıtlı. Uygulama kodu değişmedi. GitHub gönderimi ve yayın yapılmadı.
+
+## B1.1 · 27 Aralık 2026
+
+Reading teslimi doğrulanamazsa sayaç işlemeye devam ediyor. Süre sonunda yanıtlar kilitleniyor. Öğrenci bağlantı döndüğünde kaydını tekrar gönderebiliyor. Kurumsal sunucu ve kurallar değişmedi. Yalnızca yerelde doğrulandı.

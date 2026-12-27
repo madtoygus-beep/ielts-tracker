@@ -2,12 +2,12 @@
 
 **Yayın sınırı** — Kullanıcı ilgili sürümü ve hedefi açıkça onaylamadan yayın yapma. “Devam”, test başarısı, kota devri ve eski yayın onayları izin sayılmaz. Bu kural Firebase, Vercel, üretime geri dönüş ve yayın tetikleyen Git gönderimleri için de geçerli. Onaysız çalışmayı yerel tut.
 
-**Son tamamlanan adım** — [B1 Reading envanteri](B1_READING.md) tamamlandı. Claude Code salt okunur inceleme yaptı. Codex beş koruma testi ekledi, iki hesap türünü ve öğretmen incelemesini yerel emülatörlerde doğruladı. Uygulama kodu ve kurallar değişmedi. Bireysel çalışma kapalı.
+**Son tamamlanan adım** — B1.1 ile [B1-01](B1_READING.md) sayaç hatası yerelde giderildi. Claude Code salt okunur değerlendirdi, Codex uyguladı.
 
-**Sıradaki iş** — B1-01 için iki dakikalık Reading sınavında ilk teslim isteği başarısız olunca duran sayacı yeniden üret. Kullanıcı düzeltmeye geçilmesini istediğinde cevapları ve teslimin tekilliğini koruyarak bu hatayı ayrı bir değişiklikte ele al. B2 için bireysel profil kontrolü ve puanlama eşitliğini öncele. Yayın izni yok.
+**Sıradaki iş** — B2 hesap ve içerik ayrımı ile Reading puanlama eşitliği. Bireysel çalışma kapalı kalacak.
 
-**Doğrulama** — [Test durumu](TEST_STATUS.md) içinde 742/742 otomatik test ve başarılı derleme kayıtlı. Süre hatası tarayıcıda doğrulandı ve açık. Bireysel pilot kabul senaryoları henüz tamamlanmadı.
+**Doğrulama** — [Test durumu](TEST_STATUS.md) içinde 742/742, web derlemesi, beş kesinti senaryosu ve normal öğrenci/öğretmen akışı kayıtlı.
 
-**Geri dönüş** — B1 başlangıcı `b17c19b`. GitHub ortak dalı son bilinen `0bc265d`, canlı web referansı `79e90f1`. B1 ve yayın sınırı kaydı yalnızca bu bilgisayardaki `individual/shared` dalında. Aynı çalışma klasörünü kullan. Yarım iş için `node tools/handoff.mjs` çıktısını kontrol et.
+**Geri dönüş** — B1.1 öncesi yerel kayıt `2e5b614`. GitHub ortak dalı son bilinen `0bc265d`, canlı web referansı `79e90f1`. Aynı klasördeki yerel `individual/shared` dalında devam et.
 
 [Devir usulü](PROJECT_STATUS.md) · [Plan](PROJECT_PLAN.md) · [Mimari](ARCHITECTURE.md) · [Değişiklikler](CHANGELOG.md)

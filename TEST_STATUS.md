@@ -25,3 +25,9 @@ Git arşivinden ayrı dizinlerde `0bc265d` ve `79e90f1` geri alındı. İki kopy
 - Başlangıç kaydı `b17c19b`. `npm test` ile 88 dosyada **742/742** geçti. 737 mevcut teste [5 B1 testi](tests/b1_reading_emulator.test.cjs) eklendi. `npm run build` başarılı.
 - Chrome'da demo hesaplarla cevap ve notun geri yüklenmesi, normal ve süre sonu teslimi, öğrenci sonuç incelemesi, öğretmen ekranında aynı puan ve bireysel bekleme ekranı doğrulandı. Bağlantı hatası sonrası yeniden gönderim çalıştı. [B1-01](B1_READING.md) açık kaldı. Tarayıcı denemeleri 742 sayısına dahil değil.
 - Yerel kanıtlar çalışma klasörünün yanındaki work dizininde b1-suite.log, b1-build.log, b1-flow.log, b1-teacher.log, b1-timer.log ve b1-retry.log dosyalarında bulunur. Bu günlükler Git'e eklenmedi. Emülatörler kapatıldı.
+
+## B1.1 · 27 Aralık 2026
+
+- `2e5b614` üstünde ilk isteği kesince Chrome sayacı 2,2 saniye boyunca 01:58'de kaldı. Düzeltmeden sonra 2,4 saniyede 02:00'dan 01:58'e indi. `npm test` 88 dosyada 742/742, `npm run build` başarılı.
+- İzole demo Auth, Functions ve Firestore ile Chrome'da [Playwright yardımcısı](tests/helpers/readingRetry.cjs) ayrıca 5/5 geçti. Manuel teslim hatası, otomatik teslim hatası, bekleyen istekte süre sonu, sunucu kaydından sonra yanıt kaybı, sıfır süreli taslağı yenileme. Yeniden denemede cevap ve not korundu, onaydan sonra taslak temizlendi. Süre sonunda düzenleme ve otomatik tekrar döngüsü yok.
+- Yardımcı npm test dışında çalışır. 127.0.0.1 üzerindeki demo uygulamada S1 oturumu ve onay pencerelerini kabul eden sayfa gerekir. Her çalıştırmada q1 için London (A) doğru olan beş yeni ödev kimliği ver. manual ve lostResponse 2 dakika, expired, pending ve reload 0,05 dakika. Normal akışta yenileme ve teslim sonrası öğrenci ve öğretmen 1/1 gördü. Bireysel çalışma kapalı kaldı.
