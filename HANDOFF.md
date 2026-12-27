@@ -2,16 +2,45 @@
 
 **Yayın sınırı** — Kullanıcı ilgili sürümü ve hedefi açıkça onaylamadan yayın yapma. “Devam”, test başarısı, kota devri ve eski yayın onayları izin sayılmaz. Bu kural Firebase, Vercel, üretime geri dönüş ve yayın tetikleyen Git gönderimleri için de geçerli. Onaysız çalışmayı yerel tut.
 
-**Son tamamlanan adım** — Self-Study Manager panelinde bireysel Reading denemeleri listeleniyor ve gerekçeli teknik iade yapılabiliyor (Claude Code, yerel). [Kapalı pilot planı](B6_PILOT.md) hazır. 27 Aralık 2026'da kullanıcı onayıyla `0a36ef9` sürümünden yalnızca `selfStudyReading` işlevi canlıya yayınlandı. Web de kullanıcı onayıyla canlıda, son sürüm `854ae3e`. `342ab6b` sürümünden `submitReadingSecure`, `submitListeningSecure` ve `selfStudyReading` de canlıda. Pilot açık, ödeme kapalı.
+**Son tamamlanan adım** — B6 [pilot planının](B6_PILOT.md) 7. adımı bitti. Bireysel Reading canlıda, tek sınav ve tek deneme hesabıyla gerçek telefonda baştan sona çalıştı (Claude Code, 27 Aralık 2026).
 
-**Sıradaki iş** — [Pilot planının](B6_PILOT.md) 8. adımı, katılımcılar. 7. adım (gerçek telefon) tamam. **Pilot canlıda açık**, yalnızca Padel sınavı ve yalnızca bireysel deneme hesabı için. İlk canlı deneme bilgisayarda tamamlandı ve doğru puanlandı. Hak telefon denemesi için iade edildi. Simülatör provasında bulunan Türkçe İ/ı puanlaması, iPhone yakınlaştırması ve teslim sonrası puan görünümü düzeltildi ve canlıda. `submitMockSecure` canlı kaynağı bilinmediği için yayınlanmadı, ayrıntı pilot planında. İkinci canlı deneme doğru puanlandı ama bilgisayarda çözüldü; üçüncü deneme telefonda sorunsuz tamamlandı. Yayın sonrası açık kalan sayfalardaki boş ekran düzeltildi ve canlıda. Başka öğrenciye hak kullanıcının seçimi ve onayıyla verilir. Sorun çıkarsa `selfStudySettings/readingPilot` belgesinde `enabled` değeri `false` yapılır.
+**Kullanıcı kararı · 27 Aralık 2026** — Şimdilik pilota kimse alınmayacak, okul öğrencileri okul tarafında kalacak. 8. adım (katılımcılar) bekliyor. Yeni hak tanımlama.
 
-- Canlıda işlev ve bireysel ekranlar var. Web `854ae3e`, önceki sürüm `342ab6b`. Diğer 97 işlev farklı kayıtlardan yayınlanmış, toplu işlev yayını yapma. Ayrıntı [pilot planında](B6_PILOT.md).
-- Pilot anahtarı ekrandan değil Firebase konsolundan değiştirilir. Gerçek telefon ve gerçek içerik (Padel) canlıda denendi.
-- Teslim edilen denemede cevap anahtarı okuldaki gibi gösterilir. İade edilen denemede gösterilmez.
+**Sıradaki iş** — Codex'in salt okunur kontrolü, aşağıda. Bulgular kullanıcıya raporlanır, düzeltmeye kullanıcının talimatıyla geçilir.
 
-**Doğrulama** — [Test durumu](TEST_STATUS.md) içinde son olarak boş ekran düzeltmesi için 799/799 otomatik test, web derlemesi ve tarayıcı denemesi kayıtlı. Deneme hesapları sadece demo projelerinde. Erişim bilgileri ve gerçek soru metinlerini Git'e ekleme.
+## Canlı durum
 
-**Geri dönüş** — Boş ekran düzeltmesi öncesi yerel kayıt `dcab07c`, Telefon düzeltmesi öncesi yerel kayıt `b769ecb`, Yönetici iadesi öncesi yerel kayıt `b28a926`, B6 hazırlığı öncesi yerel kayıt `48c6e61`, B5 öncesi yerel kayıt `dfbad6c`, B4 öncesi yerel kayıt `f57df9f`, B3 öncesi yerel kayıt `cc0fbf0`, B2 öncesi yerel kayıt `29ac0ad`, B1.1 öncesi `2e5b614`. GitHub ortak dalı son bilinen `0bc265d`, canlı web referansı `79e90f1`. Aynı klasördeki yerel `individual/shared` dalında devam et. Doğrulanan Git yedekleri üst dizindeki outputs içinde.
+| Parça | Sürüm | Önceki sürüm |
+|---|---|---|
+| Web (`main`) | `854ae3e` | `342ab6b` |
+| `submitReadingSecure`, `submitListeningSecure` | `342ab6b` | `2771159` |
+| `selfStudyReading` | `342ab6b` | `0a36ef9` |
+| Diğer 97 işlev | Karışık, 55 tanesinin kaynağı bilinmiyor | Toplu işlev yayını yapma |
 
-[Devir usulü](PROJECT_STATUS.md) · [Plan](PROJECT_PLAN.md) · [Mimari](ARCHITECTURE.md) · [Değişiklikler](CHANGELOG.md)
+- Pilot anahtarı açık, izinli tek sınav Padel. Hak yalnızca deneme hesabında ve kullanıldı, yani şu an yeni sınav başlatabilecek kimse yok. Ödeme kapalı.
+- Kapatmak için Firebase konsolunda `selfStudySettings/readingPilot` belgesinin `enabled` değeri `false` yapılır.
+- Pilot hesapları kalıcı silinmez, gerekirse arşivlenir. Canlıdaki silme işlevleri yeni kayıtları tanımıyor.
+
+## Codex kontrolü
+
+Kapsam `cc0fbf0..854ae3e`. Yalnızca oku. Sahiplik alma, dosya değiştirme, yayın yapma, canlı veriye bağlanma. Bulguları önem sırasıyla, dosya ve satır göstererek yaz.
+
+1. **Sunucu akışı** — `functions/lib/selfStudyReading.js`, `selfStudyAccess.js`, `selfStudyContent.js`. Tek hak, süre sonu, sekme devri, iade ve bunların yarışları.
+2. **Cihazdaki oturum** — `src/services/individualReadingSession.js`, `src/hooks/useIndividualReading.js`. Cevap kaybı, iki sekme, kopan bağlantı.
+3. **Ortak Reading ekranı** — `src/components/reading/ReadingExam.jsx`, `src/pages/DoReading.jsx`, `src/pages/DoSelfStudyReading.jsx`. Okul davranışı değişmiş mi?
+4. **Puanlama** — `functions/lib/grading.js`, `src/services/ieltsObjectiveScoring.js`, öğretmen ve öğrenci panelleri, `src/pages/DoMockTest.jsx`. İ/ı kuralı Reading ve Listening'de aynı mı, Vocabulary ayrı mı kalmış?
+5. **Yönetici iadesi** — `src/components/reading/SelfStudyReadingAttempts.jsx`. Yetki, gizlilik, çift iade.
+6. **Boş ekran koruması** — `src/services/lazyPage.js`, `src/components/PageLoadBoundary.jsx`. Yenileme döngüsü veya cevap kaybı riski.
+
+## Açık işler
+
+- **Deneme sınavı puanlaması.** `submitMockSecure` yayınlanmadı. Canlı kaynağı hiçbir Git kaydıyla eşleşmiyor ve canlıda yerelde bulunmayan `MAXIMA_AI_WRITING_*` ayarları var. O zamana kadar deneme sınavında İ/ı ile yazılan cevap puan almaz, ama inceleme ekranı "Correct" gösterebilir.
+- **Hesap silme işlevleri.** `permanentlyDeleteManagedUser` ve `getManagedUserDeletionPreview` güncellemesi ayrı yayın. Aynı bilinmeyen kaynak grubundalar.
+- **Küçük konular.** iPhone'da klavye açıkken süre görünmüyor. Writing kutuları iPhone'da sayfayı büyütebilir. İki şıklı soruda biri doğruyken inceleme "Wrong" yazıyor, puan doğru.
+- **Denenmeyenler.** Android klavyesi, deneme sınavı ekranı tarayıcıda, canlıda yoğun kullanım, boş ekran koruması Safari'de.
+
+**Doğrulama** — [Test durumu](TEST_STATUS.md) içinde son olarak 799/799 otomatik test ve web derlemesi kayıtlı. Deneme hesapları sadece demo projelerinde, canlıdaki bireysel deneme hesabı hariç. Erişim bilgileri ve gerçek soru metinlerini Git'e ekleme.
+
+**Geri dönüş** — Yerel kayıtlar: boş ekran öncesi `dcab07c`, telefon düzeltmesi öncesi `b769ecb`, yönetici iadesi öncesi `b28a926`, B6 öncesi `48c6e61`, B5 öncesi `dfbad6c`, B4 öncesi `f57df9f`, B3 öncesi `cc0fbf0`, B2 öncesi `29ac0ad`, B1.1 öncesi `2e5b614`. Ortak ekrandan önceki web sürümü `79e90f1`. Aynı klasördeki yerel `individual/shared` dalında devam et. GitHub'daki ortak dal `0bc265d` kaydında kaldı, güncel çalışma yerelde. Git yedekleri üst dizindeki outputs içinde.
+
+[Devir usulü](PROJECT_STATUS.md) · [Plan](PROJECT_PLAN.md) · [Pilot](B6_PILOT.md) · [Mimari](ARCHITECTURE.md) · [Değişiklikler](CHANGELOG.md)

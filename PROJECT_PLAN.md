@@ -1,6 +1,6 @@
 # Maxima Individual · Uygulama planı
 
-**Durum** — [B1 envanteri](B1_READING.md), B1.1 sayaç düzeltmesi, B2 erişim kontrolleri, B3 deneme akışı, B4 ortak ekran ve B5 kabul senaryoları yerelde tamamlandı. B6 [pilot planı](B6_PILOT.md) hazır, canlı adımlar ayrı onay bekliyor. Pilot kapalı. Güncel aşama [HANDOFF.md](HANDOFF.md) içinde.
+**Durum** — [B1 envanteri](B1_READING.md), B1.1 sayaç düzeltmesi, B2 erişim kontrolleri, B3 deneme akışı, B4 ortak ekran ve B5 kabul senaryoları tamamlandı. B6 [pilotu](B6_PILOT.md) canlıda yalnızca deneme hesabıyla doğrulandı, öğrenci alımı kullanıcı kararıyla bekliyor. Güncel aşama [HANDOFF.md](HANDOFF.md) içinde.
 
 
 ## İlk teslim

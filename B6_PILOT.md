@@ -60,7 +60,8 @@ Bu belge yayın izni değildir. Her canlı adım, kullanıcının sürümü ve h
 - **İkinci iade · 27 Aralık 2026, 23.22.** Hak "Gerçek telefon denemesi" gerekçesiyle panelden geri verildi. 2/13 puanı yönetici listesinde kaldı.
 - **Üçüncü canlı deneme · 27 Aralık 2026.** Kullanıcı telefonda teslim ettiğini bildirdi. Panelde 23.25 başlangıçlı, teslim edilmiş, 1/13 sonuçlu deneme görünüyor. Bilgisayardaki panelde sınav ekranı bu sırada açılmadı. Cevaplar yönetici listesinde görünmediği için puan tek tek karşılaştırılmadı.
 - **7. adım tamam · 27 Aralık 2026.** Kullanıcı gerçek telefonda dört noktanın da sorunsuz olduğunu bildirdi: sayfa büyümedi, ilk harf küçük kaldı, yenileme sonrası cevaplar ve süre doğruydu, puan hemen göründü. Telefon modeli belirtilmedi.
-- **Sırada 8. adım.** Katılımcıları kullanıcı seçer, her hak ayrıca onaylanır. Yayın sonrası boş ekran düzeltmesi canlıda. Web için önceki sürüm `342ab6b`. Canlı 58 dosya bu sürümün derlemesiyle aynı.
+- **8. adım beklemede · 27 Aralık 2026.** Kullanıcı şimdilik pilota kimsenin alınmamasına, okul öğrencilerinin okulda kalmasına karar verdi.
+- **8. adıma geçilirse.** Katılımcıları kullanıcı seçer, her hak ayrıca onaylanır. Yayın sonrası boş ekran düzeltmesi canlıda. Web için önceki sürüm `342ab6b`. Canlı 58 dosya bu sürümün derlemesiyle aynı.
 
 ## Sıra
 
