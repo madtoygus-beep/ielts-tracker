@@ -59,3 +59,7 @@ Kullanıcı onayıyla `58b64be` canlıya çıktı. Okulun Reading ekranı artık
 ## Ücretsiz pakete hak verme · 27 Aralık 2026
 
 Self-Study Manager panelindeki elle hak verme listesi artık ücretsiz etkin paketleri de gösteriyor. `5371965` olarak canlıya yayınlandı.
+
+## Telefon düzeltmesi · 27 Aralık 2026
+
+Reading ve Listening'de Türkçe klavyeyle yazılan İ ve ı harfleri artık puan kaybettirmiyor. Cevap kutuları iPhone'da sayfayı büyütmüyor, otomatik büyük harf ve düzeltme kapalı. Reading tesliminden sonra puan hemen görünüyor. Okul ve deneme sınavı dahil. Yalnızca yerelde, yayınlanmadı.

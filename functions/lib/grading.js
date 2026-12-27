@@ -13,6 +13,17 @@ function normalize(value) {
     : value.toString().trim().toLowerCase()
 }
 
+// A Turkish keyboard writes i as İ when it capitalises, and I as ı. Typed English
+// answers must not lose the mark for that. Vocabulary keeps the letters apart,
+// because its answers can be Turkish words.
+function foldTurkishI(value) {
+  return value.replace(/i\u0307/g, 'i').replace(/ı/g, 'i')
+}
+
+function normalizeReadingBlank(value) {
+  return foldTurkishI(normalize(value))
+}
+
 function normalizeTypedAnswer(value) {
   return normalize(value)
     .replace(/[\u2018\u2019]/g, "'")
@@ -29,10 +40,7 @@ const numberWords = {
 function normalizeIELTSAnswer(value) {
   if (value === undefined || value === null) return ''
 
-  const clean = value
-    .toString()
-    .trim()
-    .toLowerCase()
+  const clean = foldTurkishI(value.toString().trim().toLowerCase())
     .replace(/[.,!?;:()]/g, '')
     .replace(/\s+/g, ' ')
 
@@ -74,8 +82,8 @@ function getAcceptedAnswers(mainAnswer, acceptedAnswers = '', normalizer = norma
 function isReadingBlankCorrect(userAnswer, mainAnswer, acceptedAnswers = '', maxWords = '') {
   if (!isWithinWordLimit(userAnswer, maxWords)) return false
 
-  const cleanUser = normalize(userAnswer)
-  const accepted = getAcceptedAnswers(mainAnswer, acceptedAnswers, normalize)
+  const cleanUser = normalizeReadingBlank(userAnswer)
+  const accepted = getAcceptedAnswers(mainAnswer, acceptedAnswers, normalizeReadingBlank)
 
   if (!cleanUser || accepted.length === 0) return false
   return accepted.includes(cleanUser)

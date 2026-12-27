@@ -99,6 +99,18 @@ export function scoreMultipleAnswers(selectedAnswers, correctAnswers) {
   return { correct: selected.filter(v => expected.includes(v)).length, total }
 }
 
+// Same letter rule as foldTurkishI in functions/lib/grading.js, so the review
+// marks an answer the way the server scored it.
+export function normalizeReadingBlank(value) {
+  return value?.toString().trim().toLowerCase().replace(/i\u0307/g, 'i').replace(/ı/g, 'i')
+}
+
+// Phones must not capitalise, correct or suggest exam answers. The class keeps
+// iPhone Safari from zooming in on the field (see index.css).
+export const typedAnswerProps = {
+  autoCapitalize: 'none', autoCorrect: 'off', autoComplete: 'off', spellCheck: false
+}
+
 // Keep the Listening review/preview normalization identical to the server.
 // This deliberately does not affect Reading text answers or Writing.
 const listeningNumberWords = {
@@ -110,7 +122,7 @@ const listeningNumberWords = {
 
 export function normalizeIELTSListeningAnswer(value) {
   if (value === undefined || value === null) return ''
-  const clean = value.toString().trim().toLowerCase()
+  const clean = normalizeReadingBlank(value)
     .replace(/[.,!?;:()]/g, '').replace(/\s+/g, ' ')
   return listeningNumberWords[clean] || clean
 }

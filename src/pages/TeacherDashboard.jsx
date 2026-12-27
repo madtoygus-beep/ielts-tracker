@@ -11,7 +11,7 @@ import { dashboardMockOverall } from '../services/mockAiResultGatePolicy'
 import PartialWritingNotice from '../components/PartialWritingNotice'
 import { partialWritingSummary } from '../services/partialWritingPresentation'
 import { useState, useEffect, useRef, useMemo } from 'react'
-import { getReadingBand, savedObjectiveBand, scoreMultipleAnswers, formatHomeworkScore, objectiveAccuracy } from '../services/ieltsObjectiveScoring'
+import { getReadingBand, savedObjectiveBand, scoreMultipleAnswers, formatHomeworkScore, objectiveAccuracy, normalizeReadingBlank } from '../services/ieltsObjectiveScoring'
 import { auth, db, storage, functions } from '../firebase'
 import {
   collection,
@@ -3822,10 +3822,7 @@ export default function TeacherDashboard() {
   const normalize = value => {
     if (value === undefined || value === null) return ''
 
-    const clean = value
-      .toString()
-      .trim()
-      .toLowerCase()
+    const clean = normalizeReadingBlank(value)
       .replace(/[.,!?;:()]/g, '')
       .replace(/\s+/g, ' ')
 

@@ -99,3 +99,11 @@ Git arşivinden ayrı dizinlerde `0bc265d` ve `79e90f1` geri alındı. İki kopy
 
 - `npm test` 93 dosyada **792/792**, `npm run build` başarılı. Bu değişiklik için ayrı otomatik test yok.
 - Demoda yönetici ücretsiz paket oluşturdu, etkinleştirdi ve bir öğrenciye hak verdi. Öğrenci panelinde yalnızca o sınav açıldı. Canlı panelde de ücretsiz paket oluşturuldu ve deneme hesabına hak verildi.
+
+## Telefon düzeltmesi · 27 Aralık 2026
+
+- `b769ecb` üstünde `npm test` 94 dosyada **796/796**, `npm run build` başarılı. [Yeni testler](tests/b6_phone_answers.test.cjs) Türkçe harfli cevapları, Vocabulary ayrımını, tarayıcı ile sunucu puanlamasının aynı olmasını ve cevap kutularının ayarlarını sınar.
+- Öğretmen panelini sabitleyen imza testi bilerek yenilendi. O dosyada yalnızca Reading ve Listening inceleme karşılaştırması değişti.
+- iPhone 18 Pro simülatöründe uydurma içerikle bireysel sınav: kutuya dokununca yakınlaştırma yok, klavye küçük harfle açıldı, "İnsects" ve "stone" ile 2/13 beklenen puan, puan teslimden sonra ekranda. Seçim listesi de yakınlaştırmadı.
+- Demo tarayıcısında okul Reading'inde "İnsects", okul Listening'inde "ınsects" ve "İreland" doğru sayıldı, yanlış cevaplar yanlış kaldı.
+- Denenmeyenler: gerçek telefon, Android klavyesi, deneme sınavı ekranı tarayıcıda, Listening not kutusu simülatörde. Writing ekranının kutuları kapsam dışıydı, yazısı hâlâ 14 piksel. Günlükler work dizininde b6-phone-suite.log ve b6-phone-build.log.

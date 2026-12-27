@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useLayoutEffect } from 'react'
 import { watchReadingHighlightSelection } from '../../services/readingHighlightSelection'
-import { objectiveAccuracy, getReadingBand, scoreMultipleAnswers } from '../../services/ieltsObjectiveScoring'
+import { objectiveAccuracy, getReadingBand, scoreMultipleAnswers, normalizeReadingBlank, typedAnswerProps } from '../../services/ieltsObjectiveScoring'
 
 // Previously restored long table answers were clipped until focus.
 function AutoGrowTableAnswer({ value, onChange }) {
@@ -19,7 +19,8 @@ function AutoGrowTableAnswer({ value, onChange }) {
       onChange={event => onChange(event.target.value)}
       aria-label="Table completion answer"
       placeholder="Type answer..."
-      className="block w-full min-w-[180px] min-h-[42px] resize-y overflow-y-auto whitespace-pre-wrap break-words border border-gray-200 rounded-xl px-3 py-2 text-sm leading-5 outline-none focus:border-purple-400 bg-white"
+      {...typedAnswerProps}
+      className="block w-full min-w-[180px] min-h-[42px] resize-y overflow-y-auto whitespace-pre-wrap break-words border border-gray-200 rounded-xl px-3 py-2 text-sm exam-answer leading-5 outline-none focus:border-purple-400 bg-white"
     />
   )
 }
@@ -115,13 +116,13 @@ export default function ReadingExam({
         .forEach(item => list.push(item))
     }
 
-    return list.map(normalize)
+    return list.map(normalizeReadingBlank)
   }
 
   const isBlankAnswerCorrect = (userAnswer, mainAnswer, acceptedAnswers = '', maxWords = '') => {
     if (!isWithinWordLimit(userAnswer, maxWords)) return false
 
-    const cleanUser = normalize(userAnswer)
+    const cleanUser = normalizeReadingBlank(userAnswer)
     const accepted = getAcceptedAnswers(mainAnswer, acceptedAnswers)
 
     if (!cleanUser || accepted.length === 0) return false
@@ -484,6 +485,13 @@ export default function ReadingExam({
       text: sourceText.slice(start, end)
     })
   }
+
+  // Submitting replaces the long exam with the result, so bring the score into view.
+  const wasSubmitted = useRef(submitted)
+  useEffect(() => {
+    if (submitted && !wasSubmitted.current) window.scrollTo(0, 0)
+    wasSubmitted.current = submitted
+  }, [submitted])
 
   useEffect(() => {
     const watcher = watchReadingHighlightSelection({
@@ -1197,7 +1205,8 @@ export default function ReadingExam({
                           )
                         }
                         placeholder="answer"
-                        className="inline-block w-[150px] border border-gray-200 rounded-xl px-3 py-1.5 text-sm outline-none focus:border-purple-400 bg-white"
+                        {...typedAnswerProps}
+                        className="inline-block w-[150px] border border-gray-200 rounded-xl px-3 py-1.5 text-sm exam-answer outline-none focus:border-purple-400 bg-white"
                       />
                     </span>
                   )
@@ -2159,7 +2168,7 @@ export default function ReadingExam({
                   value={studentNote}
                   onChange={e => setStudentNote(e.target.value)}
                   placeholder="Write short notes, keywords or paragraph clues here..."
-                  className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm outline-none focus:border-purple-400 resize-none"
+                  className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm exam-answer outline-none focus:border-purple-400 resize-none"
                 />
               </div>
 
@@ -2504,7 +2513,8 @@ export default function ReadingExam({
                             )
                           }
                           placeholder="Type your answer..."
-                          className={`w-full border rounded-xl px-3 py-2.5 text-sm outline-none ${
+                          {...typedAnswerProps}
+                          className={`w-full border rounded-xl px-3 py-2.5 text-sm exam-answer outline-none ${
                             overLimit
                               ? 'border-red-300 focus:border-red-400 bg-red-50'
                               : 'border-gray-200 focus:border-purple-400 bg-white'
@@ -2734,7 +2744,8 @@ export default function ReadingExam({
                         handleAnswer(question.id, e.target.value)
                       }
                       placeholder="Type your answer..."
-                      className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-purple-400"
+                      {...typedAnswerProps}
+                      className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm exam-answer outline-none focus:border-purple-400"
                     />
                   </div>
                 )}

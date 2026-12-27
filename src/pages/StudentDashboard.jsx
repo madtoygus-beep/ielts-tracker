@@ -6,7 +6,7 @@ import SpeakingHomeworkSection from '../components/speaking/SpeakingHomeworkSect
 import { useSpeakingHomework } from '../hooks/useSpeakingHomework'
 import { openSpeakingHomework } from '../services/speakingHomework'
 import { dashboardMockOverall } from '../services/mockAiResultGatePolicy'
-import { formatHomeworkScore, savedObjectiveBand } from '../services/ieltsObjectiveScoring'
+import { formatHomeworkScore, savedObjectiveBand, normalizeReadingBlank } from '../services/ieltsObjectiveScoring'
   import { useState, useEffect, useMemo, useRef } from 'react'
   import { auth, db, storage, functions } from '../firebase'
   import { collection, query, where, onSnapshot, doc, getDoc, updateDoc, arrayUnion } from 'firebase/firestore'
@@ -629,10 +629,7 @@ import { formatHomeworkScore, savedObjectiveBand } from '../services/ieltsObject
   function normalizeAnswer(value) {
     if (value === undefined || value === null) return ''
 
-    const clean = value
-      .toString()
-      .trim()
-      .toLowerCase()
+    const clean = normalizeReadingBlank(value)
       .replace(/[.,!?;:()]/g, '')
       .replace(/\s+/g, ' ')
 

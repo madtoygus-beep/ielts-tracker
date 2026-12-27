@@ -14,7 +14,7 @@ import { onAuthStateChanged, signOut } from 'firebase/auth'
 import { httpsCallable } from 'firebase/functions'
 import { loadPrivateListeningMedia } from '../services/privateListeningMedia'
 import { useNavigate, useParams } from 'react-router-dom'
-import { getReadingBand, getListeningBand, scoreMultipleAnswers, normalizeIELTSListeningAnswer, isIELTSListeningBlankCorrect } from '../services/ieltsObjectiveScoring'
+import { getReadingBand, getListeningBand, scoreMultipleAnswers, normalizeIELTSListeningAnswer, isIELTSListeningBlankCorrect, normalizeReadingBlank, typedAnswerProps } from '../services/ieltsObjectiveScoring'
 import { getStudentVisibleResultSnapshot, getStudentVisibleResultDoc } from '../services/studentResultService'
 import AiWritingStudentPanel from '../components/AiWritingStudentPanel'
 import MockAiResultsGate from '../components/MockAiResultsGate'
@@ -219,13 +219,13 @@ function getAcceptedAnswers(mainAnswer, acceptedAnswers) {
       .forEach(item => list.push(item))
   }
 
-  return list.map(normalize)
+  return list.map(normalizeReadingBlank)
 }
 
 function isBlankCorrect(userAnswer, mainAnswer, acceptedAnswers = '', maxWords = '') {
   if (!isWithinWordLimit(userAnswer, maxWords)) return false
 
-  const cleanUser = normalize(userAnswer)
+  const cleanUser = normalizeReadingBlank(userAnswer)
   const accepted = getAcceptedAnswers(mainAnswer, acceptedAnswers)
 
   return accepted.includes(cleanUser)
@@ -2819,7 +2819,7 @@ export default function DoMockTest() {
       return sortAnswers(value).join('|') === sortAnswers(question.answers || []).join('|')
     }
 
-    return normalize(value) === normalize(question.answer)
+    return normalizeReadingBlank(value) === normalizeReadingBlank(question.answer)
   }
 
   const isReadingShortAnswerCorrect = (readingId, question, item) => {
@@ -4103,7 +4103,8 @@ ${previousLabel} will be permanently locked and you will not be able to return t
                           )
                         }
                         placeholder="answer"
-                        className="inline-block w-[150px] border border-gray-200 rounded-xl px-3 py-1.5 text-sm outline-none focus:border-purple-400 bg-white"
+                        {...typedAnswerProps}
+                        className="inline-block w-[150px] border border-gray-200 rounded-xl px-3 py-1.5 text-sm exam-answer outline-none focus:border-purple-400 bg-white"
                       />
                     </span>
                   )
@@ -4472,7 +4473,8 @@ ${previousLabel} will be permanently locked and you will not be able to return t
                   value={listeningAnswers[question.id] || ''}
                   onChange={e => handleListeningAnswer(question.id, e.target.value)}
                   placeholder="Type your answer..."
-                  className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-purple-400"
+                  {...typedAnswerProps}
+                  className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm exam-answer outline-none focus:border-purple-400"
                 />
               </div>
             )}
@@ -4546,7 +4548,8 @@ ${previousLabel} will be permanently locked and you will not be able to return t
                                         )
                                       }
                                       placeholder="answer"
-                                      className="inline-block min-w-[120px] max-w-[220px] border border-gray-200 rounded-xl px-3 py-1.5 text-sm outline-none focus:border-purple-400 bg-white mx-1"
+                                      {...typedAnswerProps}
+                                      className="inline-block min-w-[120px] max-w-[220px] border border-gray-200 rounded-xl px-3 py-1.5 text-sm exam-answer outline-none focus:border-purple-400 bg-white mx-1"
                                     />
 
                                     {cell.afterText && (
@@ -4572,7 +4575,8 @@ ${previousLabel} will be permanently locked and you will not be able to return t
                                       )
                                     }
                                     placeholder="Type answer..."
-                                      className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm outline-none focus:border-purple-400 bg-white"
+                                    {...typedAnswerProps}
+                                      className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm exam-answer outline-none focus:border-purple-400 bg-white"
                                     />
                                   </div>
                                 )}
@@ -4787,7 +4791,8 @@ ${previousLabel} will be permanently locked and you will not be able to return t
                           )
                         }
                         placeholder="answer"
-                        className="inline-block w-[150px] border border-gray-200 rounded-xl px-3 py-1.5 text-sm outline-none focus:border-purple-400 bg-white"
+                        {...typedAnswerProps}
+                        className="inline-block w-[150px] border border-gray-200 rounded-xl px-3 py-1.5 text-sm exam-answer outline-none focus:border-purple-400 bg-white"
                       />
                     </span>
                   )
@@ -4877,11 +4882,10 @@ ${previousLabel} will be permanently locked and you will not be able to return t
                     )
                   }
                   placeholder="Type your answer..."
-                  autoComplete="off"
-                  spellCheck={false}
+                  {...typedAnswerProps}
                   aria-invalid={overLimit}
                   aria-describedby={`${inputId}-help`}
-                  className={`w-full min-w-0 border rounded-xl px-3 py-2.5 text-sm outline-none ${
+                  className={`w-full min-w-0 border rounded-xl px-3 py-2.5 text-sm exam-answer outline-none ${
                     overLimit
                       ? 'border-red-300 focus:border-red-400 bg-red-50'
                       : 'border-gray-200 focus:border-purple-400 bg-white'
@@ -5426,7 +5430,8 @@ ${previousLabel} will be permanently locked and you will not be able to return t
                                             )
                                           }
                                           placeholder="Type answer..."
-                                          className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm outline-none focus:border-purple-400 bg-white"
+                                          {...typedAnswerProps}
+                                          className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm exam-answer outline-none focus:border-purple-400 bg-white"
                                         />
                                       </td>
                                     )
@@ -5478,7 +5483,8 @@ ${previousLabel} will be permanently locked and you will not be able to return t
                             handleReadingAnswer(reading.id, question.id, e.target.value)
                           }
                           placeholder="Type your answer..."
-                          className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-purple-400 bg-white"
+                          {...typedAnswerProps}
+                          className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm exam-answer outline-none focus:border-purple-400 bg-white"
                         />
                       </div>
                     )}
@@ -5620,7 +5626,7 @@ ${previousLabel} will be permanently locked and you will not be able to return t
                 }))
               }
               placeholder="Write your Task 1 answer here..."
-              className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-purple-400 resize-none"
+              className="exam-answer w-full border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-purple-400 resize-none"
             />
 
             <div className="flex justify-between mt-2">
@@ -5707,7 +5713,7 @@ ${previousLabel} will be permanently locked and you will not be able to return t
                 }))
               }
               placeholder="Write your Task 2 answer here..."
-              className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-purple-400 resize-none"
+              className="exam-answer w-full border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-purple-400 resize-none"
             />
 
             <div className="flex justify-between mt-2">

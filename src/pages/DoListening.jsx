@@ -6,7 +6,7 @@ import { onAuthStateChanged, signOut } from 'firebase/auth'
 import { httpsCallable } from 'firebase/functions'
 import { useNavigate, useParams } from 'react-router-dom'
 import { getStudentVisibleResultSnapshot } from '../services/studentResultService'
-import { objectiveAccuracy, getListeningBand, scoreMultipleAnswers, normalizeIELTSListeningAnswer, isIELTSListeningBlankCorrect } from '../services/ieltsObjectiveScoring'
+import { objectiveAccuracy, getListeningBand, scoreMultipleAnswers, normalizeIELTSListeningAnswer, isIELTSListeningBlankCorrect, typedAnswerProps } from '../services/ieltsObjectiveScoring'
 import { loadPrivateListeningMedia } from '../services/privateListeningMedia'
 
 const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')
@@ -1561,7 +1561,8 @@ export default function DoListening() {
                           )
                         }
                         placeholder="answer"
-                        className="inline-block w-[150px] border border-gray-200 rounded-xl px-3 py-1.5 text-sm outline-none focus:border-purple-400 bg-white"
+                        {...typedAnswerProps}
+                        className="inline-block w-[150px] border border-gray-200 rounded-xl px-3 py-1.5 text-sm exam-answer outline-none focus:border-purple-400 bg-white"
                       />
                     </span>
                   )
@@ -2349,7 +2350,7 @@ export default function DoListening() {
               onChange={event => setStudentNote(event.target.value)}
               placeholder="Write short notes, keywords or answer clues here..."
               rows={3}
-              className="w-full resize-y border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-purple-400"
+              className="exam-answer w-full resize-y border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-purple-400"
             />
           </div>
 
@@ -2466,7 +2467,8 @@ export default function DoListening() {
                         handleAnswer(question.id, e.target.value)
                       }
                       placeholder="Type your answer..."
-                      className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-purple-400"
+                      {...typedAnswerProps}
+                      className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm exam-answer outline-none focus:border-purple-400"
                     />
                   </div>
                 )}
@@ -2616,7 +2618,8 @@ export default function DoListening() {
                                             )
                                           }
                                           placeholder="answer"
-                                          className="inline-block min-w-[120px] max-w-[220px] border border-gray-200 rounded-xl px-3 py-1.5 text-sm outline-none focus:border-purple-400 bg-white mx-1"
+                                          {...typedAnswerProps}
+                                          className="inline-block min-w-[120px] max-w-[220px] border border-gray-200 rounded-xl px-3 py-1.5 text-sm exam-answer outline-none focus:border-purple-400 bg-white mx-1"
                                         />
 
                                         {cell.afterText && (
@@ -2642,7 +2645,8 @@ export default function DoListening() {
                                           )
                                         }
                                         placeholder="Type answer..."
-                                          className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm outline-none focus:border-purple-400 bg-white"
+                                        {...typedAnswerProps}
+                                          className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm exam-answer outline-none focus:border-purple-400 bg-white"
                                         />
                                       </div>
                                     )}
