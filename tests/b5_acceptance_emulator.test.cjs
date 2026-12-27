@@ -21,7 +21,7 @@ const source = { title: 'Mixed', timeLimit: 20, passage: 'Invented passage.', he
   { id: 'tf', type: 'tfng', question: 'True?', answer: 'Not Given' },
   { id: 'gap', type: 'fitb', answer: 'river', acceptedAnswers: ['the river'], maxWords: 2 },
   { id: 'match', type: 'matching', paragraphs: [{ letter: 'A', answer: 'ii' }, { letter: 'B', answer: 'iv' }] },
-  { id: 'info', type: 'matchingInformation', items: [{ id: 'i1', answer: 'C' }] },
+  { id: 'info', type: 'matchingInformation', sectionLetters: ['A', 'B', 'C'], items: [{ id: 'i1', answer: 'C' }] },
   { id: 'short', type: 'shortAnswer', maxWords: 2, items: [{ id: 's1', answer: 'stone' }] },
   { id: 'note', type: 'noteCompletion', mode: 'type', paragraphs: [{ id: 'p', parts: [{ id: 'b', type: 'blank', answer: 'bridge', maxWords: 1 }] }] },
   { id: 'table', type: 'table', columns: ['Item', 'Detail'], rows: [{ id: 'r', cells: [{ type: 'text', text: 'x' }, { type: 'blank', answer: 'town', maxWords: 1 }] }] }

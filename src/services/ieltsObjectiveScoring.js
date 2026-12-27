@@ -105,6 +105,18 @@ export function normalizeReadingBlank(value) {
   return value?.toString().trim().toLowerCase().replace(/i\u0307/g, 'i').replace(/ı/g, 'i')
 }
 
+// One typed Reading answer, by the rules of isReadingBlankCorrect in functions/lib/grading.js.
+export function isReadingBlankCorrect(value, answer, acceptedAnswers = '', maxWords = '') {
+  const typed = normalizeReadingBlank(value)
+  if (!typed || (Number(maxWords) > 0 && typed.split(/\s+/).length > Number(maxWords))) return false
+  const extra = Array.isArray(acceptedAnswers) ? acceptedAnswers : String(acceptedAnswers || '').split(',')
+  return [answer, ...extra].map(normalizeReadingBlank).filter(Boolean).includes(typed)
+}
+
+// Shown next to a reviewed answer. Choose TWO questions can earn one mark.
+export const answerStatus = ({ correct, total }) => correct === total ? 'Correct'
+  : correct > 0 ? `Partly correct (${correct}/${total})` : 'Wrong'
+
 // Phones must not capitalise, correct or suggest exam answers. The class keeps
 // iPhone Safari from zooming in on the field (see index.css).
 export const typedAnswerProps = {

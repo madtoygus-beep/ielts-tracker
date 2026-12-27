@@ -35,7 +35,12 @@ export function useIndividualReading(uid, attemptId) {
       if (sessionRef.current?.draft()) setTimeLeft(Math.ceil(sessionRef.current.timeLeft() / 1000))
     }, 500)
     const wake = () => {
-      if (document.visibilityState === 'visible' && session?.state().server?.status === 'active') session.sync().catch(() => {})
+      // A phone may stop the page soon after it is hidden.
+      if (document.visibilityState === 'hidden') {
+        if (session?.state().unsent) session.flush().catch(() => {})
+        return
+      }
+      if (session?.state().server?.status === 'active') session.sync().catch(() => {})
     }
     document.addEventListener('visibilitychange', wake)
     window.addEventListener('online', wake)

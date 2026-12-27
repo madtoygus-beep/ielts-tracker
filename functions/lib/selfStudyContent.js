@@ -41,12 +41,41 @@ function validateReadingChoices(source) {
 // start: a running attempt must still be able to resume and be graded.
 function validateReadingLayout(source) {
   const filled = value => Array.isArray(value) && value.length > 0
-  for (const { type, options, paragraphs, columns, rows } of source.questions) {
-    const complete = type === 'mcq' ? filled(options)
-      : type === 'matching' ? filled(source.headings) && filled(paragraphs)
-      : type === 'table' || type === 'summary' ? filled(columns) && filled(rows) && rows.every(row => filled(row?.cells))
-      : true
-    if (!complete) throw new HttpsError('failed-precondition', 'This Reading is missing part of a question.')
+  const choices = value => Array.isArray(value) && value.some(option => typeof option === 'string' && option.trim())
+  // Answers are stored by these ids. A repeated or missing one would let one answer replace another.
+  const distinct = ids => ids.every(id => id !== undefined && id !== null && id !== '') &&
+    new Set(ids.map(String)).size === ids.length
+  const items = q => filled(q.items) && distinct(q.items.map(item => item?.id))
+  const sections = filled(source.paragraphs)
+  // Only the types the shared screen can show.
+  const complete = {
+    tfng: () => true,
+    fitb: () => true,
+    mcq: q => choices(q.options),
+    matching: q => filled(source.headings) && filled(q.paragraphs) && distinct(q.paragraphs.map(p => p?.letter)),
+    matchingInformation: q => {
+      const letters = (filled(q.sectionLetters) ? q.sectionLetters : (source.paragraphs || []).map(p => p?.letter)).map(String)
+      // Deleting a paragraph in the editor can leave an answer nobody can choose.
+      // Compared exactly, as gradeReading does.
+      return items(q) && q.items.every(item => item.answer && letters.includes(String(item.answer)))
+    },
+    sentenceEndings: q => items(q) && choices(q.endings),
+    summaryOptions: q => items(q) && choices(q.options),
+    shortAnswer: items,
+    noteCompletion: q => filled(q.paragraphs) && distinct(q.paragraphs.map(p => p?.id)) &&
+      (q.mode !== 'choose' || choices(q.options)) && hasBlank(q.paragraphs.map(p => p.parts)) &&
+      q.paragraphs.every(p => distinct((p.parts || []).filter(part => part?.type === 'blank').map(part => part.id))),
+    table: grid,
+    summary: grid
+  }
+  function hasBlank(groups) { return groups.some(group => Array.isArray(group) && group.some(part => part?.type === 'blank')) }
+  function grid(q) {
+    return filled(q.columns) && filled(q.rows) && q.rows.every(row => filled(row?.cells)) &&
+      distinct(q.rows.map(row => row.id)) && hasBlank(q.rows.map(row => row.cells))
+  }
+  if ((source.passageMode === 'sections' && !sections) || !distinct(source.questions.map(q => q.id)) ||
+      !source.questions.every(q => Object.hasOwn(complete, q.type) && complete[q.type](q))) {
+    throw new HttpsError('failed-precondition', 'This Reading is missing part of a question.')
   }
 }
 

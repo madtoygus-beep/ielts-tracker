@@ -18,8 +18,13 @@ function fixture(t) {
     return structuredClone(data)
   }
   const session = (options = {}) => {
-    const s = createReadingSession({ uid: 'solo', request, writerId: 'unique-tab', storage, delay: 60000, ...options })
-    t.after(() => s.close())
+    let gone = false
+    const send = options.request || request
+    const s = createReadingSession({ uid: 'solo', writerId: 'unique-tab', storage, delay: 60000, ...options,
+      request: async input => { if (gone) throw new Error('page gone'); return send(input) } })
+    // A reload or crash ends the page without running close() to its end.
+    s.kill = () => { gone = true; s.close() }
+    t.after(s.kill)
     return s
   }
   return { session, request, calls, records, update: patch => { data = { ...data, ...patch } } }
@@ -80,7 +85,7 @@ test('B3 client: a reloaded draft cannot overwrite edits from another tab or lea
   const s = f.session()
   await s.open(start)
   s.edit(draft('A'))
-  s.close()
+  s.kill()
   f.update({ writerEpoch: 2, revision: 4, draft: draft('B') })
   const other = f.session({ uid: 'someone-else' })
   assert.equal((await other.open(start)).unsent, false)
@@ -148,7 +153,7 @@ test('B4 client: a reload after a lost acknowledgment restores newer answers and
   s.edit(draft('A'))
   await assert.rejects(s.flush(), /offline/)
   s.edit(draft('AB'))
-  s.close()
+  s.kill()
   const saved = Promise.withResolvers()
   const next = f.session({ delay: 5, onChange: state => { if (state.server.revision === 2) saved.resolve(state) } })
   const opened = await next.open({ action: 'resume', attemptId: 'a' })
@@ -204,7 +209,7 @@ test('B5 client: a save in one tab keeps the unsent backup of another open tab',
   await two.refresh()
   two.edit(draft('from two'))
   await two.flush()
-  one.close()
+  one.kill()
   const reloaded = f.session({ writerId: 'tab-one', liveWriters })
   const state = await reloaded.open(start)
   assert.equal(state.needsReview, true)
@@ -217,7 +222,7 @@ test('B5 client: the backup of a closed tab is recovered once, only for the same
   const closed = f.session({ writerId: 'closed-tab' })
   await closed.open(start)
   closed.edit(draft('left behind'))
-  closed.close()
+  closed.kill()
   f.records.set('unrelated', 'not json')
   assert.equal((await f.session({ uid: 'someone-else', writerId: 'new-tab' }).open(start)).unsent, false)
   const next = await f.session({ writerId: 'new-tab' }).open(start)
@@ -280,4 +285,127 @@ test('B3 client: auto-save confirms a change and preserves the passage on a comp
   const result = await confirmed.promise
   assert.equal(result.server.source.title, 'Exam')
   assert.equal(result.unsent, false)
+})
+
+const settle = () => new Promise(resolve => setTimeout(resolve, 10))
+
+test('B6 client: leaving inside the app saves the last answer and clears its backup', async t => {
+  const f = fixture(t)
+  const s = f.session()
+  await s.open(start)
+  s.edit(draft('last'))
+  s.close()
+  await settle()
+  assert.deepEqual(f.calls.map(c => c.action), ['start', 'save'])
+  assert.equal(f.calls[1].draft.answers.q, 'last')
+  assert.equal(f.records.size, 0)
+  s.close()
+  await settle()
+  assert.equal(f.calls.length, 2)
+})
+
+test('B6 client: leaving during a save follows only the revision this tab wrote', async t => {
+  for (const takenOver of [false, true]) {
+    const f = fixture(t)
+    const gate = Promise.withResolvers()
+    let first = true
+    const s = f.session({ request: async input => {
+      const response = await f.request(input)
+      if (input.action === 'save' && first) {
+        first = false
+        await gate.promise
+        if (takenOver) return { ...response, canWrite: false, writerEpoch: 2, revision: 7, draft: draft('other tab') }
+      }
+      return response
+    } })
+    await s.open(start)
+    s.edit(draft('A'))
+    const saving = s.flush().catch(() => {})
+    await settle()
+    s.edit(draft('AB'))
+    s.close()
+    gate.resolve()
+    await saving
+    await settle()
+    const saves = f.calls.filter(c => c.action === 'save')
+    assert.deepEqual(saves.map(c => [c.revision, c.draft.answers.q]), takenOver ? [[0, 'A']] : [[0, 'A'], [1, 'AB']])
+    // Answers that did not reach the server stay on the device.
+    assert.equal(f.records.size, takenOver ? 1 : 0)
+  }
+})
+
+test('B6 client: a failed last save keeps the backup, and a newer session keeps its own', async t => {
+  const f = fixture(t)
+  const s = f.session({ request: async input => {
+    if (input.action === 'save') throw new Error('offline')
+    return f.request(input)
+  } })
+  await s.open(start)
+  s.edit(draft('kept'))
+  s.close()
+  await settle()
+  assert.equal(f.records.size, 1)
+
+  const gate = Promise.withResolvers()
+  const old = f.session({ request: async input => {
+    if (input.action === 'save') await gate.promise
+    return f.request(input)
+  } })
+  await old.open(start)
+  old.resolve('local')
+  old.close()
+  const next = f.session()
+  await next.open(start)
+  next.edit(draft('newer'))
+  gate.resolve()
+  await settle()
+  assert.equal(JSON.parse([...f.records.values()][0]).draft.answers.q, 'newer')
+})
+
+test('B6 client: a late reply never gives time back, and a slow first reply is checked again', async t => {
+  const f = fixture(t)
+  let now = 0
+  const wait = { start: 0, resume: 0 }
+  const s = f.session({ clock: () => now, request: async input => {
+    const response = await f.request(input)
+    now += wait[input.action] || 0
+    return response
+  } })
+  await s.open(start)
+  assert.equal(s.timeLeft(), 8000)
+  f.update({ serverNowMs: 1000 })
+  wait.resume = 4000
+  await s.refresh()
+  assert.equal(s.timeLeft(), 4000)
+
+  const g = fixture(t)
+  now = 0
+  const slow = g.session({ clock: () => now, request: async input => {
+    const response = await g.request(input)
+    if (input.action === 'start') { now += 3000; g.update({ serverNowMs: 4000 }) }
+    return response
+  } })
+  await slow.open(start)
+  await settle()
+  assert.deepEqual(g.calls.map(c => c.action), ['start', 'resume'])
+  assert.equal(slow.timeLeft(), 5000)
+})
+
+test('B6 client: leaving after a lost acknowledgment checks the server before the last save', async t => {
+  const f = fixture(t)
+  let lose = true
+  const s = f.session({ request: async input => {
+    const response = await f.request(input)
+    if (input.action === 'save' && lose) { lose = false; throw new Error('offline') }
+    return response
+  } })
+  await s.open(start)
+  s.edit(draft('A'))
+  await assert.rejects(s.flush(), /offline/)
+  s.edit(draft('AB'))
+  s.close()
+  await settle()
+  assert.deepEqual(f.calls.map(c => c.action), ['start', 'save', 'resume', 'save'])
+  assert.deepEqual([f.calls[3].revision, f.calls[3].draft.answers.q], [1, 'AB'])
+  assert.equal(f.records.size, 0)
 })

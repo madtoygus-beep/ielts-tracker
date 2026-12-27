@@ -36,4 +36,9 @@ export async function liveWriterIds(locks = navigator.locks) {
 }
 
 let current
-export const readingWriterId = () => (current ??= claimWriterId({ storage: sessionStorage, locks: navigator.locks }))
+export const readingWriterId = () => {
+  let storage = null
+  // Some browser settings refuse even the lookup. The exam must still open.
+  try { storage = sessionStorage } catch { /* Use a fresh identity. */ }
+  return (current ??= claimWriterId({ storage, locks: navigator.locks }))
+}

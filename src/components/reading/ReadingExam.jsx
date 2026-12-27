@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useLayoutEffect } from 'react'
 import { watchReadingHighlightSelection } from '../../services/readingHighlightSelection'
-import { objectiveAccuracy, getReadingBand, scoreMultipleAnswers, normalizeReadingBlank, typedAnswerProps } from '../../services/ieltsObjectiveScoring'
+import KeyboardTimer from '../KeyboardTimer'
+import { objectiveAccuracy, getReadingBand, scoreMultipleAnswers, normalizeReadingBlank, answerStatus, typedAnswerProps } from '../../services/ieltsObjectiveScoring'
 
 // Previously restored long table answers were clipped until focus.
 function AutoGrowTableAnswer({ value, onChange }) {
@@ -43,7 +44,7 @@ function getTextOffsetWithin(container, node, offset) {
 // loads, saves or submits by itself: each page owns its account, clock and data.
 export default function ReadingExam({
   reading, answers, setAnswers, flaggedQuestions, setFlaggedQuestions, studentNote, setStudentNote,
-  highlights, setHighlights, timeLeft, submitted, result, submitting, submitError, onSubmit, onExit,
+  highlights, setHighlights, timeLeft, submitted, result, submitting, submitError, onSubmit, onExit, noteLimit = 5000,
   submitWarning, completedMessage = '', notice = null, navNotice = null, banner = null, locked = false
 }) {
   const expired = timeLeft !== null && timeLeft <= 0
@@ -109,7 +110,7 @@ export default function ReadingExam({
     if (mainAnswer) list.push(mainAnswer)
 
     if (acceptedAnswers) {
-      acceptedAnswers
+      String(acceptedAnswers)
         .split(',')
         .map(item => item.trim())
         .filter(Boolean)
@@ -917,13 +918,11 @@ export default function ReadingExam({
   const getMultiAnswerScore = question =>
     scoreMultipleAnswers(answers[question.id], question.answers)
 
-  const getMultiAnswerStatus = question => {
-    const score = getMultiAnswerScore(question)
-
-    if (score.correct === score.total) return 'Correct'
-    if (score.correct > 0) return `Partly correct (${score.correct}/${score.total})`
-    return 'Wrong'
-  }
+  const getAnswerStatus = question => answerStatus(
+    question.type === 'mcq' && question.mode === 'multi'
+      ? getMultiAnswerScore(question)
+      : { correct: isNormalCorrect(question) ? 1 : 0, total: 1 }
+  )
 
   const calculateScore = () => {
     let correct = 0
@@ -1889,7 +1888,7 @@ export default function ReadingExam({
                                   : 'text-red-600'
                               }`}
                             >
-                              {isNormalCorrect(question) ? 'Correct' : 'Wrong'}
+                              {getAnswerStatus(question)}
                             </span>
                           </div>
 
@@ -1985,6 +1984,7 @@ export default function ReadingExam({
         )}
         {navNotice}
       </nav>
+      <KeyboardTimer time={formatTime(timeLeft)} urgent={timeLeft <= 60} />
       {banner}
 
       <div inert={submitting || expired} className="max-w-[1500px] mx-auto px-4 md:px-6 py-6">
@@ -2166,6 +2166,7 @@ export default function ReadingExam({
                 <textarea
                   rows={3}
                   value={studentNote}
+                  maxLength={noteLimit}
                   onChange={e => setStudentNote(e.target.value)}
                   placeholder="Write short notes, keywords or paragraph clues here..."
                   className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm exam-answer outline-none focus:border-purple-400 resize-none"

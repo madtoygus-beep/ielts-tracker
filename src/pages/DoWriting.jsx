@@ -7,6 +7,7 @@ import { onAuthStateChanged, signOut } from 'firebase/auth'
 import { httpsCallable } from 'firebase/functions'
 import { useNavigate, useParams } from 'react-router-dom'
 import { getStudentVisibleResultSnapshot, watchStudentVisibleResultDetail } from '../services/studentResultService'
+import KeyboardTimer from '../components/KeyboardTimer'
 import AiWritingStudentPanel from '../components/AiWritingStudentPanel'
 import { isInstitutionWritingStudent } from '../services/aiWritingStudentPolicy'
 
@@ -1171,6 +1172,8 @@ export default function DoWriting() {
           </div>
         </div>
       </nav>
+      {/* On a phone this header scrolls away with the page. */}
+      <KeyboardTimer time={formatTime(timeLeft)} urgent={timeLeft <= 60} />
 
       {attemptState?.open === true && (
         <div className="mx-6 mt-4 rounded-xl border border-purple-200 bg-purple-50 px-4 py-3 text-sm text-purple-800">
@@ -1299,7 +1302,7 @@ export default function DoWriting() {
                 disabled={!draftLoaded || submitting || timeLeft <= 0}
                 onChange={e => setTask1Answer(e.target.value)}
                 placeholder="Write your Task 1 response here..."
-                className="w-full min-h-[360px] sm:min-h-[520px] border border-gray-200 rounded-xl px-4 py-4 text-sm leading-7 outline-none focus:border-purple-400 resize-y"
+                className="w-full min-h-[360px] sm:min-h-[520px] border border-gray-200 rounded-xl px-4 py-4 text-sm exam-answer leading-7 outline-none focus:border-purple-400 resize-y"
               />
 
               {hasTask2 ? (
@@ -1372,7 +1375,7 @@ export default function DoWriting() {
                 disabled={!draftLoaded || submitting || timeLeft <= 0}
                 onChange={e => setTask2Answer(e.target.value)}
                 placeholder="Write your Task 2 essay here..."
-                className="w-full min-h-[360px] sm:min-h-[520px] border border-gray-200 rounded-xl px-4 py-4 text-sm leading-7 outline-none focus:border-purple-400 resize-y"
+                className="w-full min-h-[360px] sm:min-h-[520px] border border-gray-200 rounded-xl px-4 py-4 text-sm exam-answer leading-7 outline-none focus:border-purple-400 resize-y"
               />
 
               {hasTask1 && (

@@ -11,7 +11,7 @@ import { dashboardMockOverall } from '../services/mockAiResultGatePolicy'
 import PartialWritingNotice from '../components/PartialWritingNotice'
 import { partialWritingSummary } from '../services/partialWritingPresentation'
 import { useState, useEffect, useRef, useMemo } from 'react'
-import { getReadingBand, savedObjectiveBand, scoreMultipleAnswers, formatHomeworkScore, objectiveAccuracy, normalizeReadingBlank } from '../services/ieltsObjectiveScoring'
+import { getReadingBand, savedObjectiveBand, scoreMultipleAnswers, formatHomeworkScore, objectiveAccuracy, normalizeReadingBlank, isReadingBlankCorrect, answerStatus } from '../services/ieltsObjectiveScoring'
 import { auth, db, storage, functions } from '../firebase'
 import {
   collection,
@@ -3904,6 +3904,11 @@ export default function TeacherDashboard() {
       return value.join(', ')
     }
 
+    // Same order as the questions, with gaps shown.
+    if (question.type === 'shortAnswer') {
+      return (question.items || []).map(item => formatReviewAnswerValue(value?.[item.id])).join(', ')
+    }
+
     return formatReviewAnswerValue(value)
   }
 
@@ -3919,6 +3924,33 @@ export default function TeacherDashboard() {
     const correctAnswer = normalize(question.answer)
 
     return userAnswer === correctAnswer
+  }
+
+  const scoreListeningQuestion = (submission, question) =>
+    question.type === 'mcq' && question.mode === 'multi'
+      ? scoreMultipleAnswers(submission.answers?.[question.id], question.answers)
+      : { correct: isNormalCorrect(submission, question) ? 1 : 0, total: 1 }
+
+  // Same rules as gradeReading on the server. Listening text has its own rules.
+  const scoreReadingQuestion = (submission, question) => {
+    const answer = submission.answers?.[question.id]
+    if (question.type === 'shortAnswer') {
+      const items = question.items || []
+      return {
+        correct: items.filter(item =>
+          isReadingBlankCorrect(answer?.[item.id], item.answer, item.acceptedAnswers, question.maxWords || 3)).length,
+        total: items.length
+      }
+    }
+    if (question.type === 'fitb') {
+      return { correct: isReadingBlankCorrect(answer, question.answer, question.acceptedAnswers, question.maxWords) ? 1 : 0, total: 1 }
+    }
+    return scoreListeningQuestion(submission, question)
+  }
+
+  const isReadingQuestionCorrect = (submission, question) => {
+    const score = scoreReadingQuestion(submission, question)
+    return score.correct === score.total
   }
 
   const isMatchingCorrect = (submission, question, paragraph) => {
@@ -4176,11 +4208,9 @@ export default function TeacherDashboard() {
 
         if (!stats[question.type]) return
 
-        stats[question.type].total++
-
-        if (isNormalCorrect(sub, question)) {
-          stats[question.type].correct++
-        }
+        const score = scoreReadingQuestion(sub, question)
+        stats[question.type].correct += score.correct
+        stats[question.type].total += score.total
       })
     })
 
@@ -4437,11 +4467,9 @@ export default function TeacherDashboard() {
         return
       }
 
-      total++
-
-      if (isNormalCorrect(submission, question)) {
-        correct++
-      }
+      const score = scoreReadingQuestion(submission, question)
+      correct += score.correct
+      total += score.total
     })
 
     return {
@@ -4599,11 +4627,9 @@ export default function TeacherDashboard() {
           return
         }
 
-        stats[key].total++
-
-        if (!isNormalCorrect(submission, question)) {
-          stats[key].wrong++
-        }
+        const score = scoreReadingQuestion(submission, question)
+        stats[key].total += score.total
+        stats[key].wrong += score.total - score.correct
       })
     })
 
@@ -4764,11 +4790,9 @@ export default function TeacherDashboard() {
 
         if (!stats[question.type]) return
 
-        stats[question.type].total++
-
-        if (isNormalCorrect(submission, question)) {
-          stats[question.type].correct++
-        }
+        const score = scoreReadingQuestion(submission, question)
+        stats[question.type].correct += score.correct
+        stats[question.type].total += score.total
       })
     })
 
@@ -4947,11 +4971,9 @@ export default function TeacherDashboard() {
 
         if (!stats[question.type]) return
 
-        stats[question.type].total++
-
-        if (isNormalCorrect(submission, question)) {
-          stats[question.type].correct++
-        }
+        const score = scoreReadingQuestion(submission, question)
+        stats[question.type].correct += score.correct
+        stats[question.type].total += score.total
       })
     })
 
@@ -5076,11 +5098,9 @@ export default function TeacherDashboard() {
           return
         }
 
-        stats[key].total++
-
-        if (!isNormalCorrect(submission, question)) {
-          stats[key].wrong++
-        }
+        const score = scoreReadingQuestion(submission, question)
+        stats[key].total += score.total
+        stats[key].wrong += score.total - score.correct
       })
     })
 
@@ -5217,11 +5237,9 @@ export default function TeacherDashboard() {
 
         if (!stats[question.type]) return
 
-        stats[question.type].total++
-
-        if (isNormalCorrect(submission, question)) {
-          stats[question.type].correct++
-        }
+        const score = scoreListeningQuestion(submission, question)
+        stats[question.type].correct += score.correct
+        stats[question.type].total += score.total
       })
     })
 
@@ -5708,11 +5726,9 @@ export default function TeacherDashboard() {
 
         if (!stats[question.type]) return
 
-        stats[question.type].total++
-
-        if (isNormalCorrect(submission, question)) {
-          stats[question.type].correct++
-        }
+        const score = scoreListeningQuestion(submission, question)
+        stats[question.type].correct += score.correct
+        stats[question.type].total += score.total
       })
     })
 
@@ -10350,10 +10366,7 @@ export default function TeacherDashboard() {
 
                           <div
                             className={`rounded-xl p-3 border ${
-                              isNormalCorrect(
-                                selectedReview.submission,
-                                question
-                              )
+                              isReadingQuestionCorrect(selectedReview.submission, question)
                                 ? 'bg-green-50 border-green-100'
                                 : 'bg-red-50 border-red-100'
                             }`}
@@ -10365,20 +10378,12 @@ export default function TeacherDashboard() {
 
                               <p
                                 className={`text-xs font-semibold ${
-                                  isNormalCorrect(
-                                    selectedReview.submission,
-                                    question
-                                  )
+                                  isReadingQuestionCorrect(selectedReview.submission, question)
                                     ? 'text-green-600'
                                     : 'text-red-600'
                                 }`}
                               >
-                                {isNormalCorrect(
-                                  selectedReview.submission,
-                                  question
-                                )
-                                  ? 'Correct'
-                                  : 'Wrong'}
+                                {answerStatus(scoreReadingQuestion(selectedReview.submission, question))}
                               </p>
                             </div>
 
@@ -10391,10 +10396,7 @@ export default function TeacherDashboard() {
                               )}
                             </p>
 
-                            {!isNormalCorrect(
-                              selectedReview.submission,
-                              question
-                            ) && (
+                            {!isReadingQuestionCorrect(selectedReview.submission, question) && (
                               <>
                                 <p className="text-xs text-gray-500">
                                   Correct answer:
@@ -10417,7 +10419,9 @@ export default function TeacherDashboard() {
                                           question,
                                           question.answer
                                         )}`
-                                      : question.answer}
+                                      : question.type === 'shortAnswer'
+                                        ? (question.items || []).map(item => item.answer).join(', ')
+                                        : question.answer}
                                 </p>
                               </>
                             )}

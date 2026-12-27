@@ -9,7 +9,7 @@ const ui=fs.readFileSync('src/pages/TeacherDashboard.jsx','utf8')
 const rules=fs.readFileSync('firestore.rules','utf8')
 test('reviewed source Rules and canonical Dashboard hashes match',()=>{
   assert.equal(hash('firestore.rules'),policy.RULES_SHA)
-  assert.equal(hash('src/pages/TeacherDashboard.jsx'),'4d29b6a25e31b51f0160e1d9b0c4106d84c8dfcaa16bf2b7ab61787318080913')
+  assert.equal(hash('src/pages/TeacherDashboard.jsx'),'ca0d96bf46be7fbeb781428d2e6cbfe5f5e63068c2d0383df4f5c250f4214be5')
 })
 test('Dashboard uses paired uid+studentId queries and index-only teacher student profiles',()=>{
   const q=ui.slice(ui.indexOf('function buildCanonicalAcademicQuery('),ui.indexOf('function validCanonicalTeacherIndex('))

@@ -5,6 +5,7 @@ import MockSpeakingFeedback from '../components/speaking/MockSpeakingFeedback'
 import MockSpeakingReviewCard from '../components/speaking/MockSpeakingReviewCard'
 import { speakingExamMinutes } from '../services/speakingExam'
 import { mockAudioCheckpoint, savedMockAudioPosition, shouldUseProgressiveMockAudio } from '../services/mockAudioRecovery'
+import KeyboardTimer from '../components/KeyboardTimer'
 import PartialWritingNotice from '../components/PartialWritingNotice'
 import { partialWritingSummary } from '../services/partialWritingPresentation'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
@@ -212,7 +213,7 @@ function getAcceptedAnswers(mainAnswer, acceptedAnswers) {
   if (mainAnswer) list.push(mainAnswer)
 
   if (acceptedAnswers) {
-    acceptedAnswers
+    String(acceptedAnswers)
       .split(',')
       .map(item => item.trim())
       .filter(Boolean)
@@ -2817,6 +2818,10 @@ export default function DoMockTest() {
 
     if (question.type === 'mcq' && question.mode === 'multi') {
       return sortAnswers(value).join('|') === sortAnswers(question.answers || []).join('|')
+    }
+
+    if (question.type === 'fitb') {
+      return isBlankCorrect(value, question.answer, question.acceptedAnswers, question.maxWords)
     }
 
     return normalizeReadingBlank(value) === normalizeReadingBlank(question.answer)
@@ -6931,6 +6936,9 @@ ${previousLabel} will be permanently locked and you will not be able to return t
           </button>
         </div>
       </nav>
+      {timerInfo?.started && !timerInfo.locked && (
+        <KeyboardTimer time={formatTime(timerInfo.time)} urgent={timerInfo.time <= 60} />
+      )}
 
       <div inert={leaving || undefined} className="max-w-7xl mx-auto px-6 py-8">
         {attemptState?.open && (

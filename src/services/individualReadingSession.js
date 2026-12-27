@@ -10,6 +10,8 @@ function sameData(a, b) {
 // Editing stops shortly before the server deadline so that the last answers
 // can still be received in time.
 const LOCK_MS = 2000
+// Above this, the first reading of the server clock is worth a second look.
+const SLOW_MS = 1500
 const FINAL_ERRORS = /(permission-denied|unauthenticated|invalid-argument|not-found)$/
 
 export function createReadingSession({
@@ -17,12 +19,15 @@ export function createReadingSession({
   clock = () => performance.now(), delay = 1500, retryDelay = 4000
 }) {
   if (!uid || typeof request !== 'function') throw new Error('An authenticated learner is required.')
-  let server, key, pending, saveTimer, retryTimer, lockTimer, expiryTimer, lastSync, error
+  let server, key, pending, saveTimer, retryTimer, lockTimer, expiryTimer, error, lastReply
+  // Server time minus this device's clock. A reply is always late, never early,
+  // so the largest difference seen is the closest to the truth.
+  let offset = -Infinity
   let closed = false, finishing = false, recoverable = true, uncertain = false, failures = 0
   let queue = Promise.resolve(), live = []
 
   const remaining = () => server?.status === 'active'
-    ? Math.max(0, server.deadlineMs - server.serverNowMs - (clock() - lastSync)) : 0
+    ? Math.max(0, server.deadlineMs - clock() - offset) : 0
   const writable = () => !closed && server?.canWrite && remaining() > 0
   const review = () => Boolean(pending && (!writable() || pending.revision !== server.revision ||
     pending.writerEpoch !== server.writerEpoch))
@@ -97,7 +102,7 @@ export function createReadingSession({
   }
 
   function accept(response) {
-    if (closed) return
+    if (closed) { lastReply = response; return }
     if (server && response.attemptId !== server.attemptId) throw new Error('Attempt changed.')
     if (!server) {
       try {
@@ -106,7 +111,7 @@ export function createReadingSession({
     }
     // A successful save need not resend the passage. Never persist exam content.
     server = { ...response, source: response.status === 'active' && server?.source ? server.source : response.source }
-    lastSync = clock()
+    offset = Math.max(offset, response.serverNowMs - clock())
     error = null
     uncertain = false
     failures = 0
@@ -182,18 +187,22 @@ export function createReadingSession({
     draft: () => pending?.draft ?? server?.draft,
     open: data => enqueue(async () => {
       if (server || !['start', 'resume'].includes(data.action)) throw new Error('Invalid session open.')
+      const asked = clock()
       const response = await request({ ...data, writerId })
+      const slow = clock() - asked > SLOW_MS
       live = await liveWriters().catch(() => [])
       const opened = accept(response)
+      // A learner who only reads sends nothing else that could correct the timer.
+      if (slow && server?.status === 'active') refresh().catch(() => {})
       // Answers kept on this device from before a reload.
       if (pending && writable() && !review()) schedule()
       return opened
     }),
     // After sleep or a reconnect, trust the server clock and draft again.
-    sync() {
+    sync: () => enqueue(() => {
       uncertain = true
-      return flush()
-    },
+      return drain()
+    }),
     takeOver: () => enqueue(() => send('takeover', { confirm: true })),
     // Explicit decision after showing the two versions. Stale edits are never
     // automatically rebased on another tab's answers.
@@ -223,9 +232,35 @@ export function createReadingSession({
         }
       }).then(state)
     },
+    // Leaving the page inside the app must not drop the last answers. From here
+    // on this session only finishes one save. A new session of the same tab may
+    // already own the backup, so remove it only if it is still the same.
     close() {
+      if (closed) return
+      const last = pending && writable() && !review() ? pending : null
       closed = true
       for (const timer of [saveTimer, retryTimer, lockTimer, expiryTimer]) clearTimeout(timer)
+      if (!last) return
+      const { attemptId } = server
+      let kept = null
+      try { kept = storage.getItem(key) } catch { /* No backup to clean up. */ }
+      const forget = () => { if (kept && storage.getItem(key) === kept) storage.removeItem(key) }
+      queue = queue.then(async () => {
+        let { revision } = last
+        // An earlier save may have reached the server without its reply. Look first.
+        if (!lastReply && uncertain) lastReply = await request({ action: 'resume', writerId, attemptId })
+        // A request was still running. Follow it only if it confirmed this tab's own save.
+        if (lastReply) {
+          if (lastReply.status !== 'active' || !lastReply.canWrite || lastReply.writerEpoch !== last.writerEpoch) return
+          if (sameData(lastReply.draft, last.draft)) return forget()
+          if (lastReply.revision !== revision) {
+            if (lastReply.revision !== revision + 1 || !sameData(last.sent, lastReply.draft)) return
+            revision = lastReply.revision
+          }
+        }
+        const response = await request({ action: 'save', writerId, attemptId, writerEpoch: last.writerEpoch, revision, draft: last.draft })
+        if (response.saved && sameData(response.draft, last.draft)) forget()
+      }).catch(() => {})
     }
   }
 }

@@ -2,11 +2,11 @@
 
 **Yayın sınırı** — Kullanıcı ilgili sürümü ve hedefi açıkça onaylamadan yayın yapma. “Devam”, test başarısı, kota devri ve eski yayın onayları izin sayılmaz. Bu kural Firebase, Vercel, üretime geri dönüş ve yayın tetikleyen Git gönderimleri için de geçerli. Onaysız çalışmayı yerel tut.
 
-**Son tamamlanan adım** — B6 [pilot planının](B6_PILOT.md) 7. adımı bitti. Bireysel Reading canlıda, tek sınav ve tek deneme hesabıyla gerçek telefonda baştan sona çalıştı (Claude Code, 27 Aralık 2026).
+**Son tamamlanan adım** — Codex canlıdaki kodu salt okunur inceledi, Claude Code bulguları kodda doğrulayıp yerelde düzeltti, Codex değişikliği iki tur daha okudu (28 Aralık 2026). Düzeltmeler canlıda değil.
 
 **Kullanıcı kararı · 27 Aralık 2026** — Şimdilik pilota kimse alınmayacak, okul öğrencileri okul tarafında kalacak. 8. adım (katılımcılar) bekliyor. Yeni hak tanımlama.
 
-**Sıradaki iş** — Codex'in salt okunur kontrolü, aşağıda. Bulgular kullanıcıya raporlanır, düzeltmeye kullanıcının talimatıyla geçilir.
+**Sıradaki iş** — Kullanıcı onaylarsa bu düzeltmelerin yayını: önce yalnızca `selfStudyReading`, sonra web. Hesap silme işlevleri ayrı yayın ve ayrı onay ister.
 
 ## Canlı durum
 
@@ -22,26 +22,22 @@
 - Kapatmak için Firebase konsolunda `selfStudySettings/readingPilot` belgesinin `enabled` değeri `false` yapılır.
 - Pilot hesapları kalıcı silinmez, gerekirse arşivlenir. Canlıdaki silme işlevleri yeni kayıtları tanımıyor.
 
-## Codex kontrolü
+## Codex incelemesi · 28 Aralık 2026
 
-Kapsam `cc0fbf0..854ae3e`. Yalnızca oku. Sahiplik alma, dosya değiştirme, yayın yapma, canlı veriye bağlanma. Bulguları önem sırasıyla, dosya ve satır göstererek yaz.
+Kapsam `cc0fbf0..854ae3e`. Sekiz bulgu ve iki risk geldi, hepsi kodda doğrulandı. Tek hak, çift iade, sekme sürümü, pilotu kapatma, İ/ı kuralı ve boş ekran korumasında sorun bulunmadı.
 
-1. **Sunucu akışı** — `functions/lib/selfStudyReading.js`, `selfStudyAccess.js`, `selfStudyContent.js`. Tek hak, süre sonu, sekme devri, iade ve bunların yarışları.
-2. **Cihazdaki oturum** — `src/services/individualReadingSession.js`, `src/hooks/useIndividualReading.js`. Cevap kaybı, iki sekme, kopan bağlantı.
-3. **Ortak Reading ekranı** — `src/components/reading/ReadingExam.jsx`, `src/pages/DoReading.jsx`, `src/pages/DoSelfStudyReading.jsx`. Okul davranışı değişmiş mi?
-4. **Puanlama** — `functions/lib/grading.js`, `src/services/ieltsObjectiveScoring.js`, öğretmen ve öğrenci panelleri, `src/pages/DoMockTest.jsx`. İ/ı kuralı Reading ve Listening'de aynı mı, Vocabulary ayrı mı kalmış?
-5. **Yönetici iadesi** — `src/components/reading/SelfStudyReadingAttempts.jsx`. Yetki, gizlilik, çift iade.
-6. **Boş ekran koruması** — `src/services/lazyPage.js`, `src/components/PageLoadBoundary.jsx`. Yenileme döngüsü veya cevap kaybı riski.
+- **Düzeltildi:** uygulama içinde sayfadan çıkınca kaydedilmemiş son cevap, geç yanıtla geri alınan süre, eksik içerikte harcanan hak, salt okunur sekmede görünmeyen cihaz cevapları, yetki kalkınca ekranda kalan yönetici listesi, sessizce kesilen uzun not, deneme sınavı incelemesinde kabul edilen diğer cevaplar, öğretmen analizinde kısa cevap ve iki şıklı soru sayımı.
+- **Bilerek değişmedi:** süre sonundaki 2,5 saniyelik pay (Codex de katıldı). Eski 18.000 karakter üstü not yedeği dönüştürülmüyor, böyle bir kayıt yok.
+- Bireysel içerik denetimi `matchingInformation` cevabını puanlayıcıyla aynı biçimde, birebir karşılaştırır.
 
 ## Açık işler
 
 - **Deneme sınavı puanlaması.** Canlıda düzeltildi. Yeni sürümle canlıda henüz bir deneme sınavı teslim edilmedi. Eski puanlar değişmez, eski bir "İnsects" cevabı incelemede "Correct" görünürken puanı eski kalabilir.
-- **Hesap silme işlevleri.** `permanentlyDeleteManagedUser` ve `getManagedUserDeletionPreview` güncellemesi ayrı yayın. Canlı kaynakları da `79df4bc`.
-- **Küçük konular.** iPhone'da klavye açıkken süre görünmüyor. Writing kutuları iPhone'da sayfayı büyütebilir. İki şıklı soruda biri doğruyken inceleme "Wrong" yazıyor, puan doğru.
-- **Denenmeyenler.** Android klavyesi, deneme sınavı ekranı tarayıcıda, canlıda yoğun kullanım, boş ekran koruması Safari'de.
+- **Hesap silme işlevleri.** `permanentlyDeleteManagedUser` ve `getManagedUserDeletionPreview` güncellemesi ayrı yayın. Silme listesi deneme, hak sayacı ve kaynak kopyası koleksiyonlarının üçünü de kapsıyor, kod hazır. Canlı kaynakları `79df4bc`. İki Writing ayarını taşırlar, [deneme sınavı işlevinin yayın yolu](B6_PILOT.md) kullanılır.
+- **Denenmeyenler.** Android klavyesi, deneme sınavı ekranı tarayıcıda, canlıda yoğun kullanım, boş ekran koruması Safari'de. Yeni düzeltmelerden öğretmen ekranı, salt okunur sekme düğmesi, yetkisi kalkan yönetici ve Listening sayacı tarayıcıda denenmedi.
 
-**Doğrulama** — [Test durumu](TEST_STATUS.md) içinde son olarak 801/801 otomatik test ve web derlemesi kayıtlı. Deneme hesapları sadece demo projelerinde, canlıdaki bireysel deneme hesabı hariç. Erişim bilgileri ve gerçek soru metinlerini Git'e ekleme.
+**Doğrulama** — [Test durumu](TEST_STATUS.md) içinde son olarak 811/811 otomatik test ve web derlemesi kayıtlı. Deneme hesapları sadece demo projelerinde, canlıdaki bireysel deneme hesabı hariç. Erişim bilgileri ve gerçek soru metinlerini Git'e ekleme.
 
-**Geri dönüş** — Yerel kayıtlar: boş ekran öncesi `dcab07c`, telefon düzeltmesi öncesi `b769ecb`, yönetici iadesi öncesi `b28a926`, B6 öncesi `48c6e61`, B5 öncesi `dfbad6c`, B4 öncesi `f57df9f`, B3 öncesi `cc0fbf0`, B2 öncesi `29ac0ad`, B1.1 öncesi `2e5b614`. Ortak ekrandan önceki web sürümü `79e90f1`. Aynı klasördeki yerel `individual/shared` dalında devam et. GitHub'daki ortak dal `0bc265d` kaydında kaldı, güncel çalışma yerelde. Git yedekleri üst dizindeki outputs içinde.
+**Geri dönüş** — Yerel kayıtlar: inceleme düzeltmeleri öncesi `1cb1b2c`, boş ekran öncesi `dcab07c`, telefon düzeltmesi öncesi `b769ecb`, yönetici iadesi öncesi `b28a926`, B6 öncesi `48c6e61`, B5 öncesi `dfbad6c`, B4 öncesi `f57df9f`, B3 öncesi `cc0fbf0`, B2 öncesi `29ac0ad`, B1.1 öncesi `2e5b614`. Ortak ekrandan önceki web sürümü `79e90f1`. Aynı klasördeki yerel `individual/shared` dalında devam et. GitHub'daki ortak dal `0bc265d` kaydında kaldı, güncel çalışma yerelde. Git yedekleri üst dizindeki outputs içinde.
 
 [Devir usulü](PROJECT_STATUS.md) · [Plan](PROJECT_PLAN.md) · [Pilot](B6_PILOT.md) · [Mimari](ARCHITECTURE.md) · [Değişiklikler](CHANGELOG.md)

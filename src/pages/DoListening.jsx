@@ -6,7 +6,8 @@ import { onAuthStateChanged, signOut } from 'firebase/auth'
 import { httpsCallable } from 'firebase/functions'
 import { useNavigate, useParams } from 'react-router-dom'
 import { getStudentVisibleResultSnapshot } from '../services/studentResultService'
-import { objectiveAccuracy, getListeningBand, scoreMultipleAnswers, normalizeIELTSListeningAnswer, isIELTSListeningBlankCorrect, typedAnswerProps } from '../services/ieltsObjectiveScoring'
+import KeyboardTimer from '../components/KeyboardTimer'
+import { objectiveAccuracy, getListeningBand, scoreMultipleAnswers, normalizeIELTSListeningAnswer, isIELTSListeningBlankCorrect, answerStatus, typedAnswerProps } from '../services/ieltsObjectiveScoring'
 import { loadPrivateListeningMedia } from '../services/privateListeningMedia'
 
 const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')
@@ -1178,6 +1179,12 @@ export default function DoListening() {
   const getMultiAnswerScore = question =>
     scoreMultipleAnswers(answers[question.id], question.answers)
 
+  const getAnswerStatus = question => answerStatus(
+    question.type === 'mcq' && question.mode === 'multi'
+      ? getMultiAnswerScore(question)
+      : { correct: isNormalCorrect(question) ? 1 : 0, total: 1 }
+  )
+
   const isTableCellCorrect = (question, row, cellIndex) => {
     const key = tableAnswerKey(question.id, row.id, cellIndex)
     const cell = row.cells[cellIndex]
@@ -2106,7 +2113,7 @@ export default function DoListening() {
                                 : 'text-red-600'
                             }`}
                           >
-                            {isNormalCorrect(question) ? 'Correct' : 'Wrong'}
+                            {getAnswerStatus(question)}
                           </span>
                         </div>
 
@@ -2188,6 +2195,7 @@ export default function DoListening() {
           </div>
         </div>
       </nav>
+      <KeyboardTimer time={formatTime(timeLeft)} urgent={timeLeft <= 60} />
 
       <div className="max-w-5xl mx-auto px-6 py-8">
         {attemptState?.open && (
@@ -2347,6 +2355,7 @@ export default function DoListening() {
 
             <textarea
               value={studentNote}
+              maxLength={5000}
               onChange={event => setStudentNote(event.target.value)}
               placeholder="Write short notes, keywords or answer clues here..."
               rows={3}

@@ -36,7 +36,8 @@ function Attempt({ uid, attemptId }) {
   const expired = active && timeLeft <= 0
   const readOnly = active && !expired && !server.canWrite
   const choosing = needsReview && !expired && !readOnly
-  const draft = (choosing ? (showDevice ? local : server.draft) : active && !readOnly ? local : null) || server.draft
+  const comparing = choosing || (readOnly && unsent)
+  const draft = (comparing ? (showDevice ? local : server.draft) : active && !readOnly ? local : null) || server.draft
   const conflict = String(error || '').endsWith('failed-precondition')
   const run = async (task, message) => {
     setBusy(true)
@@ -51,7 +52,12 @@ function Attempt({ uid, attemptId }) {
   let message = null
   if (readOnly) message = (
     <div role="status" className={bar}>
-      <span>This exam is open in another tab or device. You are viewing the saved answers.{unsent ? ' Unsaved answers on this device are kept.' : ''}</span>
+      <span>This exam is open in another tab or device. You are viewing {unsent && showDevice ? 'answers from this device that were not saved' : 'the saved answers'}.</span>
+      {unsent && (
+        <button type="button" className={quiet} onClick={() => setShowDevice(value => !value)}>
+          {showDevice ? 'Show saved answers' : 'Show this device’s unsaved answers'}
+        </button>
+      )}
       <button type="button" disabled={busy} className={strong} onClick={() => {
         if (window.confirm('Continue the exam here? The other tab or device will stop accepting answers.')) {
           void run(takeOver, 'Could not continue here. Check your connection and try again.')
@@ -65,7 +71,7 @@ function Attempt({ uid, attemptId }) {
     <div role="alert" className={bar}>
       <span>{active
         ? 'This device has answers that differ from the saved ones. Compare them, then choose which to keep.'
-        : 'Some answers on this device were not received in time. They are not part of your score.'}
+        : 'Some answers on this device were not included in your score.'}
       {' '}Showing: <strong>{showDevice ? 'this device' : 'saved answers'}</strong>.</span>
       <button type="button" className={quiet} onClick={() => setShowDevice(value => !value)}>
         {showDevice ? 'Show saved answers' : 'Show this device'}
@@ -115,6 +121,7 @@ function Attempt({ uid, attemptId }) {
       submitWarning="Submit this attempt? You cannot change your answers after submission."
       completedMessage={server.timedOut ? 'Time ended. Your last saved answers were scored. Review them below.' : ''}
       navNotice={navNotice}
+      noteLimit={18000}
       banner={banner}
       locked={active && !editable}
     />

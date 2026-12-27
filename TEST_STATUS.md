@@ -121,3 +121,12 @@ Git arşivinden ayrı dizinlerde `0bc265d` ve `79e90f1` geri alındı. İki kopy
 - Aynı test canlıdaki kodla (`79df4bc`) "İnsects" cevabında düştü, yeni kodla geçti.
 - İki sürüm 20.000 rastgele sınavda karşılaştırıldı. Türkçe harf içermeyen cevaplarda fark yok, puanı düşen sınav yok.
 - Web kodu değişmedi, derleme yeniden çalıştırılmadı. Deneme sınavı ekranı tarayıcıda denenmedi. Günlük work dizininde b6-mock-suite.log.
+
+## Codex incelemesi ve düzeltmeler · 28 Aralık 2026
+
+- `npm test` ile 97 dosyada **811/811** geçti, `npm run build` başarılı. Yeni [inceleme testleri](tests/b6_review_fixes.test.mjs) içerik denetimini, tarayıcı ve sunucu puanının aynı kalmasını ve kısmi puan yazısını, [oturum testleri](tests/b3_reading_session.test.mjs) çıkışta son kaydı, kayıp yanıtı ve süreyi sınıyor.
+- B5 örnek sınavında `matchingInformation` sorusunun bölüm harfleri yoktu, ekranda cevaplanamazdı. Yeni denetim bunu yakaladı, örnek veriye harfler eklendi.
+- `TeacherDashboard.jsx` imzası, yalnızca puan sayımı ve inceleme kartı değiştiği görülerek yenilendi.
+- Uydurma içerikli demoda: cevap yazıp hemen geri dönünce sunucuda kayıtlı bulundu. İki şıklı soruda biri doğruyken "Partly correct (1/2)" yazdı, puan değişmedi.
+- iPhone simülatöründe: Reading ve Writing'de klavye açıkken süre göründü, Writing kutusu sayfayı büyütmedi. İlk sayaç sürümü iPhone'da görünmüyordu, üst başlığın yerini ölçen sürümle düzeldi.
+- Denenmeyenler: öğretmen ekranı, salt okunur sekme düğmesi, yetkisi kalkan yönetici, Listening ve deneme sınavı sayacı tarayıcıda, Android klavyesi.

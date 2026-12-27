@@ -21,7 +21,9 @@ function isAuthorizedManager(profile) {
     profile?.scope === SELF_STUDY_SCOPE &&
     profile?.schoolId === PLATFORM_SCHOOL_ID &&
     profile?.status === 'approved' &&
-    profile?.deleted !== true
+    profile?.deleted !== true &&
+    profile?.archived !== true &&
+    profile?.permanentDeleteInProgress !== true
 }
 
 export default function SelfStudyManagerDashboard() {

@@ -20,7 +20,9 @@ function problem(error) {
   return 'Check your connection and try again.'
 }
 
-function ReturnForm({ attempt, onDone, onCancel }) {
+const lostAccess = error => /(permission-denied|unauthenticated)$/.test(String(error?.code || ''))
+
+function ReturnForm({ attempt, onDone, onCancel, onLostAccess }) {
   const [reason, setReason] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -33,6 +35,7 @@ function ReturnForm({ attempt, onDone, onCancel }) {
       await selfStudyReading({ action: 'refund', attemptId: attempt.attemptId, reason: reason.trim() })
       onDone()
     } catch (err) {
+      if (lostAccess(err)) return onLostAccess(err)
       // Safe to repeat: the server records one return per attempt.
       setError(`The return was not confirmed. ${problem(err)}`)
       setSaving(false)
@@ -73,7 +76,12 @@ export default function SelfStudyReadingAttempts() {
     let active = true
     selfStudyReading({ action: 'attempts' })
       .then(data => { if (active) setState({ round, data, error: '' }) })
-      .catch(err => { if (active) setState(previous => ({ round, data: previous.data, error: problem(err) })) })
+      .catch(err => {
+        if (!active) return
+        // Learner details must not outlive the permission to see them.
+        if (lostAccess(err)) setMessage('')
+        setState(previous => ({ round, data: lostAccess(err) ? null : previous.data, error: problem(err) }))
+      })
     return () => { active = false }
   }, [round])
 
@@ -124,7 +132,10 @@ export default function SelfStudyReadingAttempts() {
               )}
             </div>
             {attempt.status !== 'refunded' && openId === attempt.attemptId && (
-              <ReturnForm attempt={attempt} onCancel={() => setOpenId('')} onDone={() => {
+              <ReturnForm attempt={attempt} onCancel={() => setOpenId('')} onLostAccess={err => {
+                setMessage('')
+                setState({ round, data: null, error: problem(err) })
+              }} onDone={() => {
                 refresh()
                 setMessage(`The attempt was returned to ${attempt.learner.name || attempt.learner.email || 'the learner'}.`)
               }} />
