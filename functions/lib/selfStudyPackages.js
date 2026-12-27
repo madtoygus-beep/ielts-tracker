@@ -5,7 +5,7 @@
 // Payment and automatic purchase activation belong to P8A.
 
 const {
-  INDIVIDUAL_ID, idOf, validIndividual, entitlementId, entitlementActive, eligibleMaster
+  INDIVIDUAL_ID, idOf, validIndividual, validManager, entitlementId, entitlementActive, eligibleMaster
 } = require('./selfStudyAccess')
 const { onCall, HttpsError } = require('firebase-functions/v2/https')
 const { getFirestore, FieldPath, FieldValue, Timestamp } = require('firebase-admin/firestore')
@@ -24,8 +24,6 @@ const SETTINGS = 'selfStudySettings/catalog'
 const MASTERS = 'masterContent'
 const ATTEMPTS = 'selfStudyAttempts'
 const STORAGE_BUCKET = 'maxima-tracker.firebasestorage.app'
-const MANAGER_ROLE = 'selfStudyManager'
-const PLATFORM_ID = '__platform__'
 const TYPES = new Set(['reading', 'listening', 'writing', 'vocabulary', 'mock'])
 const STATUSES = new Set(['draft', 'active', 'archived'])
 const CURRENCIES = new Set(['TRY', 'EUR', 'USD', 'GBP'])
@@ -48,11 +46,6 @@ function uniqueIds(value, max = MAX_CONTENT) {
   return out
 }
 function accountProfile(snap) { return snap.exists ? (snap.data() || {}) : null }
-function validManager(profile) {
-  return profile?.role === MANAGER_ROLE && profile?.accountType === 'platform' &&
-    profile?.scope === 'selfStudy' && profile?.schoolId === PLATFORM_ID &&
-    profile?.status === 'approved' && profile?.deleted !== true
-}
 async function requireProfile(request, type) {
   if (!request.auth?.uid) fail('unauthenticated', 'Please sign in.')
   const snap = await db.doc(`users/${request.auth.uid}`).get()

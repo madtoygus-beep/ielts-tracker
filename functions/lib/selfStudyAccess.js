@@ -18,6 +18,12 @@ function validIndividual(profile) {
     profile?.schoolId === INDIVIDUAL_ID && profile?.status === 'approved' && profile?.deleted !== true &&
     profile.archived !== true && profile.permanentDeleteInProgress !== true
 }
+function validManager(profile) {
+  return profile?.role === 'selfStudyManager' && profile?.accountType === 'platform' &&
+    profile?.scope === 'selfStudy' && profile?.schoolId === '__platform__' &&
+    profile?.status === 'approved' && profile?.deleted !== true &&
+    profile.archived !== true && profile.permanentDeleteInProgress !== true
+}
 function entitlementId(uid, packageId) {
   const hashed = createHash('sha256').update(`${uid}|${packageId}`).digest('hex').slice(0, 48)
   return `se_${hashed}`
@@ -66,6 +72,6 @@ async function requirePilotReading(tx, request) {
 }
 
 module.exports = {
-  INDIVIDUAL_ID, idOf, validIndividual, entitlementId, entitlementActive,
+  INDIVIDUAL_ID, idOf, validIndividual, validManager, entitlementId, entitlementActive,
   eligibleMaster, requirePilotReading
 }

@@ -38,3 +38,7 @@ Git arşivinden ayrı dizinlerde `0bc265d` ve `79e90f1` geri alındı. İki kopy
 - [B2 testleri](tests/b2_reading_emulator.test.cjs) 9/9. Yerel Firestore'da gerçek paket oluşturma, etkinleştirme, elle hak verme ve iptal çağrıları sınandı. Profil, ana kütüphane, kurumdan ayrım, hak değişimi, doğrudan veri erişimi, cevap gizliliği, puan eşitliği ve bozuk iki seçimli sorular denetlendi. Başlangıç yetkisi işlem içindeki yardımcıyla sınandı. Bireysel sınav başlatılmadı.
 - İzole Chrome denemesi 6/6. B1.1'deki beş senaryoya iki dakikalık rejected ödevi ile 403 erişim reddi eklendi. Ağ kesintisi ve erişim reddi farklı öneriler gösterdi. Cevaplar korundu. Normal okul teslimi ve yenileme geçti. Tamamlanmış ödevde başlığı bekleyen harici kontrol zaman aşımına uğradı. Sonuç ekranında puanı ve cevabı kontrol eden tekrar, öğrenci ile öğretmende 1/1 ve London doğruladı.
 - Arşivleme ve kalıcı silme süreci, açık demo bireysel oturumunu iki ayrı denemede giriş ekranına döndürdü. Pratik rotası kapalı. Chrome için kullanılan yerel Functions emülatörü, hedef Node 22 yerine bilgisayardaki Node 24 ile çalıştı. Canlı test veya yayın yapılmadı.
+
+## B3 · Sunucu ilk tur · 27 Aralık 2026
+
+`cc0fbf0` üzerinde ilk turda 90 dosyada 761/761 geçti. [B3 emülatör testleri](tests/b3_reading_emulator.test.cjs) 10/10. Bireysel pilota yalnızca ayrı demo projesinde izin verildi. Chrome'da kurumsal öğrenci taslak geri yüklemesi ve teslimi geçti, öğretmen aynı 1/1 sonucunu gördü.

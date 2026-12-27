@@ -24,7 +24,10 @@ function validateReadingChoices(source) {
     throw new HttpsError('failed-precondition', 'Reading questions are missing.')
   }
   for (const q of source.questions) {
-    if (q?.type !== 'mcq' || q.mode !== 'multi') continue
+    if (!q || typeof q !== 'object' || Array.isArray(q)) {
+      throw new HttpsError('failed-precondition', 'Invalid Reading question.')
+    }
+    if ((q?.type || 'mcq') !== 'mcq' || q.mode !== 'multi') continue
     const keys = q.answers
     if (!Array.isArray(keys) || keys.length !== 2 || new Set(keys).size !== 2 ||
         !Array.isArray(q.options) || keys.some(key => typeof key !== 'string' ||
@@ -40,7 +43,7 @@ function publicReading(source) {
   validateReadingChoices(source)
   const safe = stripKeys(sanitizeReading(source))
   safe.questions.forEach((q, index) => {
-    if (q.type === 'mcq' && q.mode === 'multi') {
+    if ((q.type || 'mcq') === 'mcq' && q.mode === 'multi') {
       q.answerCount = source.questions[index].answers.length
     }
   })

@@ -23,3 +23,7 @@ Reading teslimi doğrulanamazsa sayaç işlemeye devam ediyor. Süre sonunda yan
 ## B2 · 27 Aralık 2026
 
 Bireysel profil, paket, öğrenciye özel hak ve bağımsız Reading kaynağı için sunucu kontrolleri eklendi. Arşivli veya silinmekte olan öğrenciye erişim kapatıldı. Puanlamada okulun çoklu seçim kuralı kullanılıyor. Bozuk iki seçimli soru anahtarları reddediliyor. Okuldaki teslim uyarısı bağlantı hatası ile erişim reddini ayırıyor. Okul verileri, teslim işlevi ve güvenlik kuralları değişmedi. Bireysel pratik ve ödeme kapalı.
+
+## B3 · Sunucu · 27 Aralık 2026
+
+Bireysel Reading için hazırlık, tek hakla başlatma, ayrı içerik kopyası, sürümlü taslak, doğrulamalı sekme devri, son onaylı cevapları teslim etme ve gerekçeli tek iade eklendi. Pilot seçimi eksikse yeni başlangıç kapalı. Okulun sınav ve teslim kodu değişmedi.

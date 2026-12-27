@@ -2781,7 +2781,9 @@ const STUDENT_PERMANENT_DELETE_COLLECTIONS = [
   { name: 'aiWritingEvaluations', fields: ['uid', 'studentId'] },
   // P4D: permanent deletion also removes independent learning access and attempts.
   { name: 'selfStudyEntitlements', fields: ['userId'] },
-  { name: 'selfStudyAttempts', fields: ['userId'] }
+  { name: 'selfStudyAttempts', fields: ['userId'] },
+  { name: 'selfStudyReadingSlots', fields: ['userId'] },
+  { name: 'selfStudyReadingSources', fields: ['userId'] }
 ]
 
 // Canonical assignment membership lives in studentAccess, but old source/class
@@ -7754,6 +7756,7 @@ exports.getCompletedMockReview = onCall(async request => {
 Object.assign(exports, require('./lib/masterContent'))
 // P4D: Independent package catalog, manual entitlements and learner practice.
 Object.assign(exports, require('./lib/selfStudyPackages'))
+Object.assign(exports, require('./lib/selfStudyReading'))
 
 // P5A-1: Default-off, institution-only AI Writing pilot access and credit grants.
 // AI model calls and credit consumption will be added only in P5A-2 after tests.
