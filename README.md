@@ -1,6 +1,10 @@
 # MAXIMA IELTS Tracker
 
-Aktif geliştirme klasörü. Uygulama kaynakları 3 Kasım 2026 tarihinde yayımlanan sürümle eşitlenmiştir.
+Maxima Individual çalışmalarına [HANDOFF.md](HANDOFF.md) dosyasından başlayın. `node tools/handoff.mjs` ile yerel durumu kontrol edin. [Ortak çalışma usulü](PROJECT_STATUS.md) bu geliştirme dalı için geçerlidir.
+
+## Tarihsel kurumsal sürüm notları
+
+Aşağıdaki notlar eski sürümü anlatır. Uygulama kaynakları 3 Kasım 2026 tarihinde yayımlanan sürümle eşitlenmiştir.
 
 Canlı uygulama: https://ielts-tracker-lemon.vercel.app
 
@@ -20,7 +24,7 @@ Uygulama kodu yayımlanan sürümle aynıdır. AI Writing kelime sınırı testl
 4 Kasım 2026 tarihinde güncellenmiş ve ilgili 164 kontrol geçmiştir. Ayrıntılar
 `PROJECT_STATUS.json` içinde kayıtlıdır.
 
-## Manuel değişiklik ve yayın
+## Kurumsal ana dalda manuel değişiklik ve yayın
 
 1. Değişiklik öncesi `git pull --ff-only` ile güncel `main` dalını alın.
 2. Dosyaları düzenleyin; `npm run build` ile derlemeyi kontrol edin.
