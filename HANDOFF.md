@@ -15,7 +15,8 @@
 | Web (`main`) | `854ae3e` | `342ab6b` |
 | `submitReadingSecure`, `submitListeningSecure` | `342ab6b` | `2771159` |
 | `selfStudyReading` | `342ab6b` | `0a36ef9` |
-| Diğer 97 işlev | Karışık, 43 tanesinin kaynağı bilinmiyor | Toplu işlev yayını yapma |
+| `submitMockSecure` | `e36a638` | `79df4bc`, iki `MAXIMA_AI_WRITING_*` ayarıyla |
+| Diğer 96 işlev | Karışık, 43 tanesinin kaynağı bilinmiyor | Toplu işlev yayını yapma |
 
 - Pilot anahtarı açık, izinli tek sınav Padel. Hak yalnızca deneme hesabında ve kullanıldı, yani şu an yeni sınav başlatabilecek kimse yok. Ödeme kapalı.
 - Kapatmak için Firebase konsolunda `selfStudySettings/readingPilot` belgesinin `enabled` değeri `false` yapılır.
@@ -34,7 +35,7 @@ Kapsam `cc0fbf0..854ae3e`. Yalnızca oku. Sahiplik alma, dosya değiştirme, yay
 
 ## Açık işler
 
-- **Deneme sınavı puanlaması.** `submitMockSecure` yayına hazır, kullanıcı onayı bekliyor. Canlı kaynağı `79df4bc`, ayarların korunduğu yayın yolu [pilot planında](B6_PILOT.md). Yayınlanana kadar deneme sınavında İ/ı ile yazılan cevap puan almaz, ama inceleme ekranı "Correct" gösterebilir.
+- **Deneme sınavı puanlaması.** Canlıda düzeltildi. Yeni sürümle canlıda henüz bir deneme sınavı teslim edilmedi. Eski puanlar değişmez, eski bir "İnsects" cevabı incelemede "Correct" görünürken puanı eski kalabilir.
 - **Hesap silme işlevleri.** `permanentlyDeleteManagedUser` ve `getManagedUserDeletionPreview` güncellemesi ayrı yayın. Canlı kaynakları da `79df4bc`.
 - **Küçük konular.** iPhone'da klavye açıkken süre görünmüyor. Writing kutuları iPhone'da sayfayı büyütebilir. İki şıklı soruda biri doğruyken inceleme "Wrong" yazıyor, puan doğru.
 - **Denenmeyenler.** Android klavyesi, deneme sınavı ekranı tarayıcıda, canlıda yoğun kullanım, boş ekran koruması Safari'de.

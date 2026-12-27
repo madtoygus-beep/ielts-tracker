@@ -67,3 +67,7 @@ Reading ve Listening'de Türkçe klavyeyle yazılan İ ve ı harfleri artık pua
 ## Yayın sonrası boş ekran · 27 Aralık 2026
 
 Yeni sürüm yayınlanırken açık kalan sayfa artık boş ekranda kalmıyor. Kendini bir kez yeniliyor, açılamazsa yenileme düğmesi gösteriyor. Bütün hesap türleri için geçerli. `854ae3e` olarak canlıya yayınlandı.
+
+## Deneme sınavı puanlaması · 28 Aralık 2026
+
+Deneme sınavında Türkçe klavyeyle yazılan İ ve ı harfleri artık puan kaybettirmiyor. `submitMockSecure` canlıda, eski puanlar değişmedi.
