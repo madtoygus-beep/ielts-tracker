@@ -1,13 +1,12 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   signInWithCustomToken,
   signInWithEmailAndPassword,
   signOut
 } from 'firebase/auth'
-import { doc, getDoc } from 'firebase/firestore'
 import { httpsCallable } from 'firebase/functions'
-import { getDownloadURL, ref as storageRef } from 'firebase/storage'
-import { auth, db, functions, storage } from '../firebase'
+import { auth, functions } from '../firebaseCore'
+import { loadProfileReader } from '../services/accountProfile'
 import { sendPasswordResetEmail } from '../services/authEmailService'
 import { useNavigate } from 'react-router-dom'
 
@@ -56,7 +55,7 @@ const defaultBranding = schoolId => ({
 
 export default function Login() {
   const [loginMode, setLoginMode] = useState('email')
-  const [loginModeTouched, setLoginModeTouched] = useState(false)
+  const loginModeTouched = useRef(false)
   const [email, setEmail] = useState('')
   const [schoolId, setSchoolId] = useState(initialSchoolCode)
   const [username, setUsername] = useState('')
@@ -73,17 +72,17 @@ export default function Login() {
   const cleanSchoolId = normalizeSchoolCode(schoolId)
   const cleanUsername = username.trim().toLowerCase()
 
+  const handleSchoolChange = event => {
+    const code = normalizeSchoolCode(event.target.value)
+    if (code === cleanSchoolId) return
+    setSchoolId(code)
+    setBranding(emptyBranding(code))
+    setBrandingLoading(false)
+  }
+
   useEffect(() => {
     const code = cleanSchoolId
-    if (code.length < 2) {
-      setBranding(emptyBranding(code))
-      return undefined
-    }
-
-    setBranding(current => {
-      if (current.schoolId === code && current.resolved) return current
-      return emptyBranding(code)
-    })
+    if (code.length < 2) return
 
     let active = true
     const timer = window.setTimeout(async () => {
@@ -103,7 +102,9 @@ export default function Login() {
 
         if (next.logoPath) {
           try {
-            logoUrl = await getDownloadURL(storageRef(storage, next.logoPath))
+            const { getSchoolLogoUrl } = await import('../firebaseStorage')
+            if (!active) return
+            logoUrl = await getSchoolLogoUrl(next.logoPath)
           } catch (logoError) {
             console.warn('Institution logo could not be loaded:', logoError)
           }
@@ -130,7 +131,7 @@ export default function Login() {
 
         setBranding(nextBranding)
 
-        if (!loginModeTouched && nextBranding.loginPreference !== 'both') {
+        if (!loginModeTouched.current && nextBranding.loginPreference !== 'both') {
           setLoginMode(nextBranding.loginPreference)
         }
       } catch (brandingError) {
@@ -145,7 +146,7 @@ export default function Login() {
       active = false
       window.clearTimeout(timer)
     }
-  }, [cleanSchoolId, loginModeTouched])
+  }, [cleanSchoolId])
 
   const safelySignOut = async () => {
     try {
@@ -155,9 +156,7 @@ export default function Login() {
     }
   }
 
-  const finishAuthorizedLogin = async uid => {
-    const snap = await getDoc(doc(db, 'users', uid))
-
+  const finishAuthorizedLogin = async snap => {
     if (!snap.exists()) {
       await safelySignOut()
       setError('User profile not found. Please contact support or your institution administrator.')
@@ -244,6 +243,7 @@ export default function Login() {
     setError('')
     setMessage('')
 
+    if (loading) return
     if (!password) {
       setError('Please enter your password.')
       return
@@ -262,6 +262,12 @@ export default function Login() {
     setLoading(true)
 
     try {
+      // Load the profile reader before changing auth state, even with autofill.
+      const readAccountProfile = await loadProfileReader()
+      if (!readAccountProfile) {
+        setError('Could not load sign-in. Refresh this page and try again.')
+        return
+      }
       let result
 
       if (loginMode === 'username') {
@@ -285,7 +291,7 @@ export default function Login() {
         )
       }
 
-      await finishAuthorizedLogin(result.user.uid)
+      await finishAuthorizedLogin(await readAccountProfile(result.user.uid))
     } catch (err) {
       console.error('Login failed:', err)
 
@@ -315,7 +321,7 @@ export default function Login() {
 
   const switchMode = mode => {
     setLoginMode(mode)
-    setLoginModeTouched(true)
+    loginModeTouched.current = true
     setError('')
     setMessage('')
     setPassword('')
@@ -387,7 +393,7 @@ export default function Login() {
                 placeholder="School code (example: maxima)"
                 type="text"
                 value={schoolId}
-                onChange={e => setSchoolId(normalizeSchoolCode(e.target.value))}
+                onChange={handleSchoolChange}
                 autoCapitalize="none"
                 autoCorrect="off"
                 onKeyDown={e => {
@@ -455,6 +461,7 @@ export default function Login() {
               value={password}
               onChange={e => setPassword(e.target.value)}
               autoComplete="current-password"
+              onFocus={loadProfileReader}
               onKeyDown={e => {
                 if (e.key === 'Enter') handleLogin()
               }}

@@ -1,5 +1,5 @@
 import { sendPasswordResetEmail as firebaseSendPasswordResetEmail } from 'firebase/auth'
-import { auth } from '../firebase'
+import { auth } from '../firebaseCore'
 
 // P2A email provider boundary.
 // New admin-created accounts receive a Firebase password-reset link as their

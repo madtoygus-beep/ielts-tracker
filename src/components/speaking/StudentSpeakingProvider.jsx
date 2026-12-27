@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { onAuthStateChanged } from 'firebase/auth'
-import { auth } from '../../firebase'
+import { auth } from '../../firebaseCore'
 import { StudentSpeakingContext } from '../../contexts/StudentSpeakingContext'
 import { createStudentSpeakingLibrary } from '../../services/studentSpeakingLibrary'
 

@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { createUserWithEmailAndPassword, deleteUser, signOut } from 'firebase/auth'
 import { httpsCallable } from 'firebase/functions'
-import { doc, getDoc } from 'firebase/firestore'
 import { useNavigate } from 'react-router-dom'
-import { auth, db, functions } from '../firebase'
+import { auth, functions } from '../firebaseCore'
+import { loadProfileReader } from '../services/accountProfile'
 
 const createIndividualProfileCall = httpsCallable(functions, 'createIndividualProfile')
 
@@ -18,6 +18,7 @@ export default function Signup() {
   const [error, setError] = useState('')
 
   const handleSignup = async () => {
+    if (loading) return
     const cleanName = name.trim()
     const cleanEmail = email.trim().toLowerCase()
     const cleanTargetBand = targetBand === '' ? null : Number(targetBand)
@@ -55,8 +56,15 @@ export default function Signup() {
 
     setLoading(true)
     let createdUser = null
+    let readAccountProfile
 
     try {
+      // Have the rollback check ready before creating an Auth account.
+      readAccountProfile = await loadProfileReader()
+      if (!readAccountProfile) {
+        setError('Could not load sign-up. Refresh this page and try again.')
+        return
+      }
       const credential = await createUserWithEmailAndPassword(auth, cleanEmail, password)
       createdUser = credential.user
 
@@ -71,7 +79,7 @@ export default function Signup() {
 
       if (createdUser) {
         try {
-          const profileSnap = await getDoc(doc(db, 'users', createdUser.uid))
+          const profileSnap = await readAccountProfile(createdUser.uid)
           const existingProfile = profileSnap.exists() ? (profileSnap.data() || {}) : null
           if (
             existingProfile &&
@@ -166,6 +174,7 @@ export default function Signup() {
             value={password}
             onChange={e => setPassword(e.target.value)}
             autoComplete="new-password"
+            onFocus={loadProfileReader}
           />
           <input
             className="border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-purple-400"

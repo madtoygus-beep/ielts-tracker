@@ -1,10 +1,11 @@
 import { lazy, Suspense } from 'react'
 import SiteAnalytics from './components/SiteAnalytics'
-import StudentAttemptBoundary from './components/StudentAttemptBoundary'
-import StudentSpeakingProvider from './components/speaking/StudentSpeakingProvider'
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import Landing from './pages/Landing'
+import { BrowserRouter, Routes, Route, Navigate, Outlet } from 'react-router-dom'
 
-const Landing = lazy(() => import('./pages/Landing'))
+const StudentSpeakingProvider = lazy(() => import('./components/speaking/StudentSpeakingProvider'))
+const StudentAttemptBoundary = lazy(() => import('./components/StudentAttemptBoundary'))
+
 const Login = lazy(() => import('./pages/Login'))
 const Signup = lazy(() => import('./pages/Signup'))
 
@@ -61,60 +62,62 @@ function PageLoader() {
 function App() {
   return (
     <BrowserRouter>
-      <StudentSpeakingProvider>
       <Suspense fallback={<PageLoader />}>
         <Routes>
           <Route path="/" element={<Landing />} />
           <Route path="/login" element={<Login />} />
           <Route path="/signup" element={<Signup />} />
 
-          <Route path="/student" element={<StudentDashboard />} />
-          <Route path="/self-study" element={<SelfStudyDashboard />} />
-          {/* P4D interim checkpoint: incomplete individual practice is disabled.
-              Preserve the prototype file; direct/bookmarked links return to the protected learner dashboard. */}
-          <Route path="/self-study/practice/:masterId" element={<Navigate to="/self-study" replace />} />
-          <Route path="/self-study-manager" element={<SelfStudyManagerDashboard />} />
-          <Route path="/teacher" element={<TeacherDashboard />} />
-          <Route path="/admin" element={<AdminDashboard />} />
+          {/* Keep one library across dashboard and exam navigation without booting
+              the signed-in session on public pages. */}
+          <Route element={<StudentSpeakingProvider><Outlet /></StudentSpeakingProvider>}>
+            <Route path="/student" element={<StudentDashboard />} />
+            <Route path="/self-study" element={<SelfStudyDashboard />} />
+            {/* P4D interim checkpoint: incomplete individual practice is disabled.
+                Preserve the prototype file; direct/bookmarked links return to the protected learner dashboard. */}
+            <Route path="/self-study/practice/:masterId" element={<Navigate to="/self-study" replace />} />
+            <Route path="/self-study-manager" element={<SelfStudyManagerDashboard />} />
+            <Route path="/teacher" element={<TeacherDashboard />} />
+            <Route path="/admin" element={<AdminDashboard />} />
 
-          {import.meta.env.DEV && <Route path="/speaking-preview" element={<SpeakingPreview />} />}
-          {import.meta.env.DEV && <Route path="/speaking-library-preview" element={<SpeakingLibraryPreview />} />}
-          {import.meta.env.DEV && <Route path="/student-speaking-preview" element={<StudentSpeakingPreview />} />}
-          {import.meta.env.DEV && <Route path="/mock-speaking-preview" element={<MockSpeakingPreview />} />}
-          {import.meta.env.DEV && <Route path="/attempt-restart-preview" element={<AttemptRestartPreview />} />}
-          <Route path="/speaking" element={<SpeakingWorkspace />} />
-          <Route path="/create-reading" element={<CreateReading />} />
-          <Route path="/edit-reading/:id" element={<CreateReading />} />
-          <Route path="/do-reading/:id" element={<StudentAttemptBoundary contentType="reading"><DoReading /></StudentAttemptBoundary>} />
+            {import.meta.env.DEV && <Route path="/speaking-preview" element={<SpeakingPreview />} />}
+            {import.meta.env.DEV && <Route path="/speaking-library-preview" element={<SpeakingLibraryPreview />} />}
+            {import.meta.env.DEV && <Route path="/student-speaking-preview" element={<StudentSpeakingPreview />} />}
+            {import.meta.env.DEV && <Route path="/mock-speaking-preview" element={<MockSpeakingPreview />} />}
+            {import.meta.env.DEV && <Route path="/attempt-restart-preview" element={<AttemptRestartPreview />} />}
+            <Route path="/speaking" element={<SpeakingWorkspace />} />
+            <Route path="/create-reading" element={<CreateReading />} />
+            <Route path="/edit-reading/:id" element={<CreateReading />} />
+            <Route path="/do-reading/:id" element={<StudentAttemptBoundary contentType="reading"><DoReading /></StudentAttemptBoundary>} />
 
-          <Route path="/create-writing" element={<CreateWriting />} />
-          <Route path="/edit-writing/:id" element={<CreateWriting />} />
-          <Route path="/do-writing/:id" element={<StudentAttemptBoundary contentType="writing"><DoWriting /></StudentAttemptBoundary>} />
+            <Route path="/create-writing" element={<CreateWriting />} />
+            <Route path="/edit-writing/:id" element={<CreateWriting />} />
+            <Route path="/do-writing/:id" element={<StudentAttemptBoundary contentType="writing"><DoWriting /></StudentAttemptBoundary>} />
 
-          <Route path="/create-listening" element={<CreateListening />} />
-          <Route path="/edit-listening/:id" element={<CreateListening />} />
-          <Route path="/do-listening/:id" element={<StudentAttemptBoundary contentType="listening"><DoListening /></StudentAttemptBoundary>} />
+            <Route path="/create-listening" element={<CreateListening />} />
+            <Route path="/edit-listening/:id" element={<CreateListening />} />
+            <Route path="/do-listening/:id" element={<StudentAttemptBoundary contentType="listening"><DoListening /></StudentAttemptBoundary>} />
 
-          <Route path="/create-mock" element={<CreateMockTest />} />
-          <Route path="/edit-mock/:id" element={<CreateMockTest />} />
-          <Route path="/do-mock/:id" element={<StudentAttemptBoundary contentType="mock"><DoMockTest /></StudentAttemptBoundary>} />
+            <Route path="/create-mock" element={<CreateMockTest />} />
+            <Route path="/edit-mock/:id" element={<CreateMockTest />} />
+            <Route path="/do-mock/:id" element={<StudentAttemptBoundary contentType="mock"><DoMockTest /></StudentAttemptBoundary>} />
 
-          <Route path="/create-vocabulary" element={<CreateVocabulary />} />
-          <Route path="/edit-vocabulary/:id" element={<CreateVocabulary />} />
-          <Route path="/do-vocabulary/:id" element={<StudentAttemptBoundary contentType="vocabulary"><DoVocabulary /></StudentAttemptBoundary>} />
+            <Route path="/create-vocabulary" element={<CreateVocabulary />} />
+            <Route path="/edit-vocabulary/:id" element={<CreateVocabulary />} />
+            <Route path="/do-vocabulary/:id" element={<StudentAttemptBoundary contentType="vocabulary"><DoVocabulary /></StudentAttemptBoundary>} />
 
-          <Route path="/teacher/classes" element={<ManageClasses />} />
-          <Route path="/admin/classes" element={<ManageClasses />} />
+            <Route path="/teacher/classes" element={<ManageClasses />} />
+            <Route path="/admin/classes" element={<ManageClasses />} />
 
-          <Route
-            path="/preview/:type/:id"
-            element={<TeacherPreview />}
-          />
+            <Route
+              path="/preview/:type/:id"
+              element={<TeacherPreview />}
+            />
+          </Route>
 
           <Route path="*" element={<NotFound />} />
         </Routes>
       </Suspense>
-      </StudentSpeakingProvider>
       <SiteAnalytics />
     </BrowserRouter>
   )
