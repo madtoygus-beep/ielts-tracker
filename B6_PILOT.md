@@ -23,13 +23,17 @@ Bu belge yayın izni değildir. Her canlı adım, kullanıcının sürümü ve h
 ## Canlı durum · 27 Aralık 2026, salt okunur kontrol
 
 - **Web:** `www.maximatracker.com` ana dosyaları `79e90f1` kaydının yerel derlemesiyle aynı özet adlarını taşıyor. GitHub `main` de `79e90f1`. Vercel panelindeki dağıtım kaydına bakılmadı.
-- **İşlevler:** 99 işlev, hepsi ACTIVE ve Node 22. Adları `79e90f1` ile aynı, `selfStudyReading` yok.
+- **İşlevler:** 99 işlev, hepsi ACTIVE ve Node 22. Adları `79e90f1` ile aynı, `selfStudyReading` bu kontrolde yoktu.
 - **İşlev sürümleri tek kayıttan değil.** Canlıda 21 ayrı sürüm var. 11 sürüm (44 işlev) bir Git kaydıyla eşleşti, 10 sürüm (55 işlev) eşleştirilemedi. Kullanıcı silme işlevleri de bunların arasında. Kaynakları bilinmiyor, bu yüzden toplu `--only functions` yayını yapılmaz.
 - **Okul teslimi:** `submitReadingSecure` canlıda `2771159` kaydından. İşlevin gövdesi yereldekiyle aynı ve yeni ekran aynı alanları gönderiyor.
 
+## Yayın kaydı
+
+- **27 Aralık 2026, 21.23 · 3. adım tamam.** `0a36ef9` sürümünden `selfStudyReading` `maxima-tracker` projesine yayınlandı. Yayın öncesi `selfStudySettings/readingPilot` belgesi yoktu, yani pilot kapalı. Sonrasında 100 işlev var, önceki 99 işlevin sürüm özetleri aynı. Oturumsuz dört çağrı 401 ile reddedildi, canlı siteden çağrı izni doğru. Oturumlu canlı deneme yapılmadı, bu 5. ve 7. adımın işi.
+
 ## Sıra
 
-1. **Yayın öncesi.** Çalışma ağacı temiz, `npm test` ve `npm run build` başarılı. Web'in hâlâ `79e90f1`, işlev listesinin hâlâ yukarıdaki 99 işlev olduğu yeniden doğrulanır. Farklıysa dur.
+1. **Yayın öncesi.** Çalışma ağacı temiz, `npm test` ve `npm run build` başarılı. Web'in hâlâ `79e90f1`, işlev listesinin beklenen halde olduğu yeniden doğrulanır. Farklıysa dur.
 2. **Pilot kapalı mı.** Firestore'da `selfStudySettings/readingPilot` belgesi yok veya `enabled` değeri `false`.
 3. **İşlev önce.** Web önce yayınlanırsa bütün bireysel öğrenciler panelde bağlantı uyarısı görür.
 

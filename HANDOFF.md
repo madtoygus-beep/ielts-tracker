@@ -2,11 +2,11 @@
 
 **Yayın sınırı** — Kullanıcı ilgili sürümü ve hedefi açıkça onaylamadan yayın yapma. “Devam”, test başarısı, kota devri ve eski yayın onayları izin sayılmaz. Bu kural Firebase, Vercel, üretime geri dönüş ve yayın tetikleyen Git gönderimleri için de geçerli. Onaysız çalışmayı yerel tut.
 
-**Son tamamlanan adım** — Self-Study Manager panelinde bireysel Reading denemeleri listeleniyor ve gerekçeli teknik iade yapılabiliyor (Claude Code, yerel). [Kapalı pilot planı](B6_PILOT.md) hazır. Pilot ayarı kapalı, ödeme kapalı. Git gönderimi ve yayın yok.
+**Son tamamlanan adım** — Self-Study Manager panelinde bireysel Reading denemeleri listeleniyor ve gerekçeli teknik iade yapılabiliyor (Claude Code, yerel). [Kapalı pilot planı](B6_PILOT.md) hazır. 27 Aralık 2026'da kullanıcı onayıyla `0a36ef9` sürümünden yalnızca `selfStudyReading` işlevi canlıya yayınlandı. Web yayını ve Git gönderimi yok. Pilot ayarı kapalı, ödeme kapalı.
 
-**Sıradaki iş** — Kapalı pilotun canlı adımları. Kullanıcının sürüm ve hedef için açık onayı, katılımcı ve sınav seçimi olmadan başlamaz. Yerelde pilotu engelleyen bilinen eksik yok.
+**Sıradaki iş** — [Pilot planının](B6_PILOT.md) 4. adımı, web yayını. İşlev onayı bunu kapsamaz, web için ayrı açık onay gerekir. Pilotun açılması da ayrı onay, katılımcı ve sınav seçimi ister. Yerelde pilotu engelleyen bilinen eksik yok.
 
-- Canlıda bireysel Reading işlevi ve ekranları yok. 27 Aralık salt okunur kontrolünde web `79e90f1` çıktı, canlı işlevler ise farklı kayıtlardan yayınlanmış. İlk yayın yalnızca `selfStudyReading` olmalı. Ayrıntı [pilot planında](B6_PILOT.md).
+- Canlıda işlev var, bireysel ekranlar yok. Web `79e90f1`. Diğer 99 işlev farklı kayıtlardan yayınlanmış, toplu işlev yayını yapma. Ayrıntı [pilot planında](B6_PILOT.md).
 - Pilot anahtarı ekrandan değil Firebase konsolundan değiştirilir. Gerçek telefon ve gerçek sınav içeriği denenmedi.
 - Teslim edilen denemede cevap anahtarı okuldaki gibi gösterilir. İade edilen denemede gösterilmez.
 

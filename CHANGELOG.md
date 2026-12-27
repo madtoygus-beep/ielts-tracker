@@ -47,3 +47,7 @@ Kapalı pilot için yayın sırası, durma koşulları ve geri dönüş planı y
 ## Yönetici iadesi · 27 Aralık 2026
 
 Self-Study Manager paneline Reading attempts sekmesi eklendi. Yönetici denemeleri arayabiliyor ve gerekçe yazarak teknik iade yapabiliyor. Okul kodu değişmedi. Yayın yapılmadı.
+
+## İlk canlı pilot adımı · 27 Aralık 2026
+
+Kullanıcı onayıyla `0a36ef9` sürümünden yalnızca `selfStudyReading` işlevi canlıya yayınlandı. Pilot kapalı, web ve diğer işlevler değişmedi.
