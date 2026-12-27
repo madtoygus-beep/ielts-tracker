@@ -220,11 +220,75 @@ function LegacyCascadeDialog({ state, onCancel, onConfirm }) {
   )
 }
 
+const isMockScore = item =>
+  item.source === 'mock_test' || item.source === 'mock' ||
+  Boolean(item.mockTestId) || Boolean(item.mockId)
+
+// Only the expanded learner needs a live score listener. Unmounting the row
+// drops both the subscription and its data, including when switching schools.
+function AdminMockHistory({ uid, onDelete }) {
+  const [mockScores, setMockScores] = useState(null)
+  const [failed, setFailed] = useState(false)
+
+  useEffect(() => onSnapshot(
+    query(collection(db, 'scores'), where('uid', '==', uid)),
+    snapshot => {
+      const rows = snapshot.docs.map(d => ({ ...d.data(), id: d.id }))
+        .filter(row => row.archived !== true && isMockScore(row))
+        .sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0))
+      setMockScores(rows)
+    },
+    () => setFailed(true)
+  ), [uid])
+
+  return (
+    <div className="border-t border-gray-100 px-5 py-4">
+      <h3 className="text-sm font-semibold text-gray-700 mb-1">Mock history</h3>
+      <p className="text-xs text-gray-400 mb-3">
+        Manual IELTS score logging is no longer used. This area shows mock scores only.
+      </p>
+      {(() => {
+        if (failed) return <p role="alert">Mock history could not load. Close and reopen to retry.</p>
+        if (!mockScores) return <p role="status">Loading mock history…</p>
+        if (mockScores.length === 0) {
+          return (
+            <p className="text-xs text-gray-400">
+              No visible mock scores yet. Use More actions to restore hidden results.
+            </p>
+          )
+        }
+        return (
+          <div className="flex flex-col gap-2">
+            {mockScores.map(s => (
+              <div key={s.id} className="flex items-center justify-between py-2 border-b border-gray-50 last:border-0">
+                <div>
+                  <p className="text-sm text-gray-700">{s.date || 'No date'}</p>
+                  {s.excludedFromStats === true && (
+                    <span className="text-[10px] font-semibold text-amber-700">Excluded from statistics</span>
+                  )}
+                  <p className="text-xs text-gray-400">
+                    L:{s.listening || '-'} R:{s.reading || '-'} W:{s.writing || 'Pending'} Overall:{s.overall || '-'}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <p className="text-lg font-bold text-purple-600">{s.overall || '-'}</p>
+                  <span title="Use the secure teacher Writing review flow; direct score edits are disabled" className="text-[11px] text-slate-400">Teacher review only</span>
+                  <button onClick={() => onDelete(s)} className="text-xs bg-red-50 hover:bg-red-100 text-red-500 px-2 py-1 rounded-lg">Delete</button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )
+      })()}
+    </div>
+  )
+}
+
 export default function AdminDashboard() {
 
   const [users, setUsers] = useState([])
 
-  const [scores, setScores] = useState({})
+
 
   const [search, setSearch] = useState('')
 
@@ -260,7 +324,7 @@ export default function AdminDashboard() {
 
   const [authChecking, setAuthChecking] = useState(true)
   const [usersLoadError, setUsersLoadError] = useState('')
-  const [scoresLoadError, setScoresLoadError] = useState('')
+
   const [adminSchoolId, setAdminSchoolId] = useState('')
 
   const [schools, setSchools] = useState([])
@@ -455,7 +519,7 @@ export default function AdminDashboard() {
 
     let unsubUsers = null
 
-    let unsubScores = null
+
 
     let active = true
 
@@ -471,13 +535,7 @@ export default function AdminDashboard() {
 
       }
 
-      if (unsubScores) {
 
-        unsubScores()
-
-        unsubScores = null
-
-      }
 
     }
 
@@ -486,6 +544,7 @@ export default function AdminDashboard() {
     const unsubAuth = onAuthStateChanged(auth, async currentUser => {
 
       cleanup()
+      setSelectedStudent(null)
 
 
 
@@ -571,62 +630,6 @@ export default function AdminDashboard() {
         })
 
 
-
-        unsubScores = onSnapshot(collection(db, 'scores'), snap => {
-          if (!active) return
-          setScoresLoadError('')
-
-          const groupedScores = {}
-
-
-
-          snap.docs.forEach(scoreDoc => {
-
-            const score = {
-
-              id: scoreDoc.id,
-
-              ...scoreDoc.data()
-
-            }
-
-
-
-            if (!score.uid || score.archived === true) return
-
-
-
-            if (!groupedScores[score.uid]) {
-
-              groupedScores[score.uid] = []
-
-            }
-
-
-
-            groupedScores[score.uid].push(score)
-
-          })
-
-
-
-          Object.keys(groupedScores).forEach(studentId => {
-
-            groupedScores[studentId].sort(
-
-              (a, b) => new Date(b.date || 0) - new Date(a.date || 0)
-
-            )
-
-          })
-
-
-
-          setScores(groupedScores)
-
-        }, () => {
-          if (active) setScoresLoadError('Results could not be refreshed. Displayed scores and statistics may be out of date. Reload this page to retry.')
-        })
 
       } catch (error) {
 
@@ -1922,15 +1925,7 @@ export default function AdminDashboard() {
 
 
 
-  const isMockScore = item =>
 
-    item.source === 'mock_test' ||
-
-    item.source === 'mock' ||
-
-    Boolean(item.mockTestId) ||
-
-    Boolean(item.mockId)
 
 
 
@@ -2739,11 +2734,10 @@ export default function AdminDashboard() {
           </header>
 
           <main className="max-w-[1480px] mx-auto px-4 sm:px-7 lg:px-9 py-7 sm:py-9 pb-20">
-            {(usersLoadError || scoresLoadError) && (
+            {usersLoadError && (
               <div role="alert" className="mb-6 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
                 <p className="font-semibold">Some information could not be refreshed</p>
                 {usersLoadError && <p className="mt-1">{usersLoadError}</p>}
-                {scoresLoadError && <p className="mt-1">{scoresLoadError}</p>}
                 <button type="button" onClick={() => window.location.reload()}
                   className="mt-3 rounded-lg border border-amber-400 px-3 py-1.5 font-medium hover:bg-amber-100">
                   Reload page
@@ -3769,84 +3763,7 @@ export default function AdminDashboard() {
 
 
                 {selectedStudent === u.id && (
-
-                  <div className="border-t border-gray-100 px-5 py-4">
-
-                    <h3 className="text-sm font-semibold text-gray-700 mb-1">Mock history</h3>
-
-                    <p className="text-xs text-gray-400 mb-3">
-
-                      Manual IELTS score logging is no longer used. This area shows mock scores only.
-
-                    </p>
-
-                    {(() => {
-
-                      const mockScores = (scores[u.id] || []).filter(isMockScore)
-
-
-
-                      if (mockScores.length === 0) {
-
-                        return (
-
-                          <p className="text-xs text-gray-400">
-
-                            No visible mock scores yet. Use More actions to restore hidden results.
-
-                          </p>
-
-                        )
-
-                      }
-
-
-
-                      return (
-
-                        <div className="flex flex-col gap-2">
-
-                          {mockScores.map(s => (
-
-                            <div key={s.id} className="flex items-center justify-between py-2 border-b border-gray-50 last:border-0">
-
-                              <div>
-
-                                <p className="text-sm text-gray-700">{s.date || 'No date'}</p>
-                                {s.excludedFromStats === true && (
-                                  <span className="text-[10px] font-semibold text-amber-700">Excluded from statistics</span>
-                                )}
-
-                                <p className="text-xs text-gray-400">
-
-                                  L:{s.listening || '-'} R:{s.reading || '-'} W:{s.writing || 'Pending'} Overall:{s.overall || '-'}
-
-                                </p>
-
-                              </div>
-
-                              <div className="flex items-center gap-2">
-
-                                <p className="text-lg font-bold text-purple-600">{s.overall || '-'}</p>
-
-                                <span title="Use the secure teacher Writing review flow; direct score edits are disabled" className="text-[11px] text-slate-400">Teacher review only</span>
-
-                                <button onClick={() => handleDeleteScore(s)} className="text-xs bg-red-50 hover:bg-red-100 text-red-500 px-2 py-1 rounded-lg">Delete</button>
-
-                              </div>
-
-                            </div>
-
-                          ))}
-
-                        </div>
-
-                      )
-
-                    })()}
-
-                  </div>
-
+                  <AdminMockHistory key={u.id} uid={u.id} onDelete={handleDeleteScore} />
                 )}
 
               </div>
@@ -4067,84 +3984,7 @@ export default function AdminDashboard() {
 
 
                 {selectedStudent === u.id && (
-
-                  <div className="border-t border-gray-100 px-5 py-4">
-
-                    <h3 className="text-sm font-semibold text-gray-700 mb-1">Mock history</h3>
-
-                    <p className="text-xs text-gray-400 mb-3">
-
-                      Manual IELTS score logging is no longer used. This area shows mock scores only.
-
-                    </p>
-
-                    {(() => {
-
-                      const mockScores = (scores[u.id] || []).filter(isMockScore)
-
-
-
-                      if (mockScores.length === 0) {
-
-                        return (
-
-                          <p className="text-xs text-gray-400">
-
-                            No visible mock scores yet. Use More actions to restore hidden results.
-
-                          </p>
-
-                        )
-
-                      }
-
-
-
-                      return (
-
-                        <div className="flex flex-col gap-2">
-
-                          {mockScores.map(s => (
-
-                            <div key={s.id} className="flex items-center justify-between py-2 border-b border-gray-50 last:border-0">
-
-                              <div>
-
-                                <p className="text-sm text-gray-700">{s.date || 'No date'}</p>
-                                {s.excludedFromStats === true && (
-                                  <span className="text-[10px] font-semibold text-amber-700">Excluded from statistics</span>
-                                )}
-
-                                <p className="text-xs text-gray-400">
-
-                                  L:{s.listening || '-'} R:{s.reading || '-'} W:{s.writing || 'Pending'} Overall:{s.overall || '-'}
-
-                                </p>
-
-                              </div>
-
-                              <div className="flex items-center gap-2">
-
-                                <p className="text-lg font-bold text-purple-600">{s.overall || '-'}</p>
-
-                                <span title="Use the secure teacher Writing review flow; direct score edits are disabled" className="text-[11px] text-slate-400">Teacher review only</span>
-
-                                <button onClick={() => handleDeleteScore(s)} className="text-xs bg-red-50 hover:bg-red-100 text-red-500 px-2 py-1 rounded-lg">Delete</button>
-
-                              </div>
-
-                            </div>
-
-                          ))}
-
-                        </div>
-
-                      )
-
-                    })()}
-
-                  </div>
-
+                  <AdminMockHistory key={u.id} uid={u.id} onDelete={handleDeleteScore} />
                 )}
 
               </div>

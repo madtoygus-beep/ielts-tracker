@@ -1,3 +1,4 @@
+import { planDashboardAttempts } from '../services/dashboardAttempts'
 import { speakingExamMinutes } from '../services/speakingExam'
 import StudentSpeakingAnalytics from '../components/speaking/StudentSpeakingAnalytics'
 import StudentSpeakingWorkspace from '../components/speaking/StudentSpeakingWorkspace'
@@ -570,417 +571,36 @@ import { formatHomeworkScore, savedObjectiveBand } from '../services/ieltsObject
   }
 
 
-  function useWritingAttemptStates(user, writings, submissions) {
-    const [attemptStates, setAttemptStates] = useState({})
-    const [attemptStatesLoading, setAttemptStatesLoading] = useState(false)
-
+  // All dashboard cards already subscribe to the same authorized summary,
+  // which refreshes on focus, visibility changes and the 90-second timer.
+  function useDashboardAttempts(user, type, items, submissions) {
+    const uid = user?.uid
+    const plan = useMemo(() => planDashboardAttempts(uid, type, items, submissions),
+      [uid, type, items, submissions])
+    const [resolved, setResolved] = useState(null)
     useEffect(() => {
+      if (!plan.pending.length) return
       let active = true
-      let loadVersion = 0
-
-      if (!user?.uid) {
-        setAttemptStates({})
-        setAttemptStatesLoading(false)
-        return () => {
-          active = false
+      Promise.all(plan.pending.map(async contentId => {
+        try {
+          const response = await getStudentSubmissionAttemptStateCall({ contentType: type, contentId })
+          return [contentId, response?.data || { open: false }]
+        } catch (error) {
+          console.warn(`Could not load ${type} attempt state for ${contentId}:`, error)
+          return [contentId, { open: false }]
         }
-      }
-
-      const submittedWritingIds = writings
-        .filter(writing =>
-          submissions.some(submission => submission.writingId === writing.id)
-        )
-        .map(writing => writing.id)
-        .filter(Boolean)
-
-      if (submittedWritingIds.length === 0) {
-        setAttemptStates({})
-        setAttemptStatesLoading(false)
-        return () => {
-          active = false
+      })).then(entries => {
+        if (active && auth.currentUser?.uid === uid) {
+          setResolved({ plan, states: { ...plan.closed, ...Object.fromEntries(entries) } })
         }
-      }
-
-      const loadAttemptStates = async () => {
-        const version = ++loadVersion
-        setAttemptStatesLoading(true)
-
-        const entries = await Promise.all(
-          submittedWritingIds.map(async contentId => {
-            try {
-              const response = await getStudentSubmissionAttemptStateCall({
-                contentType: 'writing',
-                contentId
-              })
-
-              return [contentId, response?.data || { open: false }]
-            } catch (error) {
-              console.warn(
-                `Could not load Writing attempt state for ${contentId}:`,
-                error
-              )
-
-              return [contentId, { open: false }]
-            }
-          })
-        )
-
-        if (!active || version !== loadVersion) return
-
-        setAttemptStates(Object.fromEntries(entries))
-        setAttemptStatesLoading(false)
-      }
-
-      loadAttemptStates()
-
-      const refreshOnFocus = () => {
-        loadAttemptStates()
-      }
-
-      window.addEventListener('focus', refreshOnFocus)
-
-      return () => {
-        active = false
-        loadVersion++
-        window.removeEventListener('focus', refreshOnFocus)
-      }
-    }, [user?.uid, writings, submissions])
-
-    return { attemptStates, attemptStatesLoading }
+      })
+      return () => { active = false }
+    }, [plan, type, uid])
+    return {
+      attemptStates: resolved?.plan === plan ? resolved.states : plan.closed,
+      attemptStatesLoading: plan.pending.length > 0 && resolved?.plan !== plan
+    }
   }
-
-
-
-  function useReadingAttemptStates(user, readings, submissions) {
-    const [attemptStates, setAttemptStates] = useState({})
-    const [attemptStatesLoading, setAttemptStatesLoading] = useState(false)
-
-    useEffect(() => {
-      let active = true
-      let loadVersion = 0
-
-      if (!user?.uid) {
-        setAttemptStates({})
-        setAttemptStatesLoading(false)
-        return () => {
-          active = false
-        }
-      }
-
-      const submittedReadingIds = readings
-        .filter(reading =>
-          submissions.some(submission => submission.readingId === reading.id)
-        )
-        .map(reading => reading.id)
-        .filter(Boolean)
-
-      if (submittedReadingIds.length === 0) {
-        setAttemptStates({})
-        setAttemptStatesLoading(false)
-        return () => {
-          active = false
-        }
-      }
-
-      const loadAttemptStates = async () => {
-        const version = ++loadVersion
-        setAttemptStatesLoading(true)
-
-        const entries = await Promise.all(
-          submittedReadingIds.map(async contentId => {
-            try {
-              const response = await getStudentSubmissionAttemptStateCall({
-                contentType: 'reading',
-                contentId
-              })
-
-              return [contentId, response?.data || { open: false }]
-            } catch (error) {
-              console.warn(
-                `Could not load Reading attempt state for ${contentId}:`,
-                error
-              )
-
-              return [contentId, { open: false }]
-            }
-          })
-        )
-
-        if (!active || version !== loadVersion) return
-
-        setAttemptStates(Object.fromEntries(entries))
-        setAttemptStatesLoading(false)
-      }
-
-      loadAttemptStates()
-
-      const refreshOnFocus = () => {
-        loadAttemptStates()
-      }
-
-      window.addEventListener('focus', refreshOnFocus)
-
-      return () => {
-        active = false
-        loadVersion++
-        window.removeEventListener('focus', refreshOnFocus)
-      }
-    }, [user?.uid, readings, submissions])
-
-    return { attemptStates, attemptStatesLoading }
-  }
-
-
-
-  function useListeningAttemptStates(user, listenings, submissions) {
-    const [attemptStates, setAttemptStates] = useState({})
-    const [attemptStatesLoading, setAttemptStatesLoading] = useState(false)
-
-    useEffect(() => {
-      let active = true
-      let loadVersion = 0
-
-      if (!user?.uid) {
-        setAttemptStates({})
-        setAttemptStatesLoading(false)
-        return () => {
-          active = false
-        }
-      }
-
-      const submittedListeningIds = listenings
-        .filter(listening =>
-          submissions.some(submission => submission.listeningId === listening.id)
-        )
-        .map(listening => listening.id)
-        .filter(Boolean)
-
-      if (submittedListeningIds.length === 0) {
-        setAttemptStates({})
-        setAttemptStatesLoading(false)
-        return () => {
-          active = false
-        }
-      }
-
-      const loadAttemptStates = async () => {
-        const version = ++loadVersion
-        setAttemptStatesLoading(true)
-
-        const entries = await Promise.all(
-          submittedListeningIds.map(async contentId => {
-            try {
-              const response = await getStudentSubmissionAttemptStateCall({
-                contentType: 'listening',
-                contentId
-              })
-
-              return [contentId, response?.data || { open: false }]
-            } catch (error) {
-              console.warn(
-                `Could not load Listening attempt state for ${contentId}:`,
-                error
-              )
-
-              return [contentId, { open: false }]
-            }
-          })
-        )
-
-        if (!active || version !== loadVersion) return
-
-        setAttemptStates(Object.fromEntries(entries))
-        setAttemptStatesLoading(false)
-      }
-
-      loadAttemptStates()
-
-      const refreshOnFocus = () => {
-        loadAttemptStates()
-      }
-
-      window.addEventListener('focus', refreshOnFocus)
-
-      return () => {
-        active = false
-        loadVersion++
-        window.removeEventListener('focus', refreshOnFocus)
-      }
-    }, [user?.uid, listenings, submissions])
-
-    return { attemptStates, attemptStatesLoading }
-  }
-
-
-  function useVocabularyAttemptStates(user, vocabularyTests, submissions) {
-    const [attemptStates, setAttemptStates] = useState({})
-    const [attemptStatesLoading, setAttemptStatesLoading] = useState(false)
-
-    useEffect(() => {
-      let active = true
-      let loadVersion = 0
-
-      if (!user?.uid) {
-        setAttemptStates({})
-        setAttemptStatesLoading(false)
-        return () => {
-          active = false
-        }
-      }
-
-      const submissionMatches = (submission, contentId) =>
-        [
-          submission?.vocabularyTestId,
-          submission?.vocabularyId,
-          submission?.testId,
-          submission?.homeworkId
-        ]
-          .map(normalizeId)
-          .includes(normalizeId(contentId))
-
-      const submittedVocabularyIds = vocabularyTests
-        .filter(test =>
-          submissions.some(submission => submissionMatches(submission, test.id))
-        )
-        .map(test => test.id)
-        .filter(Boolean)
-
-      if (submittedVocabularyIds.length === 0) {
-        setAttemptStates({})
-        setAttemptStatesLoading(false)
-        return () => {
-          active = false
-        }
-      }
-
-      const loadAttemptStates = async () => {
-        const version = ++loadVersion
-        setAttemptStatesLoading(true)
-
-        const entries = await Promise.all(
-          submittedVocabularyIds.map(async contentId => {
-            try {
-              const response = await getStudentSubmissionAttemptStateCall({
-                contentType: 'vocabulary',
-                contentId
-              })
-
-              return [contentId, response?.data || { open: false }]
-            } catch (error) {
-              console.warn(
-                `Could not load Vocabulary attempt state for ${contentId}:`,
-                error
-              )
-
-              return [contentId, { open: false }]
-            }
-          })
-        )
-
-        if (!active || version !== loadVersion) return
-
-        setAttemptStates(Object.fromEntries(entries))
-        setAttemptStatesLoading(false)
-      }
-
-      loadAttemptStates()
-
-      const refreshOnFocus = () => {
-        loadAttemptStates()
-      }
-
-      window.addEventListener('focus', refreshOnFocus)
-
-      return () => {
-        active = false
-        loadVersion++
-        window.removeEventListener('focus', refreshOnFocus)
-      }
-    }, [user?.uid, vocabularyTests, submissions])
-
-    return { attemptStates, attemptStatesLoading }
-  }
-
-
-  function useMockAttemptStates(user, mocks, submissions) {
-    const [attemptStates, setAttemptStates] = useState({})
-    const [attemptStatesLoading, setAttemptStatesLoading] = useState(false)
-
-    useEffect(() => {
-      let active = true
-      let loadVersion = 0
-
-      if (!user?.uid) {
-        setAttemptStates({})
-        setAttemptStatesLoading(false)
-        return () => {
-          active = false
-        }
-      }
-
-      const submittedMockIds = mocks
-        .filter(mock =>
-          submissions.some(submission => submission.mockTestId === mock.id)
-        )
-        .map(mock => mock.id)
-        .filter(Boolean)
-
-      if (submittedMockIds.length === 0) {
-        setAttemptStates({})
-        setAttemptStatesLoading(false)
-        return () => {
-          active = false
-        }
-      }
-
-      const loadAttemptStates = async () => {
-        const version = ++loadVersion
-        setAttemptStatesLoading(true)
-
-        const entries = await Promise.all(
-          submittedMockIds.map(async contentId => {
-            try {
-              const response = await getStudentSubmissionAttemptStateCall({
-                contentType: 'mock',
-                contentId
-              })
-
-              return [contentId, response?.data || { open: false }]
-            } catch (error) {
-              console.warn(
-                `Could not load Mock attempt state for ${contentId}:`,
-                error
-              )
-
-              return [contentId, { open: false }]
-            }
-          })
-        )
-
-        if (!active || version !== loadVersion) return
-
-        setAttemptStates(Object.fromEntries(entries))
-        setAttemptStatesLoading(false)
-      }
-
-      loadAttemptStates()
-
-      const refreshOnFocus = () => {
-        loadAttemptStates()
-      }
-
-      window.addEventListener('focus', refreshOnFocus)
-
-      return () => {
-        active = false
-        loadVersion++
-        window.removeEventListener('focus', refreshOnFocus)
-      }
-    }, [user?.uid, mocks, submissions])
-
-    return { attemptStates, attemptStatesLoading }
-  }
-
 
   function getStudentDisplayName(profile, user) {
     const rawName = profile?.name || profile?.fullName || user?.displayName || user?.email || 'Student'
@@ -1434,14 +1054,14 @@ import { formatHomeworkScore, savedObjectiveBand } from '../services/ieltsObject
       )
     }, [user])
 
-    const { attemptStates: readingAttemptStates } = useReadingAttemptStates(
-      user,
+    const { attemptStates: readingAttemptStates } = useDashboardAttempts(
+      user, 'reading',
       readings,
       readingSubmissions
     )
 
-    const { attemptStates: listeningAttemptStates } = useListeningAttemptStates(
-      user,
+    const { attemptStates: listeningAttemptStates } = useDashboardAttempts(
+      user, 'listening',
       listenings,
       listeningSubmissions
     )
@@ -1714,8 +1334,8 @@ import { formatHomeworkScore, savedObjectiveBand } from '../services/ieltsObject
       )
     }, [user])
 
-    const { attemptStates, attemptStatesLoading } = useReadingAttemptStates(
-      user,
+    const { attemptStates, attemptStatesLoading } = useDashboardAttempts(
+      user, 'reading',
       readings,
       submissions
     )
@@ -1895,8 +1515,8 @@ import { formatHomeworkScore, savedObjectiveBand } from '../services/ieltsObject
       )
     }, [user])
 
-    const { attemptStates, attemptStatesLoading } = useListeningAttemptStates(
-      user,
+    const { attemptStates, attemptStatesLoading } = useDashboardAttempts(
+      user, 'listening',
       listenings,
       submissions
     )
@@ -2457,8 +2077,8 @@ import { formatHomeworkScore, savedObjectiveBand } from '../services/ieltsObject
         .map(normalizeId)
         .includes(normalizeId(vocabularyTestId))
 
-    const { attemptStates, attemptStatesLoading } = useVocabularyAttemptStates(
-      user,
+    const { attemptStates, attemptStatesLoading } = useDashboardAttempts(
+      user, 'vocabulary',
       vocabularyTests,
       submissions
     )
@@ -2765,8 +2385,8 @@ import { formatHomeworkScore, savedObjectiveBand } from '../services/ieltsObject
       )
     }, [user])
 
-    const { attemptStates, attemptStatesLoading } = useMockAttemptStates(
-      user,
+    const { attemptStates, attemptStatesLoading } = useDashboardAttempts(
+      user, 'mock',
       mocks,
       submissions
     )
@@ -3350,8 +2970,8 @@ import { formatHomeworkScore, savedObjectiveBand } from '../services/ieltsObject
       )
     }, [user])
 
-    const { attemptStates, attemptStatesLoading } = useWritingAttemptStates(
-      user,
+    const { attemptStates, attemptStatesLoading } = useDashboardAttempts(
+      user, 'writing',
       writings,
       submissions
     )
@@ -3723,32 +3343,32 @@ import { formatHomeworkScore, savedObjectiveBand } from '../services/ieltsObject
     const [vocabularySubmissions, setVocabularySubmissions] = useState([])
     const [mockSubmissions, setMockSubmissions] = useState([])
 
-    const { attemptStates: readingAttemptStates } = useReadingAttemptStates(
-      user,
+    const { attemptStates: readingAttemptStates } = useDashboardAttempts(
+      user, 'reading',
       readings,
       readingSubmissions
     )
 
-    const { attemptStates: writingAttemptStates } = useWritingAttemptStates(
-      user,
+    const { attemptStates: writingAttemptStates } = useDashboardAttempts(
+      user, 'writing',
       writings,
       writingSubmissions
     )
 
-    const { attemptStates: listeningAttemptStates } = useListeningAttemptStates(
-      user,
+    const { attemptStates: listeningAttemptStates } = useDashboardAttempts(
+      user, 'listening',
       listenings,
       listeningSubmissions
     )
 
-    const { attemptStates: vocabularyAttemptStates } = useVocabularyAttemptStates(
-      user,
+    const { attemptStates: vocabularyAttemptStates } = useDashboardAttempts(
+      user, 'vocabulary',
       vocabularyTests,
       vocabularySubmissions
     )
 
-    const { attemptStates: mockAttemptStates } = useMockAttemptStates(
-      user,
+    const { attemptStates: mockAttemptStates } = useDashboardAttempts(
+      user, 'mock',
       mocks,
       mockSubmissions
     )

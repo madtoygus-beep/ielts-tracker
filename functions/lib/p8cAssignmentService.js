@@ -60,7 +60,9 @@ function createP8CAssignmentService({
     const managerRef = db.doc(`users/${manager.uid}`)
     const policyRef = ['writing','mock'].includes(input.contentType)
       ? db.doc(`aiWritingSponsoredPolicies/${input.contentType}_${input.contentId}`) : null
-    const studentRefs = input.changes.map(change => db.doc(`users/${change.studentId}`))
+    // Removed students may have left the school. Only additions need a profile.
+    const additions = input.changes.filter(change => change.assigned)
+    const studentRefs = additions.map(change => db.doc(`users/${change.studentId}`))
     const accessRefs = input.changes.map(change =>
       db.doc(`studentAccess/${studentAccessId(change.studentId, input.contentType, input.contentId)}`))
 
@@ -72,12 +74,10 @@ function createP8CAssignmentService({
       if (!source || source.deleted === true) fail('not-found', 'Assignment source is not available.')
       const schoolId = schoolIdOf(source)
       const schoolRef = db.doc(`schools/${schoolId}`)
-      const reads = await Promise.all([
-        tx.get(managerRef), tx.get(schoolRef),
-        ...(policyRef ? [tx.get(policyRef)] : []),
-        ...studentRefs.map(ref => tx.get(ref)),
-        ...accessRefs.map(ref => tx.get(ref))
-      ])
+      // One transactional batch read instead of two separate RPCs per learner.
+      // The order of getAll snapshots matches the input references.
+      const reads = await tx.getAll(managerRef, schoolRef,
+        ...(policyRef ? [policyRef] : []), ...studentRefs, ...accessRefs)
       const freshManagerProfile = dataOf(reads[0])
       if (!freshManagerProfile || !['admin','teacher'].includes(freshManagerProfile.role) ||
           freshManagerProfile.status !== 'approved' || freshManagerProfile.deleted === true ||
@@ -133,7 +133,7 @@ function createP8CAssignmentService({
       }
       let offset = 2
       const oldPolicy = policyRef ? dataOf(reads[offset++]) : null
-      const studentSnaps = reads.slice(offset, offset + studentRefs.length)
+      const studentSnaps = new Map(additions.map((change, i) => [change.studentId, reads[offset + i]]))
       const accessSnaps = reads.slice(offset + studentRefs.length)
       const planned = []
       const removedIds = new Set()
@@ -153,7 +153,7 @@ function createP8CAssignmentService({
           fail('failed-precondition', 'Another editor changed an assignment. Refresh before saving again.')
         }
         if (change.assigned) {
-          const profile = dataOf(studentSnaps[i])
+          const profile = dataOf(studentSnaps.get(change.studentId))
           if (source.archived === true || !profile || profile.role !== 'student' ||
               profile.status !== 'approved' || profile.deleted === true ||
               profile.archived === true || profile.permanentDeleteInProgress === true ||

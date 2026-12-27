@@ -79,12 +79,12 @@ function ReviewAiSummary({ item, context, teacherBand = null }) {
 
 const DEFAULT_SCHOOL_ID = 'maxima'
 
-const getContentStudentAccessCall = httpsCallable(functions, 'getContentStudentAccess')
-const getManagedContentStudentAccessSnapshotCall = httpsCallable(
-  functions,
-  'getManagedContentStudentAccessSnapshot'
-)
+// One callable serves the library and assignment editor, including the first save.
 const setContentStudentAccessCall = httpsCallable(functions, 'setContentStudentAccess')
+const getContentStudentAccessCall = ({ contentType, contentId }) =>
+  setContentStudentAccessCall({ operation: 'read', contentType, contentId })
+const getManagedContentStudentAccessSnapshotCall = ({ items }) =>
+  setContentStudentAccessCall({ operation: 'snapshot', items })
 const duplicatePrivateListeningContentCall = httpsCallable(
   functions, 'duplicatePrivateListeningContent', { timeout: 120000 }
 )
@@ -622,6 +622,8 @@ export default function TeacherDashboard() {
   const [vocabularySubmissions, setVocabularySubmissions] = useState([])
   const [assignmentStudentIdsByContent, setAssignmentStudentIdsByContent] = useState({})
   const assignmentSnapshotRequestRef = useRef(0)
+  const assignmentRefreshByKey = useRef(new Map())
+  const assignmentEditorRequest = useRef(0)
   const assignmentRemovalQueueRef = useRef(new Map())
 
   const [teacherMessages, setTeacherMessages] = useState([])
@@ -849,10 +851,36 @@ export default function TeacherDashboard() {
     )
   }
 
+  // A single homework save must not wait for the entire library. Reconcile
+  // other editors' changes on just that item after the transaction commits.
+  const refreshOneAssignment = async key => {
+    const owner = user?.uid
+    const separator = key.indexOf(':')
+    const contentType = key.slice(0, separator)
+    const contentId = key.slice(separator + 1)
+    const request = {}
+    assignmentRefreshByKey.current.set(key, request)
+    const current = () => auth.currentUser?.uid === owner &&
+      assignmentRefreshByKey.current.get(key) === request
+    try {
+      const { data } = await getContentStudentAccessCall({ contentType, contentId })
+      if (!current()) return
+      if (!data?.ok || !Array.isArray(data.studentIds)) throw Error('Invalid assignment list.')
+      setAssignmentStudentIdsByContent(previous => ({
+        ...previous, [key]: [...new Set(data.studentIds.filter(Boolean))]
+      }))
+    } catch (error) {
+      if (!current()) return
+      console.warn('Assignment refresh failed', error)
+      setDashboardDataError('The latest assignment list could not be refreshed. Reopen the assignment to check it.')
+    }
+  }
+
   const refreshCanonicalAssignmentSnapshot = async () => {
     if (!user || !profile) return
 
     const requestId = ++assignmentSnapshotRequestRef.current
+    const versions = new Map(assignmentRefreshByKey.current)
     const items = [
       ...readings.map(item => ({ contentType: 'reading', contentId: item.id })),
       ...writings.map(item => ({ contentType: 'writing', contentId: item.id })),
@@ -869,13 +897,17 @@ export default function TeacherDashboard() {
     }
 
     try {
-      const result = await getManagedContentStudentAccessSnapshotCall({ items })
+      const assignments = []
+      // The callable accepts at most 400 items per request.
+      for (let index = 0; index < items.length; index += 400) {
+        const result = await getManagedContentStudentAccessSnapshotCall({ items: items.slice(index, index + 400) })
+        if (requestId !== assignmentSnapshotRequestRef.current) return
+        if (!result.data?.ok || !Array.isArray(result.data.assignments)) throw Error('Invalid assignment snapshot.')
+        assignments.push(...result.data.assignments)
+      }
       if (requestId !== assignmentSnapshotRequestRef.current) return
 
       const next = {}
-      const assignments = Array.isArray(result.data?.assignments)
-        ? result.data.assignments
-        : []
 
       assignments.forEach(assignment => {
         if (!assignment?.contentType || !assignment?.contentId) return
@@ -887,7 +919,14 @@ export default function TeacherDashboard() {
         )
       })
 
-      setAssignmentStudentIdsByContent(next)
+      const newer = [...assignmentRefreshByKey.current].filter(([key, request]) => versions.get(key) !== request)
+      setAssignmentStudentIdsByContent(previous => {
+        const merged = { ...next }
+        for (const [key] of newer) {
+          if (previous[key]) merged[key] = previous[key]
+        }
+        return merged
+      })
     } catch (error) {
       if (requestId !== assignmentSnapshotRequestRef.current) return
       console.error('Could not refresh canonical assignment snapshot:', error)
@@ -908,7 +947,7 @@ export default function TeacherDashboard() {
         if (assignmentRemovalQueueRef.current.get(assignmentKey) !== next) return
 
         assignmentRemovalQueueRef.current.delete(assignmentKey)
-        void refreshCanonicalAssignmentSnapshot()
+        void refreshOneAssignment(assignmentKey)
       })
       .catch(() => {})
 
@@ -918,6 +957,7 @@ export default function TeacherDashboard() {
   useEffect(() => {
     if (!user || !profile) {
       assignmentSnapshotRequestRef.current += 1
+      assignmentRefreshByKey.current.clear()
       setAssignmentStudentIdsByContent({})
       return undefined
     }
@@ -950,6 +990,9 @@ export default function TeacherDashboard() {
 
     const unsubAuth = onAuthStateChanged(auth, async currentUser => {
       clearLiveUnsubscribers()
+      assignmentSnapshotRequestRef.current += 1
+      assignmentRefreshByKey.current.clear()
+      assignmentEditorRequest.current += 1
       setDashboardDataError('')
 
       if (!currentUser) {
@@ -1336,6 +1379,21 @@ export default function TeacherDashboard() {
       student?.email?.toLowerCase()
     ])
 
+  const studentsByIdentity = useMemo(() => {
+    const index = new Map()
+    for (const student of students) {
+      for (const id of getStudentAssignmentValues(student).map(normalizeAssignmentId)) {
+        if (!index.has(id)) index.set(id, student)
+      }
+    }
+    return index
+  }, [students])
+
+  const assignedByContent = useMemo(() => new Map(
+    Object.entries(assignmentStudentIdsByContent).map(([key, ids]) =>
+      [key, new Set(ids.map(normalizeAssignmentId))])
+  ), [assignmentStudentIdsByContent])
+
   const getCanonicalAssignmentStudentIds = (contentType, contentId) => {
     if (!contentType || !contentId) return []
     const value = assignmentStudentIdsByContent[assignmentAccessKey(contentType, contentId)]
@@ -1348,22 +1406,12 @@ export default function TeacherDashboard() {
   const isHomeworkAssignedToStudent = (homework, student, contentType) => {
     if (!homework || !student || !contentType) return false
 
-    const canonicalValues = getCanonicalAssignmentStudentIds(contentType, homework.id)
-      .map(normalizeAssignmentId)
-    const studentValues = getStudentAssignmentValues(student).map(normalizeAssignmentId)
-
-    return studentValues.some(value => canonicalValues.includes(value))
+    const assigned = assignedByContent.get(assignmentAccessKey(contentType, homework.id))
+    return Boolean(assigned?.size && getStudentAssignmentValues(student)
+      .some(value => assigned.has(normalizeAssignmentId(value))))
   }
 
-  const getStudentByAnyId = studentId => {
-    const normalized = normalizeAssignmentId(studentId)
-
-    return students.find(student =>
-      getStudentAssignmentValues(student)
-        .map(normalizeAssignmentId)
-        .includes(normalized)
-    )
-  }
+  const getStudentByAnyId = studentId => studentsByIdentity.get(normalizeAssignmentId(studentId))
 
   const submissionBelongsToStudent = (submission, student) => {
     if (!submission || !student) return false
@@ -2667,6 +2715,7 @@ export default function TeacherDashboard() {
 
   const closeAssignmentManager = () => {
     if (assignmentSaving) return
+    assignmentEditorRequest.current += 1
     setSelectedHomework(null)
     setSelectedHomeworkType(null)
     setAssignmentDraft([])
@@ -2686,12 +2735,21 @@ export default function TeacherDashboard() {
       return
     }
 
+    const request = ++assignmentEditorRequest.current
+    const hasWriting = type !== 'mock' ||
+      (getMockEnabledSections(homework).writing && Boolean(homework.writingId))
+    const policy = aiSupportedAssignmentType(type) && assignmentAiEnabledForSchool() && hasWriting
+      ? getSponsoredPolicyCall({ contentType: type, contentId: homework.id })
+          .then(result => ({ result }), error => ({ error }))
+      : null
+
     try {
       const assignmentResult = await getContentStudentAccessCall({
         contentType: type,
         contentId: homework.id
       })
 
+      if (request !== assignmentEditorRequest.current) return
       if (assignmentResult.data?.ok !== true) {
         throw new Error('The current student assignment list could not be verified.')
       }
@@ -2712,23 +2770,16 @@ export default function TeacherDashboard() {
       setAssignmentAiDraft(emptyAiSponsoredSelection())
       setAssignmentAiError('')
 
-      if (!aiSupportedAssignmentType(type) || !assignmentAiEnabledForSchool()) {
-        setAssignmentAiStatus('unavailable')
-        return
-      }
-      const hasMockWriting = type !== 'mock' ||
-        (getMockEnabledSections(homework).writing && Boolean(homework.writingId))
-      if (!hasMockWriting) {
+      if (!policy) {
         setAssignmentAiStatus('unavailable')
         return
       }
 
       setAssignmentAiStatus('loading')
       try {
-        const result = await getSponsoredPolicyCall({
-          contentType: type,
-          contentId: homework.id
-        })
+        const { result, error } = await policy
+        if (request !== assignmentEditorRequest.current) return
+        if (error) throw error
         const nextPolicy = normalizeAiSponsoredPolicy(result.data, type, homework.id)
         setAssignmentAiDraft(nextPolicy)
         setAssignmentAiStatus('ready')
@@ -2742,6 +2793,7 @@ export default function TeacherDashboard() {
         )
       }
     } catch (error) {
+      if (request !== assignmentEditorRequest.current) return
       console.error('Could not load canonical homework assignments:', error)
       alert('Could not load student assignments. Please try again.')
     }
@@ -2807,10 +2859,9 @@ export default function TeacherDashboard() {
     if (!selectedHomework || !selectedHomeworkType || assignmentSaving ||
         assignmentAiStatus === 'loading') return
 
-    const visibleStudentIds = new Set(students.map(student => student.id))
+    const visibleStudents = new Map(students.map(student => [student.id, student]))
     const selectedStudents = assignmentDraft
-      .filter(studentId => visibleStudentIds.has(studentId))
-      .map(studentId => students.find(student => student.id === studentId))
+      .map(studentId => visibleStudents.get(studentId))
       .filter(Boolean)
 
     const finalAssignment = retainUnavailableAssignments(
@@ -2861,9 +2912,12 @@ export default function TeacherDashboard() {
         if (response.data?.ok !== true) {
           throw new Error('The assignment writer did not confirm success.')
         }
+        if (auth.currentUser?.uid !== user?.uid) return
+        const key = assignmentAccessKey(selectedHomeworkType, selectedHomework.id)
+        setAssignmentStudentIdsByContent(previous => ({ ...previous, [key]: [...finalAssignment] }))
+        void refreshOneAssignment(key)
       }
       setAssignmentBaseline([...finalAssignment])
-      await refreshCanonicalAssignmentSnapshot()
 
       if (writeAi) {
         try {

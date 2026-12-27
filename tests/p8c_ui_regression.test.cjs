@@ -47,7 +47,9 @@ test('P8C-UI7 archived statuses do not grant regular student access',()=>{
   assert.match(rules,/get\(accessPath\)\.data\.get\('accessType', ''\) == 'assignment'/)
   const server=read('functions/index.js')
   assert.match(server,/exports\.getMyUnassignedArchive = onCall/)
-  assert.match(server,/exports\.setContentStudentAccess = onCall\(request => p8cAssignmentService\.write\(request\)\)/)
+  const route = server.slice(server.indexOf('exports.setContentStudentAccess ='), server.indexOf('// Stage 16G-I4C:'))
+  assert.match(route,/exports\.setContentStudentAccess = onCall\(request => \{/)
+  assert.match(route,/return p8cAssignmentService\.write\(request\)\s*\}\)/)
 })
 test('P8C-UI8 archive view has no answer-key or retry endpoints',()=>{
   const view=read('src/components/StudentArchivePanel.jsx')

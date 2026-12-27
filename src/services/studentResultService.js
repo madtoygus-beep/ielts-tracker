@@ -75,7 +75,7 @@ export function subscribeStudentVisibleResultSummaries(uid, collectionName, onIt
       if (current.running || current.disposed || auth.currentUser?.uid !== uid) return
       current.running = true
       try {
-        const response = await getStudentVisibleResultsCall({ mode: 'summary' })
+        const response = await getStudentVisibleResultsCall({ mode: 'summary', includeAttemptStatus: true })
         if (current.disposed || auth.currentUser?.uid !== uid) return
         const next = response?.data?.byCollection
         if (!next || typeof next !== 'object') {

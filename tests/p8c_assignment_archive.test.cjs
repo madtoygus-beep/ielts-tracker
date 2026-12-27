@@ -31,6 +31,10 @@ class FakeDB {
     for (let tries=0;tries<6;tries++) {
       const reads=new Map(), actions=[]
       const tx={
+        getAll: async (...refs) => {
+          this.batchSizes = [...(this.batchSizes || []), refs.length]
+          return Promise.all(refs.map(ref => tx.get(ref)))
+        },
         get: async ref => {
           if (typeof ref.get === 'function') return ref.get()
           const path=ref.path; reads.set(path,this.version.get(path)||0); return this.get(path) },
@@ -340,4 +344,15 @@ test('adding a learner requires both current class membership and the teacher in
     await assert.rejects(svc(db).write(managerReq([add(STUDENT1)])), {code:'permission-denied'})
     assert.equal(db.get(accessPath(STUDENT1)).exists,false)
   }
+})
+
+test('mixed roster uses one transactional batch, skips removed profiles and preserves mapping', async () => {
+  const db=fixture({[accessPath(STUDENT1)]:access(STUDENT1)})
+  db.docs.delete(`users/${STUDENT1}`)
+  const result=await svc(db).write(managerReq([remove(STUDENT1),add(STUDENT2)]))
+  assert.deepEqual(db.batchSizes,[6]) // manager, school, policy, one profile, two memberships
+  assert.equal(result.created,1)
+  assert.equal(result.removed,1)
+  assert.equal(db.get(accessPath(STUDENT1)).data().accessType,'unassigned_archive')
+  assert.equal(db.get(accessPath(STUDENT2)).data().uid,STUDENT2)
 })

@@ -4038,7 +4038,7 @@ exports.syncMockStudentAccess = onDocumentWritten({ document: 'mockTests/{id}', 
 
 // Stage 16G-B2: canonical assignment reader for staff edit screens. This keeps
 // assignment UI state sourced from studentAccess instead of stale legacy arrays.
-exports.getContentStudentAccess = onCall(async request => {
+async function readContentStudentAccess(request) {
   const manager = await requireAssignmentManager(request)
   const data = request.data || {}
   const config = accessContentConfigFor(data.contentType)
@@ -4075,14 +4075,15 @@ exports.getContentStudentAccess = onCall(async request => {
     contentId,
     studentIds: uniqueStrings(studentIds)
   }
-})
+}
+exports.getContentStudentAccess = onCall(readContentStudentAccess)
 
 // Stage 16G-I4A: one server-authorized canonical assignment snapshot for the
 // TeacherDashboard. Teachers only receive assignment membership for source
 // content they are allowed to manage; admins receive the requested content
 // they can manage. Inactive/admin-hidden membership is intentionally included
 // because this snapshot represents assignment membership, not student access.
-exports.getManagedContentStudentAccessSnapshot = onCall(async request => {
+async function readManagedAssignmentSnapshot(request) {
   const manager = await requireAssignmentManager(request)
   const data = request.data || {}
   const items = normalizeManagedAssignmentSnapshotItems(data.items)
@@ -4094,7 +4095,9 @@ exports.getManagedContentStudentAccessSnapshot = onCall(async request => {
   const sourceRefs = items.map(item =>
     db.doc(`${item.sourceCollection}/${item.contentId}`)
   )
-  const sourceSnaps = await db.getAll(...sourceRefs)
+  const sourceSnaps = await db.getAll(...sourceRefs, {
+    fieldMask: ['schoolId', 'teacherIds', 'teacherId', 'createdBy']
+  })
   const allowedByKey = new Map()
 
   for (let index = 0; index < items.length; index++) {
@@ -4118,15 +4121,17 @@ exports.getManagedContentStudentAccessSnapshot = onCall(async request => {
     const contentIds = uniqueStrings(
       Array.from(allowedByKey.values()).map(item => item.contentId)
     )
-    const queryChunkSize = 10
-
-    for (let start = 0; start < contentIds.length; start += queryChunkSize) {
-      const contentIdChunk = contentIds.slice(start, start + queryChunkSize)
-      const accessSnap = await db.collection('studentAccess')
-        .where('contentId', 'in', contentIdChunk)
-        .get()
-
-      for (const docSnap of accessSnap.docs) {
+    // Read only assignment metadata, with bounded parallelism for large libraries.
+    for (let start = 0; start < contentIds.length; start += 120) {
+      const queries = []
+      for (let i = start; i < Math.min(start + 120, contentIds.length); i += 30) {
+        queries.push(db.collection('studentAccess')
+          .where('contentId', 'in', contentIds.slice(i, i + 30))
+          .select('contentId', 'contentType', 'accessType', 'sourceCollection', 'schoolId', 'uid')
+          .get())
+      }
+      const snapshots = await Promise.all(queries)
+      for (const docSnap of snapshots.flatMap(snapshot => snapshot.docs)) {
         const access = docSnap.data() || {}
         if (
           access.accessType !== 'assignment' ||
@@ -4162,7 +4167,8 @@ exports.getManagedContentStudentAccessSnapshot = onCall(async request => {
       studentIds: uniqueStrings(item.studentIds)
     }))
   }
-})
+}
+exports.getManagedContentStudentAccessSnapshot = onCall(readManagedAssignmentSnapshot)
 
 // P8-C: replace whole-roster writes with scoped optimistic transactions.
 // Legacy browsers that still POST {studentIds} now fail CLOSED rather than
@@ -4172,7 +4178,21 @@ const p8cAssignmentService = createP8CAssignmentService({
   db, FieldValue, HttpsError, requireAssignmentManager, managerCanManageSource,
   schoolIdOf, accountTypeOf, studentAccessPayload, studentAccessId
 })
-exports.setContentStudentAccess = onCall(request => p8cAssignmentService.write(request))
+// Share an instance across the real library read, editor load and save.
+// Keep the original read callables and untagged scoped writes for older clients.
+// Never interpret a mutation payload as a successful read.
+exports.setContentStudentAccess = onCall(request => {
+  const data = request.data
+  if (data?.operation === 'snapshot' &&
+      Object.keys(data).every(key => ['operation', 'items'].includes(key))) {
+    return readManagedAssignmentSnapshot(request)
+  }
+  if (data?.operation === 'read' &&
+      Object.keys(data).every(key => ['operation', 'contentType', 'contentId'].includes(key))) {
+    return readContentStudentAccess(request)
+  }
+  return p8cAssignmentService.write(request)
+})
 
 // Stage 16G-I4C: canonical archive/restore writer. Archive state remains source
 // metadata, while assignment availability is updated directly in studentAccess.
@@ -7273,7 +7293,7 @@ async function visibleStudentResultContentIds(student) {
   for (let start = 0; start < entries.length; start += 150) {
     const chunk = entries.slice(start, start + 150)
     const refs = chunk.map(entry => db.doc(`${entry.sourceCollection}/${entry.contentId}`))
-    const snaps = await db.getAll(...refs)
+    const snaps = await db.getAll(...refs, { fieldMask: ['archived', 'schoolId'] })
     snaps.forEach((snap, index) => {
       const source = snap.data() || {}
       if (snap.exists && source.archived !== true &&
@@ -7284,6 +7304,8 @@ async function visibleStudentResultContentIds(student) {
   }
   return visible
 }
+
+const { attachDashboardAttempts } = require('./lib/dashboardAttempts')
 
 exports.getStudentVisibleResults = onCall(async request => {
   const student = await requireStudent(request)
@@ -7315,10 +7337,11 @@ exports.getStudentVisibleResults = onCall(async request => {
     throw new HttpsError('invalid-argument', 'Use detail mode for a specific test.')
   }
 
-  const visible = await visibleStudentResultContentIds(student)
   const collections = Object.values(VISIBLE_STUDENT_RESULT_COLLECTIONS)
-  const rows = await Promise.all(collections.map(collectionName =>
-    getStudentOwnedResultSnapshots(collectionName, student)))
+  const [visible, rows] = await Promise.all([
+    visibleStudentResultContentIds(student),
+    Promise.all(collections.map(name => getStudentOwnedResultSnapshots(name, student)))
+  ])
   const byCollection = {}
   collections.forEach((collectionName, index) => {
     const category = Object.keys(VISIBLE_STUDENT_RESULT_COLLECTIONS)
@@ -7335,6 +7358,17 @@ exports.getStudentVisibleResults = onCall(async request => {
       .map(({ id, data: record }) => studentResultSafeBase(id, record, category))
   })
 
+  if (data.includeAttemptStatus === true) {
+    try {
+      await attachDashboardAttempts({
+        db, uid: student.uid, visible, byCollection, configs: SUBMISSION_CONTENT_CONFIG,
+        controlPath: (type, id) => `${ATTEMPT_CONTROL_COLLECTION}/${attemptControlId(student.uid, type, id)}`
+      })
+    } catch (error) {
+      // Missing hints fall back to the authorized per-item endpoint on the client.
+      console.warn('Dashboard attempt summary unavailable', error.code)
+    }
+  }
   return { ok: true, byCollection }
 })
 
