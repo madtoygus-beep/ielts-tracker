@@ -58,4 +58,4 @@ Kullanıcı onayıyla `58b64be` canlıya çıktı. Okulun Reading ekranı artık
 
 ## Ücretsiz pakete hak verme · 27 Aralık 2026
 
-Self-Study Manager panelindeki elle hak verme listesi artık ücretsiz etkin paketleri de gösteriyor. Yalnızca yerelde, yayınlanmadı.
+Self-Study Manager panelindeki elle hak verme listesi artık ücretsiz etkin paketleri de gösteriyor. `5371965` olarak canlıya yayınlandı.

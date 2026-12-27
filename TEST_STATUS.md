@@ -98,4 +98,4 @@ Git arşivinden ayrı dizinlerde `0bc265d` ve `79e90f1` geri alındı. İki kopy
 ## Ücretsiz pakete hak verme · 27 Aralık 2026
 
 - `npm test` 93 dosyada **792/792**, `npm run build` başarılı. Bu değişiklik için ayrı otomatik test yok.
-- Demoda yönetici ücretsiz paket oluşturdu, etkinleştirdi ve bir öğrenciye hak verdi. Öğrenci panelinde yalnızca o sınav açıldı. Canlıda denenmedi.
+- Demoda yönetici ücretsiz paket oluşturdu, etkinleştirdi ve bir öğrenciye hak verdi. Öğrenci panelinde yalnızca o sınav açıldı. Canlı panelde de ücretsiz paket oluşturuldu ve deneme hesabına hak verildi.
