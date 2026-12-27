@@ -41,7 +41,10 @@ Bu belge yayın izni değildir. Her canlı adım, kullanıcının sürümü ve h
   - "Pilot Reading" ücretsiz paketi yalnızca bu sınavla etkin. Hak yalnızca bireysel deneme hesabında, süresiz.
   - `selfStudySettings/readingPilot` belgesi hâlâ yok, pilot kapalı.
 - **7. adım, pilot açıldı · 27 Aralık 2026, 22.27.** Kullanıcı onayıyla `selfStudySettings/readingPilot` belgesi `enabled: true` ve yalnızca Padel kimliğiyle oluşturuldu, geri okunarak doğrulandı. Kapatmak için `enabled` değeri `false` yapılır.
-- **7. adımda kalan.** Kullanıcı deneme hesabıyla gerçek telefonda sınavı çözüp teslim edecek. Bu bitmeden başka öğrenciye hak verilmez.
+- **İlk canlı deneme · 27 Aralık 2026.** Kullanıcı deneme hesabıyla sınavı bilgisayardaki uygulama tarayıcısında çözüp teslim etti. Sınav süresi sayaca göre yaklaşık 20 dakika, hazırlık ekranındaki değer not edilmedi. 13/13 cevap yenilemeden sonra geri geldi. Puan 1/13, cevap anahtarıyla elle sayıldı ve doğru. Sonuç yeniden açılınca ve panelde aynı. İşlev günlüğünde hata yok.
+  - Teslim düğmesi önce tepki vermedi. Neden sitede değil, Claude'un aynı sekmede onay penceresini geçici koduyla değiştirip bırakmasıydı. Sayfa yenilenince düzeldi. Canlı denemelerde sayfaya kod bırakılmaz, bırakıldıysa sayfa yenilenir.
+  - İki şıklı soruda tek doğru şık 1 puan getiriyor, ama inceleme ekranı soruyu "Wrong" gösteriyor. Okul ekranında da aynı.
+- **7. adımda kalan.** Gerçek telefon denemesi. Bunun için hak yönetici panelinden iade edilir. Bu bitmeden başka öğrenciye hak verilmez.
 
 ## Sıra
 
