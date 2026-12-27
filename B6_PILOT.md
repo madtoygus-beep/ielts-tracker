@@ -40,7 +40,8 @@ Bu belge yayın izni değildir. Her canlı adım, kullanıcının sürümü ve h
   - Bireysel kopya `mc_99dfe368e502c1e00295fb8156da40648b93a977`. Dört soru grubu var: paragraf eşleştirme, cümle tamamlama, iki çoklu seçim. Süresi henüz görülmedi.
   - "Pilot Reading" ücretsiz paketi yalnızca bu sınavla etkin. Hak yalnızca bireysel deneme hesabında, süresiz.
   - `selfStudySettings/readingPilot` belgesi hâlâ yok, pilot kapalı.
-- **7. adım bekliyor.** Pilot ayarı `enabled: true` ve `masterIds: [yukarıdaki kimlik]` ile açılır. Ayrı onay gerekir.
+- **7. adım, pilot açıldı · 27 Aralık 2026, 22.27.** Kullanıcı onayıyla `selfStudySettings/readingPilot` belgesi `enabled: true` ve yalnızca Padel kimliğiyle oluşturuldu, geri okunarak doğrulandı. Kapatmak için `enabled` değeri `false` yapılır.
+- **7. adımda kalan.** Kullanıcı deneme hesabıyla gerçek telefonda sınavı çözüp teslim edecek. Bu bitmeden başka öğrenciye hak verilmez.
 
 ## Sıra
 
