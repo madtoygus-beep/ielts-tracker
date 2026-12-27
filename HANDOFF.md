@@ -15,7 +15,7 @@
 | Web (`main`) | `854ae3e` | `342ab6b` |
 | `submitReadingSecure`, `submitListeningSecure` | `342ab6b` | `2771159` |
 | `selfStudyReading` | `342ab6b` | `0a36ef9` |
-| Diğer 97 işlev | Karışık, 55 tanesinin kaynağı bilinmiyor | Toplu işlev yayını yapma |
+| Diğer 97 işlev | Karışık, 43 tanesinin kaynağı bilinmiyor | Toplu işlev yayını yapma |
 
 - Pilot anahtarı açık, izinli tek sınav Padel. Hak yalnızca deneme hesabında ve kullanıldı, yani şu an yeni sınav başlatabilecek kimse yok. Ödeme kapalı.
 - Kapatmak için Firebase konsolunda `selfStudySettings/readingPilot` belgesinin `enabled` değeri `false` yapılır.
@@ -34,12 +34,12 @@ Kapsam `cc0fbf0..854ae3e`. Yalnızca oku. Sahiplik alma, dosya değiştirme, yay
 
 ## Açık işler
 
-- **Deneme sınavı puanlaması.** `submitMockSecure` yayınlanmadı. Canlı kaynağı hiçbir Git kaydıyla eşleşmiyor ve canlıda yerelde bulunmayan `MAXIMA_AI_WRITING_*` ayarları var. O zamana kadar deneme sınavında İ/ı ile yazılan cevap puan almaz, ama inceleme ekranı "Correct" gösterebilir.
-- **Hesap silme işlevleri.** `permanentlyDeleteManagedUser` ve `getManagedUserDeletionPreview` güncellemesi ayrı yayın. Aynı bilinmeyen kaynak grubundalar.
+- **Deneme sınavı puanlaması.** `submitMockSecure` yayına hazır, kullanıcı onayı bekliyor. Canlı kaynağı `79df4bc`, ayarların korunduğu yayın yolu [pilot planında](B6_PILOT.md). Yayınlanana kadar deneme sınavında İ/ı ile yazılan cevap puan almaz, ama inceleme ekranı "Correct" gösterebilir.
+- **Hesap silme işlevleri.** `permanentlyDeleteManagedUser` ve `getManagedUserDeletionPreview` güncellemesi ayrı yayın. Canlı kaynakları da `79df4bc`.
 - **Küçük konular.** iPhone'da klavye açıkken süre görünmüyor. Writing kutuları iPhone'da sayfayı büyütebilir. İki şıklı soruda biri doğruyken inceleme "Wrong" yazıyor, puan doğru.
 - **Denenmeyenler.** Android klavyesi, deneme sınavı ekranı tarayıcıda, canlıda yoğun kullanım, boş ekran koruması Safari'de.
 
-**Doğrulama** — [Test durumu](TEST_STATUS.md) içinde son olarak 799/799 otomatik test ve web derlemesi kayıtlı. Deneme hesapları sadece demo projelerinde, canlıdaki bireysel deneme hesabı hariç. Erişim bilgileri ve gerçek soru metinlerini Git'e ekleme.
+**Doğrulama** — [Test durumu](TEST_STATUS.md) içinde son olarak 801/801 otomatik test ve web derlemesi kayıtlı. Deneme hesapları sadece demo projelerinde, canlıdaki bireysel deneme hesabı hariç. Erişim bilgileri ve gerçek soru metinlerini Git'e ekleme.
 
 **Geri dönüş** — Yerel kayıtlar: boş ekran öncesi `dcab07c`, telefon düzeltmesi öncesi `b769ecb`, yönetici iadesi öncesi `b28a926`, B6 öncesi `48c6e61`, B5 öncesi `dfbad6c`, B4 öncesi `f57df9f`, B3 öncesi `cc0fbf0`, B2 öncesi `29ac0ad`, B1.1 öncesi `2e5b614`. Ortak ekrandan önceki web sürümü `79e90f1`. Aynı klasördeki yerel `individual/shared` dalında devam et. GitHub'daki ortak dal `0bc265d` kaydında kaldı, güncel çalışma yerelde. Git yedekleri üst dizindeki outputs içinde.
 

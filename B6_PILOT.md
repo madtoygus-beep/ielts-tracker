@@ -53,7 +53,7 @@ Bu belge yayın izni değildir. Her canlı adım, kullanıcının sürümü ve h
   - **Yayın kapsamı.** Web ile adı verilerek `submitReadingSecure`, `submitListeningSecure`, `submitMockSecure` ve `selfStudyReading`. Önce işlevler, sonra web. İlk ikisi canlıda `2771159` kaydından ve gövdeleri yereldekiyle aynı. `submitMockSecure` canlı kaynağı yayından önce doğrulanmalı; doğrulanamazsa o işlev yayınlanmaz.
   - **Eski sonuçlar.** Kayıtlı puanlar değişmez. İnceleme işaretleri ekranda yeniden hesaplandığı için eski bir "İnsects" cevabı "Correct" görünürken kayıtlı puan eski kalabilir.
 - **Telefon düzeltmesi canlıda · 27 Aralık 2026.** Kullanıcı onayıyla `342ab6b` sürümünden `submitReadingSecure`, `submitListeningSecure` ve `selfStudyReading`, ardından web yayınlandı. Diğer 97 işlevin sürümü değişmedi. Canlı 58 web dosyası bu sürümün derlemesiyle aynı.
-  - **`submitMockSecure` yayınlanmadı.** Canlı sürümü 12 işlevlik bir grupta ve hiçbir Git kaydıyla eşleşmiyor. Bu grubun canlıda `MAXIMA_AI_WRITING_ENABLED` ve `MAXIMA_AI_WRITING_SPONSORED_AUTO_ENABLED` ayarları var, yerelde yok. Yayından önce bu ayarların korunacağı doğrulanmalı. O zamana kadar deneme sınavında İ/ı ile yazılan cevap puan almaz, ama inceleme ekranı doğru gösterebilir.
+  - **`submitMockSecure` yayınlanmadı.** Canlı sürümü 12 işlevlik bir grupta ve hiçbir Git kaydıyla eşleşmiyor. Bu grubun canlıda `MAXIMA_AI_WRITING_ENABLED` ve `MAXIMA_AI_WRITING_SPONSORED_AUTO_ENABLED` ayarları var, yerelde yok. **Güncelleme · 28 Aralık 2026:** kaynak ve ayarlar bulundu, aşağıya bak. Yayınlanana kadar deneme sınavında İ/ı ile yazılan cevap puan almaz, ama inceleme ekranı doğru gösterebilir.
   - **Geri dönüş.** Web için önceki sürüm `5371965`. Okul Reading ve Listening işlevleri için `2771159`, `selfStudyReading` için `0a36ef9` kaydı.
 - **İkinci canlı deneme · 27 Aralık 2026.** Yeni sürümle baştan sona tamamlandı, 2/13. Puan incelemedeki cevaplarla tutuyor: tek doğru, iki şıklı bir soru. Ağ kayıtlarına göre sınav bilgisayardaki tarayıcı panelinde başlatıldı, yani telefon denemesi sayılmaz. Tek hak kullanıldı.
 - **Bulunan sorun, düzeltildi ve canlıda (`854ae3e`, 27 Aralık 2026).** Web yayınından önce açılmış bir sayfada başka ekrana geçilince eski dosya artık bulunamıyor (`Failed to fetch dynamically imported module`), hata yakalanmadığı için ekran boş kalabilir. Sayfa yenilenince düzelir. Bütün hesap türlerini her web yayınında etkileyebilir, bireysel çalışmadan önce de vardı. Düzeltme: sayfa dosyası bulunamazsa ekran kendini dakikada en çok bir kez yeniler, olmazsa "Reload page" düğmeli bir uyarı gösterir (`src/services/lazyPage.js`, `src/components/PageLoadBoundary.jsx`). Yayınlandığı anda açık olan eski sayfalar bu korumayı taşımaz, sonraki yayınlarda çalışır.
@@ -104,3 +104,11 @@ Denemeler, sonuçlar ve okul verileri hiçbir geri dönüşte silinmez.
 ## Hazırlıkta ölçülenler
 
 Sonuçlar [test durumunda](TEST_STATUS.md) B6 hazırlığı başlığında. Emülatör süreleri canlı performansı göstermez. Gerçek telefon denemesi 7. adımda yapılır.
+
+## Deneme sınavı işlevi · 28 Aralık 2026
+
+- **Canlı kaynak bulundu.** `submitMockSecure` ve aynı gruptaki 11 işlev, 27 Aralık 09.08'de `work/firebase-release` klasöründen yüklendi. Yayın günlüğündeki 12 işlev ve saat canlıyla aynı. Klasördeki kod `79df4bc` kaydıyla dosya dosya aynı. Tek fazlalık, iki `MAXIMA_AI_WRITING_*` ayarını taşıyan `functions/.env.maxima-tracker` dosyası; ikisi de canlıda `true`. Canlı imza ayrıca hesapla yeniden üretilemedi.
+- **Fark.** Deneme sınavı yolunda yalnızca İ/ı kuralı değişiyor.
+- **Yayın yolu.** `854ae3e` kaydındaki `functions` temiz bir klasöre çıkarılır, aynı ayar dosyası eklenir, yalnızca `submitMockSecure` yayınlanır. Bu yol canlıya dokunmadan prova edildi. Yayından sonra iki ayarın `true` kaldığı ve diğer 99 işlevin değişmediği doğrulanır.
+- **Geri dönüş.** Aynı yöntemle `79df4bc`.
+- **Durum.** Yayınlanmadı, kullanıcı onayı bekliyor.

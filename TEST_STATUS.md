@@ -114,3 +114,10 @@ Git arşivinden ayrı dizinlerde `0bc265d` ve `79e90f1` geri alındı. İki kopy
 - Demo tarayıcısında giriş sayfası açıkken yeni derlemeye geçildi. Düzeltmesiz sürümde kayıt sayfası tamamen boş kaldı. Düzeltmeli sürüm kendini yeniledi ve yeni sayfayı açtı.
 - Dosya kalıcı olarak eksikken tek yenilemeden sonra uyarı göründü, 4 saniye içinde yeni yenileme olmadı. Dosya geri gelince "Reload page" sayfayı açtı.
 - Denenmeyenler: Safari ve telefon, sınav ekranından geçiş. Sayfa dışındaki iki küçük yükleme (giriş ekranındaki okul logosu ve hesap bilgisi) bu korumanın dışında. Günlükler work dizininde b6-reload-suite.log ve b6-reload-build.log.
+
+## Deneme sınavı puanlaması · 28 Aralık 2026
+
+- `npm test` 96 dosyada **801/801**. [Yeni test](tests/b6_mock_submit_emulator.test.cjs) `submitMockSecure` işlevini emülatörde gerçekten çalıştırır: puan, Writing görevi, puan kaydı, tekrar teslim ve yetkisiz öğrenci.
+- Aynı test canlıdaki kodla (`79df4bc`) "İnsects" cevabında düştü, yeni kodla geçti.
+- İki sürüm 20.000 rastgele sınavda karşılaştırıldı. Türkçe harf içermeyen cevaplarda fark yok, puanı düşen sınav yok.
+- Web kodu değişmedi, derleme yeniden çalıştırılmadı. Deneme sınavı ekranı tarayıcıda denenmedi. Günlük work dizininde b6-mock-suite.log.
