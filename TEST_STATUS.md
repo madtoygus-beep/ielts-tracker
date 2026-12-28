@@ -166,4 +166,5 @@ Git arşivinden ayrı dizinlerde `0bc265d` ve `79e90f1` geri alındı. İki kopy
 - Canlı kopya salt okunur okundu ve canlıdaki `selfStudyReading` ile aynı kurallarla (`functions/lib`, `61fd8e0`) bellekte denetlendi. Metin veya cevap anahtarı hiçbir dosyaya yazılmadı, canlıda değişiklik yapılmadı.
 - `validateReadingChoices` ve `validateReadingLayout` geçti. Süre 20 dakika, 13 soru, bütün cevaplar ekranda seçilebilir, yazılı beş cevabın hepsi metinde geçiyor ve kelime sınırına uyuyor.
 - Anahtar 13/13, boş kâğıt 0/13 aldı. Büyük harf, fazla boşluk ve Türkçe İ puan kaybettirmedi. İki şıklı sorularda fazla işaretleme puan getirmedi. Öğrenciye giden kopyada cevap alanı yok.
-- Anahtarın içerik olarak doğruluğu (metne göre doğru şık) değerlendirilmedi.
+- Anahtar içerik olarak da kontrol edildi: Claude sınavı anahtarı görmeden çözdü, 13 cevabın hepsi anahtarla aynı çıktı. Birden fazla doğru cevabı olan soru görülmedi.
+- Yazılı beş soruda başka kabul edilen cevap tanımlı değil. 5. soruda sayının rakamla veya yazıyla tam yazılışı ve 6. soruda başına "the" eklenmiş cevap puan almıyor. Hata değil, içerik tercihi.
