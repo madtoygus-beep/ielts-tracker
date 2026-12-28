@@ -138,3 +138,12 @@ Git arşivinden ayrı dizinlerde `0bc265d` ve `79e90f1` geri alındı. İki kopy
 - **Tam silme doğrulanamadı.** Silme gövdesi yalnızca durdurma testin içinde atlanınca çalıştı: tek öğrencinin beş belgesi silindi, diğer öğrenci, ortak ödev ve okul teslimi korundu. Auth taklit edildi. Bu, yayınlanan kodun davranışı değildir.
 - Yarış denemesi: liste okunduktan sonra, profil kilitlenmeden önce başlayan sınavın deneme, hak sayacı ve kaynak kopyası silinmeden kaldı. Geçici denemeydi, projeye eklenmedi.
 - Sonuç: yayın durduruldu. Canlıya bağlanılmadı.
+
+## Bireysel hesap silme yolu · 28 Aralık 2026
+
+- `npm test`: 98 dosyada **819/819**. `npm run build` başarılı, web kodu değişmedi.
+- [Silme testi](tests/b6_account_deletion_emulator.test.cjs) artık gerçek çağrıyla, korumayı atlamadan çalışıyor. Yalnızca Auth taklit ediliyor.
+- Tek öğrencinin beş belgesi ve dosyası silindi, başka hiçbir belge değişmedi. Okul öğrencisi, öğretmen ve karışık etiketli hesap reddedildi. Yanlış onay, yetkisiz çağrı ve okul bağı hiçbir kaydı değiştirmedi.
+- Kilitten hemen önce başlayan sınav da silindi, sonraki reddedildi. Sekiz eşzamanlı denemede geride kayıt kalmadı. Auth hatasında ve araya giren geri yüklemede tekrar çağrı silmeyi tamamladı.
+- Kontrol: listeyi kilitten önce okuyan eski sıralama geçici bir kopyada denendi, iki yarış testi de düştü.
+- Denenmeyenler: gerçek Auth, yönetici ekranı tarayıcıda, canlı. Yayın yapılmadı.
