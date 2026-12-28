@@ -13,8 +13,10 @@ const Signup = lazy(() => import('./pages/Signup'))
 
 const StudentDashboard = lazy(() => import('./pages/StudentDashboard'))
 const SelfStudyDashboard = lazy(() => import('./pages/SelfStudyDashboard'))
-const SelfStudyReadingStart = lazy(() => import('./pages/SelfStudyReadingStart'))
+const SelfStudyExamStart = lazy(() => import('./pages/SelfStudyExamStart'))
 const DoSelfStudyReading = lazy(() => import('./pages/DoSelfStudyReading'))
+const DoSelfStudyListening = lazy(() => import('./pages/DoSelfStudyListening'))
+const DoSelfStudyVocabulary = lazy(() => import('./pages/DoSelfStudyVocabulary'))
 const SelfStudyManagerDashboard = lazy(() => import('./pages/SelfStudyManagerDashboard'))
 const TeacherDashboard = lazy(() => import('./pages/TeacherDashboard'))
 const AdminDashboard = lazy(() => import('./pages/AdminDashboard'))
@@ -81,9 +83,13 @@ function App() {
             {/* P4D interim checkpoint: incomplete individual practice is disabled.
                 Preserve the prototype file; direct/bookmarked links return to the protected learner dashboard. */}
             <Route path="/self-study/practice/:masterId" element={<Navigate to="/self-study" replace />} />
-            {/* The server decides who may start. New starts stay closed until the pilot setting is on. */}
-            <Route path="/self-study/reading/start/:packageId/:masterId" element={<SelfStudyReadingStart />} />
+            {/* The server decides who may start. New starts stay closed until the pilot setting of that module is on. */}
+            <Route path="/self-study/reading/start/:packageId/:masterId" element={<SelfStudyExamStart type="reading" />} />
             <Route path="/self-study/reading/:attemptId" element={<DoSelfStudyReading />} />
+            <Route path="/self-study/listening/start/:packageId/:masterId" element={<SelfStudyExamStart type="listening" />} />
+            <Route path="/self-study/listening/:attemptId" element={<DoSelfStudyListening />} />
+            <Route path="/self-study/vocabulary/start/:packageId/:masterId" element={<SelfStudyExamStart type="vocabulary" />} />
+            <Route path="/self-study/vocabulary/:attemptId" element={<DoSelfStudyVocabulary />} />
             <Route path="/self-study-manager" element={<SelfStudyManagerDashboard />} />
             <Route path="/teacher" element={<TeacherDashboard />} />
             <Route path="/admin" element={<AdminDashboard />} />

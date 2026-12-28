@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { selfStudyReading } from '../../services/selfStudyReadingApi'
+import { EXAMS, EXAM_TYPES } from '../../services/selfStudyExams'
 
 const REASON_LIMIT = 500
 const when = ms => new Date(ms).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
@@ -14,7 +14,7 @@ function describe(attempt) {
 
 function problem(error) {
   const code = String(error?.code || '').replace('functions/', '')
-  if (code === 'permission-denied') return 'This account cannot manage Reading attempts.'
+  if (code === 'permission-denied') return 'This account cannot manage individual attempts.'
   if (code === 'unauthenticated') return 'Your session ended. Please sign in again.'
   if (code === 'failed-precondition') return 'This attempt changed. Refresh the list before trying again.'
   return 'Check your connection and try again.'
@@ -22,7 +22,7 @@ function problem(error) {
 
 const lostAccess = error => /(permission-denied|unauthenticated)$/.test(String(error?.code || ''))
 
-function ReturnForm({ attempt, onDone, onCancel, onLostAccess }) {
+function ReturnForm({ request, attempt, onDone, onCancel, onLostAccess }) {
   const [reason, setReason] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -32,7 +32,7 @@ function ReturnForm({ attempt, onDone, onCancel, onLostAccess }) {
     setSaving(true)
     setError('')
     try {
-      await selfStudyReading({ action: 'refund', attemptId: attempt.attemptId, reason: reason.trim() })
+      await request({ action: 'refund', attemptId: attempt.attemptId, reason: reason.trim() })
       onDone()
     } catch (err) {
       if (lostAccess(err)) return onLostAccess(err)
@@ -65,7 +65,8 @@ function ReturnForm({ attempt, onDone, onCancel, onLostAccess }) {
   )
 }
 
-export default function SelfStudyReadingAttempts() {
+function AttemptList({ type }) {
+  const { label, request } = EXAMS[type]
   const [state, setState] = useState({ round: -1, data: null, error: '' })
   const [round, setRound] = useState(0)
   const [search, setSearch] = useState('')
@@ -74,7 +75,7 @@ export default function SelfStudyReadingAttempts() {
 
   useEffect(() => {
     let active = true
-    selfStudyReading({ action: 'attempts' })
+    request({ action: 'attempts' })
       .then(data => { if (active) setState({ round, data, error: '' }) })
       .catch(err => {
         if (!active) return
@@ -83,7 +84,7 @@ export default function SelfStudyReadingAttempts() {
         setState(previous => ({ round, data: lostAccess(err) ? null : previous.data, error: problem(err) }))
       })
     return () => { active = false }
-  }, [round])
+  }, [request, round])
 
   const loading = state.round !== round
   const refresh = () => { setMessage(''); setOpenId(''); setRound(value => value + 1) }
@@ -106,10 +107,10 @@ export default function SelfStudyReadingAttempts() {
       </div>
       {message && <p role="status" className="text-sm text-green-800 bg-green-50 border border-green-100 rounded-xl p-3 mb-4">{message}</p>}
       {state.error && <p role="alert" className="text-sm text-red-700 bg-red-50 border border-red-100 rounded-xl p-3 mb-4">Attempts could not be loaded. {state.error}</p>}
-      {state.data?.limited && <p className="text-sm text-amber-800 mb-4">Only the most recent attempts are shown.</p>}
+      {state.data?.limited && <p className="text-sm text-amber-800 mb-4">Only the most recent {label} attempts are shown.</p>}
       {state.data && attempts.length === 0 && (
         <p className="text-sm text-gray-600 bg-white border border-gray-200 rounded-2xl p-6">
-          {words ? 'No attempt matches your search.' : 'No individual Reading attempts yet.'}
+          {words ? 'No attempt matches your search.' : `No individual ${label} attempts yet.`}
         </p>
       )}
       <ul className="space-y-3">
@@ -119,7 +120,7 @@ export default function SelfStudyReadingAttempts() {
               <div className="min-w-0">
                 <p className="font-semibold text-gray-900 break-words">{attempt.learner.name || attempt.learner.email || 'Deleted learner'}</p>
                 {attempt.learner.name && <p className="text-xs text-gray-500 break-all">{attempt.learner.email}</p>}
-                <p className="text-sm text-gray-800 mt-2 break-words">{attempt.title || 'Reading'}</p>
+                <p className="text-sm text-gray-800 mt-2 break-words">{attempt.title || label}</p>
                 <p className="text-sm text-gray-600 mt-1">{describe(attempt)}</p>
                 {attempt.refund && <p className="text-sm text-gray-600 mt-1 break-words">Reason: {attempt.refund.reason}</p>}
                 <p className="text-xs text-gray-500 mt-1">Started {when(attempt.startedAtMs)}</p>
@@ -132,7 +133,7 @@ export default function SelfStudyReadingAttempts() {
               )}
             </div>
             {attempt.status !== 'refunded' && openId === attempt.attemptId && (
-              <ReturnForm attempt={attempt} onCancel={() => setOpenId('')} onLostAccess={err => {
+              <ReturnForm request={request} attempt={attempt} onCancel={() => setOpenId('')} onLostAccess={err => {
                 setMessage('')
                 setState({ round, data: null, error: problem(err) })
               }} onDone={() => {
@@ -144,5 +145,24 @@ export default function SelfStudyReadingAttempts() {
         ))}
       </ul>
     </section>
+  )
+}
+
+// Each module keeps its own list, so a busy one never pushes another out.
+export default function SelfStudyAttempts() {
+  const [type, setType] = useState(EXAM_TYPES[0])
+  return (
+    <>
+      <div className="flex flex-wrap gap-2 mb-5" role="group" aria-label="Exam type">
+        {EXAM_TYPES.map(item => (
+          <button key={item} type="button" aria-pressed={type === item} onClick={() => setType(item)}
+            className={`rounded-xl border px-4 py-2 text-sm font-medium ${type === item
+              ? 'border-purple-300 bg-purple-50 text-purple-800' : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50'}`}>
+            {EXAMS[item].label}
+          </button>
+        ))}
+      </div>
+      <AttemptList key={type} type={type} />
+    </>
   )
 }

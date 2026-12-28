@@ -10,11 +10,13 @@ const { pipeline } = require('node:stream/promises')
 const { onCall, HttpsError } = require('firebase-functions/v2/https')
 const { getFirestore, FieldPath, FieldValue } = require('firebase-admin/firestore')
 const { getStorage } = require('firebase-admin/storage')
+const { requireProtectedVault } = require('./p0bVaultSecurity')
+const { STORAGE_BUCKET, MEDIA_LIMITS, PRIVATE_COPY, mediaTypeAllowed, privateCopy } = require('./selfStudyMedia')
+const { normalizeListeningParts } = require('./grading')
 
 const SOURCE_SCHOOL_ID = 'maxima'
 const PLATFORM_SCHOOL_ID = '__platform__'
 const MASTER_COLLECTION = 'masterContent'
-const STORAGE_BUCKET = 'maxima-tracker.firebasestorage.app'
 const PAGE_LIMIT = 40
 const MAX_PAGE_LIMIT = 80
 const MASTER_SCHEMA_VERSION = 1
@@ -163,7 +165,7 @@ function mockSourceLinks(source) {
 
 function infoForSource(snapshot, type) {
   const source = snapshot.data() || {}
-  const questions = Array.isArray(source.questions) ? source.questions.length : 0
+  const questions = type === 'listening' ? contentBlockCount(source, type) : Array.isArray(source.questions) ? source.questions.length : 0
   const mediaExternal = type === 'listening' && Boolean(source.audioUrl) && !source.audioStoragePath
   return {
     id: snapshot.id,
@@ -290,7 +292,7 @@ function buildMasterContent(source, type, masterId, sourceContentId) {
     }
     if (content.audioStoragePath) {
       content.audioStoragePath = mappedMediaPath(content.audioStoragePath, 'audio', source, masterId, media, sourceContentId)
-      content.audioUrl = '' // P4D issues signed URLs only after entitlement.
+      content.audioUrl = '' // Learners get chunks of the copy, never a link.
     }
     remapNestedMapImages(content.parts, source, masterId, media, sourceContentId)
     remapNestedMapImages(content.questions, source, masterId, media, sourceContentId)
@@ -300,6 +302,7 @@ function buildMasterContent(source, type, masterId, sourceContentId) {
 
 function contentBlockCount(content, type) {
   if (type === 'mock') return (content.readingIds?.length || 0) + (content.listeningIds?.length || 0) + (content.writingId ? 1 : 0)
+  if (type === 'listening') return normalizeListeningParts(content).reduce((sum, part) => sum + part.questions.length, 0)
   if (Array.isArray(content.questions)) return content.questions.length
   if (type === 'writing') return Number(Boolean(content.task1Enabled)) + Number(Boolean(content.task2Enabled))
   return 0
@@ -349,60 +352,84 @@ function masterPayload(plan, managerUid, rootId) {
   }
 }
 
-async function copyIndependentMedia(plans) {
-  // STEP1000C7P: fail closed on Listening/Mock-media import until the
-  // independent Self-Study delivery path is migrated off Firebase bearer URLs.
-  // Reading/Writing/Vocabulary without attached Listening assets remain intact.
-  if (plans.some(plan => Array.isArray(plan.assets) && plan.assets.length > 0)) {
-    fail('failed-precondition', 'Listening media imports are temporarily disabled pending secure Self-Study delivery.')
-  }
-  const bucket = getStorage().bucket(STORAGE_BUCKET)
-  const tasks = []
-  let combinedBytes = 0
+// The IAM-only bucket that holds finalized school recordings. Same name rule as
+// the school's own media functions; without it those imports stay refused.
+function schoolVault() {
+  const name = String(process.env.MAXIMA_PRIVATE_MEDIA_BUCKET || '').trim()
+  if (!/^maxima-tracker-private-listening-[a-z0-9-]{6,}$/.test(name) || name.includes('storage-backups')) throw new Error('No private media bucket.')
+  return getStorage().bucket(name)
+}
 
-  // Preflight all assets before writing anything. This avoids partial copies
-  // when a later linked Mock resource is missing or unexpectedly large.
-  for (const plan of plans) {
-    for (const asset of plan.assets || []) {
-      const sourceFile = bucket.file(asset.source)
-      const targetFile = bucket.file(asset.dest)
-      const [metadata] = await sourceFile.getMetadata().catch(() => {
-        fail('failed-precondition', `Media file is missing: ${asset.kind} (${plan.type}).`)
-      })
-      const bytes = Number(metadata.size) || 0
-      const maxBytes = asset.kind === 'audio' ? 30 * 1024 * 1024 : 8 * 1024 * 1024
-      const mime = String(metadata.contentType || '').toLowerCase()
-      const goodMime = asset.kind === 'audio' ? mime.startsWith('audio/') : mime.startsWith('image/')
-      if (bytes > maxBytes || !goodMime) {
-        fail('failed-precondition', `Unsupported ${asset.kind} content size or type in Maxima Storage.`)
-      }
-      combinedBytes += bytes
-      tasks.push({ asset, sourceFile, targetFile, metadata })
-    }
+// The same ownership checks the school player makes before it plays a file.
+function checkSourceMedia(metadata, asset, plan) {
+  const source = plan.snapshot.data() || {}
+  const custom = metadata.metadata || {}
+  const bytes = Number(metadata.size)
+  const isPrivate = asset.source.startsWith('private-listening-media/')
+  const unbound = isPrivate
+    ? custom.privateMediaV1 !== 'ready_private_v1' || custom.listeningId !== plan.snapshot.id || Boolean(custom.firebaseStorageDownloadTokens)
+    : (custom.privateMediaV1 && custom.privateMediaV1 !== 'ready_private_v1') || (custom.listeningId && custom.listeningId !== plan.snapshot.id)
+  if (!Number.isSafeInteger(bytes) || bytes <= 0 || bytes > MEDIA_LIMITS[asset.kind] ||
+      !mediaTypeAllowed(asset.kind, String(metadata.contentType || '')) || unbound ||
+      custom.schoolId !== sourceSchoolId(source) || custom.createdBy !== (source.createdBy || source.teacherId)) {
+    fail('failed-precondition', `The ${asset.kind} file is not a verified Maxima upload. Upload it again in Maxima before importing.`)
   }
-  if (combinedBytes > 150 * 1024 * 1024) {
-    fail('failed-precondition', 'The linked media exceeds 150 MB. Split the Mock before importing.')
+  return bytes
+}
+
+async function copyIndependentMedia(plans) {
+  if (!plans.some(plan => plan.assets?.length)) return
+  // Mock exams have no individual delivery yet, so their recordings stay put.
+  if (plans[0].type !== 'listening') {
+    fail('failed-precondition', 'Mock imports with Listening media are not available yet.')
+  }
+  const [plan] = plans
+  const bucket = getStorage().bucket(STORAGE_BUCKET)
+  const vault = plan.assets.some(asset => asset.source.startsWith('private-listening-media/'))
+    ? await requireProtectedVault(schoolVault, bucket, HttpsError) : null
+  const tasks = []
+
+  // Check every file before writing anything. This avoids partial copies.
+  for (const asset of plan.assets) {
+    const sourceFile = (asset.source.startsWith('private-listening-media/') ? vault : bucket).file(asset.source)
+    const [metadata] = await sourceFile.getMetadata().catch(() => {
+      fail('failed-precondition', `Media file is missing: ${asset.kind}.`)
+    })
+    tasks.push({ asset, metadata, bytes: checkSourceMedia(metadata, asset, plan),
+      // The checked version, even if the file is replaced meanwhile.
+      sourceFile: sourceFile.bucket.file(asset.source, { generation: metadata.generation }),
+      targetFile: bucket.file(asset.dest) })
+  }
+  if (tasks.reduce((sum, task) => sum + task.bytes, 0) > 150 * 1024 * 1024) {
+    fail('failed-precondition', 'The linked media exceeds 150 MB.')
   }
 
   // Transfer without copying Firebase download-token metadata. New Storage
   // objects are server-only; client rules do not allow direct reading.
-  for (const { asset, sourceFile, targetFile, metadata } of tasks) {
-    const [exists] = await targetFile.exists()
-    if (exists) continue // Idempotent retry for the same source version.
+  for (const { asset, sourceFile, targetFile, metadata, bytes } of tasks) {
     try {
-      await pipeline(
-        sourceFile.createReadStream(),
-        targetFile.createWriteStream({
-          resumable: false,
-          metadata: {
-            contentType: metadata.contentType,
-            cacheControl: 'private, no-store',
-            metadata: { importedForSelfStudy: 'true' }
-          }
-        })
-      )
+      const [exists] = await targetFile.exists()
+      // An earlier try for the same source version may have copied this file.
+      if (!exists) {
+        await pipeline(
+          sourceFile.createReadStream(),
+          targetFile.createWriteStream({
+            resumable: false,
+            metadata: {
+              contentType: metadata.contentType,
+              cacheControl: 'private, no-store',
+              metadata: PRIVATE_COPY
+            }
+          })
+        )
+      }
+      // Also for a file that was already there: it must be the same private copy.
+      const copy = await privateCopy({ asset: asset.kind, path: asset.dest })
+      if (copy?.size !== bytes || copy.mime !== metadata.contentType || (metadata.md5Hash && copy.md5Hash && copy.md5Hash !== metadata.md5Hash)) {
+        throw new Error('The copy differs from the original.')
+      }
     } catch (error) {
-      console.error('Master media copy failed:', { source: asset.source, dest: asset.dest, message: error?.message })
+      console.error('Master media copy failed:', { kind: asset.kind, dest: asset.dest, message: error?.message })
       fail('failed-precondition', 'Media copy failed. The original was not changed. Check that all source media files are available.')
     }
   }

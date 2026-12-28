@@ -9,7 +9,7 @@ const { doc, getDoc, setDoc } = require('firebase/firestore')
 const deps = createRequire(path.resolve(__dirname, '../functions/package.json'))
 const { Timestamp, getFirestore } = deps('firebase-admin/firestore')
 const { initializeApp, deleteApp } = deps('firebase-admin/app')
-const { entitlementId, requirePilotReading } = require('../functions/lib/selfStudyAccess')
+const { entitlementId, requirePilotExam } = require('../functions/lib/selfStudyAccess')
 const { publicReading, gradeIndividualReading } = require('../functions/lib/selfStudyContent')
 const { gradeReading } = require('../functions/lib/grading')
 
@@ -26,9 +26,9 @@ const master = {
 let db, api, app, env, packageId
 const call = (name, uid, data = {}) => api[name].run({ auth: { uid }, data })
 const grant = userId => call('grantSelfStudyPackage', 'manager', { userId, packageId })
-const check = (uid, changes = {}) => db.runTransaction(tx => requirePilotReading(tx, {
+const check = (uid, changes = {}) => db.runTransaction(tx => requirePilotExam(tx, {
   auth: uid ? { uid } : null, data: { packageId, masterId: 'shared', ...changes }
-}))
+}, 'reading'))
 
 before(async () => {
   assert.equal(process.env.FIRESTORE_EMULATOR_HOST, '127.0.0.1:8081', 'Run via npm test')
@@ -81,7 +81,7 @@ test('B2: manager selection is required, catalog metadata never includes answers
     await assert.rejects(call(name, 'solo', { masterId: 'shared', packageId, answers: {} }),
       { code: 'failed-precondition', message: /paused/i })
   }
-  assert.equal(api.requirePilotReading, undefined)
+  assert.equal(api.requirePilotExam, undefined)
 })
 
 test('B2: the pilot checks authenticated UID and a personal grant even for a free package', async () => {

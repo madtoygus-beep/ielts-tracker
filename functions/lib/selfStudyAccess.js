@@ -3,7 +3,7 @@
 const { createHash } = require('node:crypto')
 const { HttpsError } = require('firebase-functions/v2/https')
 const { getFirestore, Timestamp } = require('firebase-admin/firestore')
-const { validateReadingChoices, validateReadingLayout } = require('./selfStudyContent')
+const { EXAMS } = require('./selfStudyContent')
 const INDIVIDUAL_ID = '__individual__'
 
 function fail(code, message) { throw new HttpsError(code, message) }
@@ -42,19 +42,20 @@ function eligibleMaster(master) {
 }
 
 // One rule for both the start transaction and the learner's exam list.
-function pilotReadingAllowed({ uid, packageId, masterId }, p, e, m) {
+function pilotExamAllowed(type, { uid, packageId, masterId }, p, e, m) {
   return p?.schemaVersion === 1 && p.status === 'active' && p.accessType === 'free' && p.priceMinor === 0 &&
     Array.isArray(p.contentIds) && p.contentIds.includes(masterId) &&
     e?.schemaVersion === 1 && e.userId === uid && e.packageId === packageId &&
     e.source === 'admin_grant' && entitlementActive(e) &&
-    eligibleMaster(m) && m.contentType === 'reading' && !m.linkedFromMasterMockId &&
-    m.sourceType === 'institution' && m.sourceCollection === 'readings' &&
-    Array.isArray(m.content?.questions) && m.content.questions.length > 0
+    eligibleMaster(m) && m.contentType === type && !m.linkedFromMasterMockId &&
+    m.sourceType === 'institution' && m.sourceCollection === EXAMS[type].collection &&
+    EXAMS[type].hasQuestions(m.content)
 }
 
-// Internal only. B3 must call this inside the start transaction, before writes.
+// Internal only. Starting an exam must call this inside its transaction, before
+// any write. Only checks that open nothing may pass the database itself.
 // Catalog visibility and free samples alone do not grant a pilot seat.
-async function requirePilotReading(tx, request) {
+async function requirePilotExam(tx, request, type) {
   const uid = request.auth?.uid
   if (!uid) fail('unauthenticated', 'Please sign in.')
   const packageId = idOf(request.data?.packageId, 'package ID')
@@ -68,16 +69,16 @@ async function requirePilotReading(tx, request) {
   )
   const m = master.data()
   if (!validIndividual(user.data()) ||
-      !pilotReadingAllowed({ uid, packageId, masterId }, pkg.data(), grant.data(), m)) {
-    fail('permission-denied', 'This Reading is not available for this account.')
+      !pilotExamAllowed(type, { uid, packageId, masterId }, pkg.data(), grant.data(), m)) {
+    fail('permission-denied', `This ${EXAMS[type].label} is not available for this account.`)
   }
-  validateReadingChoices(m.content)
-  validateReadingLayout(m.content)
   // Server-only source, including answer keys. Never return it to a client.
-  return { uid, packageId, masterId, source: { ...m.content, id: masterId } }
+  const source = { ...m.content, id: masterId }
+  EXAMS[type].validate(source)
+  return { uid, packageId, masterId, source }
 }
 
 module.exports = {
   INDIVIDUAL_ID, idOf, validIndividual, validManager, entitlementId, entitlementActive,
-  eligibleMaster, pilotReadingAllowed, requirePilotReading
+  eligibleMaster, pilotExamAllowed, requirePilotExam
 }

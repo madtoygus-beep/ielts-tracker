@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import ReadingMessage from '../components/reading/ReadingMessage'
+import SelfStudyMessage from '../components/selfStudy/SelfStudyMessage'
 import { useSignedInUid } from '../hooks/useSignedInUid'
 import { readingWriterId } from '../services/readingWriter'
-import { readingProblem, selfStudyReading } from '../services/selfStudyReadingApi'
+import { EXAMS, examProblem } from '../services/selfStudyExams'
 
 // Checks the connection and access first. Opening this page never uses the attempt.
-function Prepare({ packageId, masterId }) {
+function Prepare({ type, packageId, masterId }) {
+  const { label, request } = EXAMS[type]
   const navigate = useNavigate()
   const [ready, setReady] = useState(null)
   const [error, setError] = useState(null)
@@ -16,24 +17,24 @@ function Prepare({ packageId, masterId }) {
 
   useEffect(() => {
     let active = true
-    selfStudyReading({ action: 'prepare', packageId, masterId }).then(data => {
+    request({ action: 'prepare', packageId, masterId }).then(data => {
       if (!active) return
       // Already started, perhaps because an earlier reply was lost.
-      if (data.attemptId) navigate(`/self-study/reading/${data.attemptId}`, { replace: true })
+      if (data.attemptId) navigate(`/self-study/${type}/${data.attemptId}`, { replace: true })
       else setReady(data)
     }).catch(err => { if (active) setError(err) })
     return () => { active = false }
-  }, [packageId, masterId, round, navigate])
+  }, [type, request, packageId, masterId, round, navigate])
 
   const retry = () => { setError(null); setReady(null); setRound(value => value + 1) }
   const start = async () => {
     if (starting) return
     setStarting(true)
     try {
-      const { attemptId } = await selfStudyReading({
+      const { attemptId } = await request({
         action: 'start', packageId, masterId, generation: ready.generation, writerId: await readingWriterId()
       })
-      navigate(`/self-study/reading/${attemptId}`, { replace: true })
+      navigate(`/self-study/${type}/${attemptId}`, { replace: true })
     } catch (err) {
       setError(err)
       setStarting(false)
@@ -41,26 +42,27 @@ function Prepare({ packageId, masterId }) {
   }
 
   if (error) return (
-    <ReadingMessage title="Reading could not be opened" action="Check again" onAction={retry} onExit={exit}>
-      <p role="alert">{readingProblem(error)} If your exam already started, checking again will take you back to it.</p>
-    </ReadingMessage>
+    <SelfStudyMessage title={`${label} could not be opened`} action="Check again" onAction={retry} onExit={exit}>
+      <p role="alert">{examProblem(error, type)} If your exam already started, checking again will take you back to it.</p>
+    </SelfStudyMessage>
   )
-  if (!ready) return <ReadingMessage title="Checking your exam">Please wait a moment.</ReadingMessage>
+  if (!ready) return <SelfStudyMessage title="Checking your exam">Please wait a moment.</SelfStudyMessage>
   const minutes = Math.max(1, Math.round(ready.durationMs / 60000))
   return (
-    <ReadingMessage title={ready.title || 'Reading'} action={starting ? 'Starting…' : 'Start exam'} onAction={start} onExit={exit}>
+    <SelfStudyMessage title={ready.title || label} action={starting ? 'Starting…' : 'Start exam'} onAction={start} onExit={exit}>
       <ul className="list-disc pl-5 space-y-2">
         <li>You have {minutes} {minutes === 1 ? 'minute' : 'minutes'} and one attempt.</li>
         <li>The timer starts when you press Start exam. It keeps running if you close the page or lose your connection.</li>
+        {type === 'listening' && <li>Use headphones or turn your sound on before you start. The recording opens with the exam.</li>}
         <li>Your answers are saved as you work. When time ends, the saved answers are scored.</li>
       </ul>
-    </ReadingMessage>
+    </SelfStudyMessage>
   )
 }
 
-export default function SelfStudyReadingStart() {
+export default function SelfStudyExamStart({ type }) {
   const uid = useSignedInUid()
   const { packageId, masterId } = useParams()
-  if (!uid) return <ReadingMessage title="Checking your account">Please wait a moment.</ReadingMessage>
-  return <Prepare key={`${uid}:${packageId}:${masterId}`} packageId={packageId} masterId={masterId} />
+  if (!uid) return <SelfStudyMessage title="Checking your account">Please wait a moment.</SelfStudyMessage>
+  return <Prepare key={`${type}:${uid}:${packageId}:${masterId}`} type={type} packageId={packageId} masterId={masterId} />
 }

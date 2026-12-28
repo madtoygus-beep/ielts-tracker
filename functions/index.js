@@ -7909,6 +7909,8 @@ Object.assign(exports, require('./lib/masterContent'))
 // P4D: Independent package catalog, manual entitlements and learner practice.
 Object.assign(exports, require('./lib/selfStudyPackages'))
 Object.assign(exports, require('./lib/selfStudyReading'))
+Object.assign(exports, require('./lib/selfStudyListening'))
+Object.assign(exports, require('./lib/selfStudyVocabulary'))
 
 // P5A-1: Default-off, institution-only AI Writing pilot access and credit grants.
 // AI model calls and credit consumption will be added only in P5A-2 after tests.

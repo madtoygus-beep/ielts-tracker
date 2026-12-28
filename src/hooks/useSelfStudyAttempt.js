@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { createReadingSession } from '../services/individualReadingSession'
+import { createSelfStudySession } from '../services/selfStudySession'
 import { liveWriterIds, readingWriterId } from '../services/readingWriter'
-import { selfStudyReading } from '../services/selfStudyReadingApi'
+import { EXAMS } from '../services/selfStudyExams'
 
 // Connects one browser tab to one attempt. Mount it with a key made of the
-// account and the attempt, so nothing is carried over between them.
-export function useIndividualReading(uid, attemptId) {
+// account, the exam type and the attempt, so nothing is carried over between them.
+export function useSelfStudyAttempt(type, uid, attemptId) {
   const sessionRef = useRef(null)
   const [snapshot, setSnapshot] = useState(null)
   const [openError, setOpenError] = useState(null)
@@ -19,8 +19,8 @@ export function useIndividualReading(uid, attemptId) {
     try { storage = localStorage } catch { /* Reported by the session as not recoverable. */ }
     readingWriterId().then(writerId => {
       if (!active) return
-      session = createReadingSession({
-        uid, writerId, liveWriters: () => liveWriterIds(), storage, request: selfStudyReading,
+      session = createSelfStudySession({
+        uid, examType: type, writerId, liveWriters: () => liveWriterIds(), storage, request: EXAMS[type].request,
         onChange: next => {
           if (!active || !next.server) return
           setSnapshot(next)
@@ -52,7 +52,7 @@ export function useIndividualReading(uid, attemptId) {
       document.removeEventListener('visibilitychange', wake)
       window.removeEventListener('online', wake)
     }
-  }, [uid, attemptId, round])
+  }, [type, uid, attemptId, round])
 
   const unsent = Boolean(snapshot?.unsent && snapshot.server.status === 'active')
   useEffect(() => {

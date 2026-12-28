@@ -1,7 +1,10 @@
 'use strict'
 
 const { HttpsError } = require('firebase-functions/v2/https')
-const { sanitizeReading, gradeReading } = require('./grading')
+const {
+  deepClone, sanitizeReading, sanitizeVocabulary, gradeReading, gradeListening, gradeVocabulary, normalizeListeningParts
+} = require('./grading')
+const { stripInstitutionalListeningUrls } = require('./p0bInstitutionalListeningProjection')
 
 const SECRET_KEY = /(answer|correct|solution|explan|rubric|markscheme|scoringkey|teachernote|marking|isright)/i
 function stripKeys(node, depth = 0) {
@@ -37,14 +40,16 @@ function validateReadingChoices(source) {
   }
 }
 
+const filled = value => Array.isArray(value) && value.length > 0
+const text = value => typeof value === 'string' && value.trim() !== ''
+const choices = value => Array.isArray(value) && value.some(text)
+// Answers are stored by these ids. A repeated or missing one would let one answer replace another.
+const distinct = ids => ids.every(id => id !== undefined && id !== null && id !== '') &&
+  new Set(ids.map(String)).size === ids.length
+
 // Lists the Reading screen cannot render without. Checked only before a new
 // start: a running attempt must still be able to resume and be graded.
 function validateReadingLayout(source) {
-  const filled = value => Array.isArray(value) && value.length > 0
-  const choices = value => Array.isArray(value) && value.some(option => typeof option === 'string' && option.trim())
-  // Answers are stored by these ids. A repeated or missing one would let one answer replace another.
-  const distinct = ids => ids.every(id => id !== undefined && id !== null && id !== '') &&
-    new Set(ids.map(String)).size === ids.length
   const items = q => filled(q.items) && distinct(q.items.map(item => item?.id))
   const sections = filled(source.paragraphs)
   // Only the types the shared screen can show.
@@ -93,8 +98,8 @@ function publicReading(source) {
 }
 
 // 0 means the stored limit is unusable.
-function readingDurationMs(source) {
-  const ms = Number(source.timeLimit ?? 60) * 60000
+function examDurationMs(exam, source) {
+  const ms = Number(source.timeLimit ?? exam.minutes) * 60000
   return Number.isSafeInteger(ms) && ms > 0 ? ms : 0
 }
 
@@ -103,4 +108,126 @@ function gradeIndividualReading(source, answers) {
   return gradeReading(source, answers, { institutionalScoring: true })
 }
 
-module.exports = { stripKeys, validateReadingChoices, validateReadingLayout, publicReading, readingDurationMs, gradeIndividualReading }
+const missing = label => { throw new HttpsError('failed-precondition', `This ${label} is missing part of a question.`) }
+// The letter of an option the learner can see and choose.
+const offered = (options, letter) => typeof letter === 'string' && /^[A-Z]$/.test(letter) &&
+  Array.isArray(options) && text(options[letter.charCodeAt(0) - 65])
+
+const listeningQuestions = source => normalizeListeningParts(source).flatMap(part => part.questions)
+
+// Recordings and maps are private files of this library copy. Nothing else is
+// ever read for a learner, whatever path a document holds.
+function selfStudyMediaPath(path, asset, masterId) {
+  const prefix = `self-study-master/${masterId}/assets/${asset}-`
+  return typeof path === 'string' && path.startsWith(prefix) && /^[0-9a-f]{40}\.[a-z0-9]{2,5}$/.test(path.slice(prefix.length))
+}
+
+// Every file the exam needs. Question ids are unique in a valid exam.
+function listeningAssets(source) {
+  return [{ asset: 'audio', path: source.audioStoragePath },
+    ...listeningQuestions(source).filter(q => q.type === 'map')
+      .map(q => ({ asset: 'map', questionId: q.id, path: q.mapImageStoragePath }))]
+}
+
+// Before a start only, like the Reading checks: a question that the screen cannot
+// show, or that nobody can answer correctly, must not use up an attempt.
+function validateListening(source) {
+  const blanks = (groups, answered) => {
+    const found = groups.flat().filter(part => part?.type === 'blank')
+    return found.length > 0 && found.every(part => answered(part.answer))
+  }
+  const grid = q => Array.isArray(q.columns) && filled(q.rows) && q.rows.every(row => filled(row?.cells)) &&
+    distinct(q.rows.map(row => row.id)) && blanks(q.rows.map(row => row.cells), text)
+  const complete = {
+    tfng: q => ['true', 'false', 'not given'].includes(String(q.answer || '').trim().toLowerCase()),
+    fitb: q => text(q.answer),
+    // The screen says "Choose TWO".
+    mcq: q => q.mode === 'multi'
+      ? Array.isArray(q.answers) && q.answers.length === 2 && distinct(q.answers) && q.answers.every(a => offered(q.options, a))
+      : offered(q.options, q.answer),
+    matching: q => filled(q.matchingItems) && distinct(q.matchingItems.map(item => item?.id)) &&
+      q.matchingItems.every(item => offered(q.options, item.answer)),
+    map: q => filled(q.mapItems) && distinct(q.mapItems.map(item => item?.id)) && filled(q.mapLocations) &&
+      q.mapItems.every(item => text(item.answer) && q.mapLocations.some(place => place?.label === item.answer)),
+    listeningCompletion: q => filled(q.sections) && distinct(q.sections.map(section => section?.id)) &&
+      q.sections.every(section => Array.isArray(section.parts) &&
+        distinct(section.parts.filter(part => part?.type === 'blank').map(part => part.id))) &&
+      blanks(q.sections.map(section => section.parts),
+        q.completionMode === 'choose' ? answer => offered(q.options, answer) : text),
+    table: grid,
+    note: grid
+  }
+  const parts = normalizeListeningParts(source), questions = listeningQuestions(source)
+  if (!questions.length || !distinct(parts.map(part => part.id)) || !distinct(questions.map(q => q?.id)) ||
+      !questions.every(q => Object.hasOwn(complete, q.type) && complete[q.type](q))) missing('Listening')
+  if (!listeningAssets(source).every(({ asset, path }) => selfStudyMediaPath(path, asset, source.id))) {
+    throw new HttpsError('failed-precondition', 'This Listening is missing its recording or a map image.')
+  }
+}
+
+// The browser learns that a file exists, never where it is stored.
+function markListeningMedia(safe, source, audio) {
+  delete safe.audioUrl
+  delete safe.audioFileName
+  if (audio) safe.protectedAudio = true
+  const originals = listeningQuestions(source)
+  listeningQuestions(safe).forEach((q, index) => {
+    if (originals[index].type === 'map') q.protectedMap = true
+    if (originals[index].type === 'mcq' && originals[index].mode === 'multi') q.answerCount = originals[index].answers.length
+  })
+  return safe
+}
+const publicListening = source => markListeningMedia(stripKeys(stripInstitutionalListeningUrls(source)), source, true)
+
+// After submission: answers and maps, without the recording or any file path.
+function reviewListening(source) {
+  const strip = node => {
+    if (Array.isArray(node)) return node.map(strip)
+    if (!node || typeof node !== 'object') return node
+    return Object.fromEntries(Object.entries(node).filter(([key]) => !/StoragePath$/i.test(key)).map(([key, value]) => [key, strip(value)]))
+  }
+  return markListeningMedia(strip(deepClone(source)), source, false)
+}
+
+function validateVocabulary(source) {
+  const typed = q => (text(q.sentence) || text(q.question)) && (text(q.answerText) || text(q.answer))
+  const complete = {
+    mcq: q => text(q.question) && offered(q.options, q.answer),
+    match_definition: q => (text(q.word) || text(q.question)) && text(q.definition),
+    word_bank: typed,
+    grammar_form: typed
+  }
+  const questions = source.questions
+  if (!filled(questions) || !distinct(questions.map(q => q?.id)) ||
+      !questions.every(q => Object.hasOwn(complete, q.type || 'mcq') && complete[q.type || 'mcq'](q))) missing('Vocabulary')
+}
+
+// The screen shows this flag's separate list of definitions, in the same order
+// that gradeVocabulary uses.
+const publicVocabulary = source => ({ ...stripKeys(sanitizeVocabulary(source)), answerKeySeparated: true })
+
+const institutional = { institutionalScoring: true }
+const hasQuestions = content => filled(content?.questions)
+// minutes: the time the school screen gives when none is stored.
+const EXAMS = {
+  reading: {
+    type: 'reading', label: 'Reading', collection: 'readings', minutes: 60, hasQuestions,
+    validate: source => { validateReadingChoices(source); validateReadingLayout(source) },
+    publicSource: publicReading, reviewSource: source => source, grade: gradeIndividualReading, media: () => []
+  },
+  listening: {
+    type: 'listening', label: 'Listening', collection: 'listenings', minutes: 30,
+    hasQuestions: content => listeningQuestions(content).length > 0,
+    validate: validateListening, publicSource: publicListening, reviewSource: reviewListening, media: listeningAssets,
+    grade: (source, answers) => gradeListening(source, answers, institutional)
+  },
+  vocabulary: {
+    type: 'vocabulary', label: 'Vocabulary', collection: 'vocabularyTests', minutes: 20, hasQuestions,
+    validate: validateVocabulary, publicSource: publicVocabulary, reviewSource: source => source, media: () => [],
+    grade: (source, answers) => gradeVocabulary(source, answers, institutional)
+  }
+}
+
+module.exports = {
+  EXAMS, stripKeys, validateReadingLayout, publicReading, gradeIndividualReading, examDurationMs, listeningAssets, selfStudyMediaPath
+}

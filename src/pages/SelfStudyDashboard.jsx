@@ -3,10 +3,10 @@ import { onAuthStateChanged, signOut } from 'firebase/auth'
 import { doc, onSnapshot } from 'firebase/firestore'
 import { useNavigate } from 'react-router-dom'
 import { auth, db } from '../firebase'
-import SelfStudyReadingPanel from '../components/reading/SelfStudyReadingPanel'
-import { useReadingOverview } from '../hooks/useReadingOverview'
+import SelfStudyPanel from '../components/selfStudy/SelfStudyPanel'
+import { useSelfStudyOverview } from '../hooks/useSelfStudyOverview'
 
-// Reading appears only for learners the server lists it for. Everyone else keeps
+// Exams appear only for learners the server lists them for. Everyone else keeps
 // the P4D notice: other practice and paid delivery are still postponed. No content or
 // package records are deleted or modified by this screen.
 const isIndividual = profile => (
@@ -24,8 +24,8 @@ export default function SelfStudyDashboard() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [logoutLoading, setLogoutLoading] = useState(false)
-  const overview = useReadingOverview(profile ? user?.uid : null)
-  const hasReading = Boolean(overview.data?.available.length || overview.data?.attempts.length)
+  const overview = useSelfStudyOverview(profile ? user?.uid : null)
+  const hasPractice = overview.available.length > 0 || overview.attempts.length > 0
 
   useEffect(() => {
     let active = true
@@ -146,14 +146,14 @@ export default function SelfStudyDashboard() {
         </div>
       </header>
 
-      {hasReading ? <SelfStudyReadingPanel overview={overview} name={displayName} /> : <main className="max-w-2xl mx-auto px-5 sm:px-6 py-16">
+      {hasPractice ? <SelfStudyPanel overview={overview} name={displayName} /> : <main className="max-w-2xl mx-auto px-5 sm:px-6 py-16">
         <section className="bg-white border border-gray-200 rounded-3xl p-7 sm:p-10 shadow-sm">
           <p className="text-purple-700 uppercase text-xs tracking-wider font-semibold mb-3">Self-Study development update</p>
           <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-gray-900 mb-4">Your practice area is being improved</h2>
           <p className="text-gray-600 text-sm sm:text-base leading-7 mb-5">Hello {displayName}. We are bringing the individual IELTS practice experience in line with the main Maxima student exam screens. Practice is temporarily unavailable while this work is completed.</p>
           <p className="text-gray-600 text-sm leading-6">Your account is safe. Existing package assignments and previously saved attempts are preserved. You do not need to create another account.</p>
           {error && <p role="alert" className="text-red-700 text-sm mt-4">{error}</p>}
-          {overview.failed && <p role="alert" className="text-amber-800 text-sm mt-4">We could not check whether you have a Reading exam in progress.{' '}
+          {overview.failed.length > 0 && <p role="alert" className="text-amber-800 text-sm mt-4">We could not check whether you have an exam in progress.{' '}
             <button type="button" onClick={overview.retry} className="font-semibold underline">Check again</button></p>}
           <div className="pt-7 mt-7 border-t border-gray-100">
             <button type="button" onClick={() => navigate('/')} className="rounded-xl bg-purple-700 text-white px-5 py-3 font-semibold text-sm hover:bg-purple-800">Back to Maxima home</button>

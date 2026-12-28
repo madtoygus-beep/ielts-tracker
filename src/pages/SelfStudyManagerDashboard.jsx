@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router-dom'
 import { auth, db } from '../firebase'
 import SelfStudyMasterLibrary from './SelfStudyMasterLibrary'
 import SelfStudyPackages from './SelfStudyPackages'
-import SelfStudyReadingAttempts from '../components/reading/SelfStudyReadingAttempts'
+import SelfStudyAttempts from '../components/selfStudy/SelfStudyAttempts'
 
 // P4B: Platform Self-Study Managers are not institution Teachers or Students.
 // Their workspace uses only their own users/{uid} profile at this stage.
@@ -214,7 +214,7 @@ export default function SelfStudyManagerDashboard() {
           <div className="flex items-center justify-between gap-4 flex-wrap">
             <div>
               <h2 className="text-xl font-bold text-gray-900 mb-2">Content and package setup</h2>
-              <p className="text-sm text-gray-600 leading-6 max-w-3xl">The independent learner practice screens are temporarily paused. You can prepare master content and package settings here without changing institution assignments. Payments and learner practice are not available yet.</p>
+              <p className="text-sm text-gray-600 leading-6 max-w-3xl">Prepare master content and package settings here without changing institution assignments. Learners can start Reading, Listening and Vocabulary only while each pilot is open. Writing, Mock Tests and payments are not available yet.</p>
             </div>
             <span className="text-xs text-amber-800 rounded-full bg-amber-50 border border-amber-200 px-3 py-2 font-medium">Internal preparation</span>
           </div>
@@ -231,11 +231,11 @@ export default function SelfStudyManagerDashboard() {
           </button>
           <button type="button" role="tab" aria-selected={workspace === 'attempts'} onClick={() => setWorkspace('attempts')}
             className={`rounded-xl px-5 py-3 text-sm font-semibold ${workspace === 'attempts' ? 'bg-purple-700 text-white' : 'bg-white border border-gray-200 text-gray-700 hover:bg-gray-50'}`}>
-            Reading attempts
+            Exam attempts
           </button>
         </div>
 
-        {workspace === 'library' ? <SelfStudyMasterLibrary /> : workspace === 'packages' ? <SelfStudyPackages /> : <SelfStudyReadingAttempts />}
+        {workspace === 'library' ? <SelfStudyMasterLibrary /> : workspace === 'packages' ? <SelfStudyPackages /> : <SelfStudyAttempts />}
         <p className="text-xs text-gray-400 mt-9 text-right break-all">Signed in: {displayEmail}</p>
       </main>
     </div>

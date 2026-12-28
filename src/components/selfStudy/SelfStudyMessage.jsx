@@ -1,4 +1,4 @@
-export default function ReadingMessage({ title, children, action, onAction, onExit }) {
+export default function SelfStudyMessage({ title, children, action, onAction, onExit }) {
   return (
     <div className="min-h-screen bg-[#faf9f6] flex items-center justify-center px-4">
       <div className="bg-white border border-gray-100 rounded-2xl p-8 max-w-xl w-full shadow-sm">

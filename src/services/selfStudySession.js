@@ -1,5 +1,5 @@
 // One instance per tab and attempt. The caller supplies an authenticated
-// selfStudyReading transport. The server owns time, eligibility and scores.
+// self-study transport for the exam type. The server owns time, eligibility and scores.
 function sameData(a, b) {
   if (a === b) return true
   if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b)) return false
@@ -14,8 +14,8 @@ const LOCK_MS = 2000
 const SLOW_MS = 1500
 const FINAL_ERRORS = /(permission-denied|unauthenticated|invalid-argument|not-found)$/
 
-export function createReadingSession({
-  uid, request, storage, onChange = () => {}, writerId = crypto.randomUUID(), liveWriters = async () => [],
+export function createSelfStudySession({
+  uid, examType = 'reading', request, storage, onChange = () => {}, writerId = crypto.randomUUID(), liveWriters = async () => [],
   clock = () => performance.now(), delay = 1500, retryDelay = 4000
 }) {
   if (!uid || typeof request !== 'function') throw new Error('An authenticated learner is required.')
@@ -106,7 +106,7 @@ export function createReadingSession({
     if (server && response.attemptId !== server.attemptId) throw new Error('Attempt changed.')
     if (!server) {
       try {
-        pending = restore(['individual', 'reading', uid, response.masterId, response.attemptId])
+        pending = restore(['individual', examType, uid, response.masterId, response.attemptId])
       } catch { recoverable = false }
     }
     // A successful save need not resend the passage. Never persist exam content.

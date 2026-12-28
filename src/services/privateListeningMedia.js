@@ -6,14 +6,16 @@ import { functions } from '../firebase'
 const fetchPrivateChunk = httpsCallable(functions, 'getPrivateListeningMediaChunk', {
   timeout: 120000
 })
+// An individual learner's own attempt. The server picks the file from the attempt.
+const fetchAttemptChunk = httpsCallable(functions, 'selfStudyListeningMedia', { timeout: 120000 })
 const CHUNK = 2 * 1024 * 1024
 const MAX_AUDIO = 30 * 1024 * 1024
 const MAX_MAP = 8 * 1024 * 1024
 
 export async function loadPrivateListeningMedia({
-  listeningId, asset, mockTestId = '', questionId = '', partId = '', signal, parallelChunks = 1, progressive = false, onStreamError
+  listeningId, attemptId = '', asset, mockTestId = '', questionId = '', partId = '', signal, parallelChunks = 1, progressive = false, onStreamError
 }) {
-  if (!listeningId || !['audio', 'map'].includes(asset)) {
+  if (!(listeningId || attemptId) || !['audio', 'map'].includes(asset)) {
     throw new Error('Invalid protected Listening media request.')
   }
   const cap = asset === 'audio' ? MAX_AUDIO : MAX_MAP
@@ -22,15 +24,15 @@ export async function loadPrivateListeningMedia({
   const readChunk = async (offset, expected = null) => {
     if (signal?.aborted) throw new Error('Protected media request cancelled.')
 
-    const response = await fetchPrivateChunk({
-      listeningId, asset, mockTestId, questionId, partId, offset
-    })
+    const response = attemptId
+      ? await fetchAttemptChunk({ attemptId, asset, questionId, offset })
+      : await fetchPrivateChunk({ listeningId, asset, mockTestId, questionId, partId, offset })
 
     if (signal?.aborted) throw new Error('Protected media request cancelled.')
 
     const data = response?.data || {}
 
-    if (data.listeningId !== listeningId ||
+    if ((attemptId ? data.attemptId !== attemptId : data.listeningId !== listeningId) ||
         data.asset !== asset ||
         data.offset !== offset ||
         data.chunkSize !== CHUNK ||

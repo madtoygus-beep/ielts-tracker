@@ -81,13 +81,13 @@ test('review: a half right Choose TWO is shown as partly correct', () => {
   const status = selected => answerStatus(scoreMultipleAnswers(selected, ['A', 'C']))
   assert.deepEqual([['A', 'C'], ['A', 'B'], ['A'], ['B', 'D'], [], ['A', 'B', 'C']].map(status),
     ['Correct', 'Partly correct (1/2)', 'Partly correct (1/2)', 'Wrong', 'Wrong', 'Wrong'])
-  for (const file of ['components/reading/ReadingExam', 'pages/DoListening', 'pages/TeacherDashboard']) {
+  for (const file of ['components/reading/ReadingExam', 'components/listening/ListeningExam', 'pages/TeacherDashboard']) {
     assert.match(readFileSync(`src/${file}.jsx`, 'utf8'), /answerStatus\(/, file)
   }
 })
 
 test('review: exam pages keep the time visible above a phone keyboard', () => {
-  for (const file of ['components/reading/ReadingExam', 'pages/DoListening', 'pages/DoWriting', 'pages/DoMockTest']) {
+  for (const file of ['components/reading/ReadingExam', 'components/listening/ListeningExam', 'pages/DoWriting', 'pages/DoMockTest']) {
     assert.match(readFileSync(`src/${file}.jsx`, 'utf8'), /<\/nav>\s*(\{[^<]*)?<KeyboardTimer time=/, file)
   }
   assert.equal((readFileSync('src/pages/DoWriting.jsx', 'utf8').match(/<textarea[\s\S]*?exam-answer[\s\S]*?\/>/g) || []).length, 2)

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { createReadingSession } from '../src/services/individualReadingSession.js'
+import { createSelfStudySession as createReadingSession } from '../src/services/selfStudySession.js'
 
 const draft = q => ({ answers: { q }, studentNote: '', highlights: [], flaggedQuestions: [] })
 const start = { action: 'start', packageId: 'p', masterId: 'm', generation: 0 }

@@ -107,7 +107,7 @@ export default function SelfStudyMasterLibrary() {
   const performImport = async item => {
     if (importingId || saving) return
     const description = item.contentType === 'mock'
-      ? 'This will independently copy the mock and all of its shared Reading, Listening and Writing resources.'
+      ? 'This will independently copy the mock and all of its shared resources. A mock that has a Listening recording or map image cannot be imported yet.'
       : 'This will create an independent draft in the Master Library. The Maxima original will not change.'
     if (!window.confirm(`Import "${item.title}"?\n\n${description}`)) return
     setError('')
@@ -207,7 +207,7 @@ export default function SelfStudyMasterLibrary() {
           </div>
           <p className="text-sm text-gray-500 leading-6 max-w-3xl">
             Import shared Maxima IELTS resources as independent, private drafts. Source documents are never edited.
-            Mock Tests copy their linked resources; first-party Listening audio and map images are copied into protected storage.
+            A Listening is copied together with its recording and map images. Recordings in the school&apos;s private storage can be imported only after access to that storage is set up for this tool; until then the import stops and copies nothing. Mock Tests copy their linked resources, but not when a Listening in them has a recording or map image.
           </p>
         </div>
         <button
@@ -368,7 +368,7 @@ export default function SelfStudyMasterLibrary() {
         </div>
       </div>
       <p className="text-xs text-gray-500 leading-6 border border-gray-200 bg-white rounded-xl p-4">
-        Security: the master content documents contain assessment answers and are inaccessible to browser Firestore queries. Storage copies have no public download tokens. Import is version-specific and does not create institution student assignments. No Self-Study learner access is enabled until P4D.
+        Security: the master content documents contain assessment answers and are inaccessible to browser Firestore queries. Storage copies have no public download tokens. Import is version-specific and does not create institution student assignments. A learner can start a copy only with a package grant and while the pilot of that module is open.
       </p>
     </section>
   )

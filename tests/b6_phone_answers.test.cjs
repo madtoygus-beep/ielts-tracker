@@ -44,7 +44,7 @@ test('phone: the browser marks an answer the way the server scored it', async ()
 
 test('phone: every typed exam answer turns off phone corrections and Safari zoom', () => {
   const count = (text, pattern) => (text.match(pattern) || []).length
-  for (const file of ['components/reading/ReadingExam', 'pages/DoListening', 'pages/DoMockTest']) {
+  for (const file of ['components/reading/ReadingExam', 'components/listening/ListeningExam', 'pages/DoMockTest']) {
     const text = readFileSync(`src/${file}.jsx`, 'utf8')
     const fields = count(text, /placeholder="(answer|Type answer\.\.\.|Type your answer\.\.\.)"/g)
     assert.ok(fields >= 4, file)
