@@ -6,7 +6,7 @@
 
 **Kullanıcı kararı · 27 Aralık 2026** — Şimdilik pilota kimse alınmayacak, okul öğrencileri okul tarafında kalacak. 8. adım (katılımcılar) bekliyor. Yeni hak tanımlama.
 
-**Sıradaki iş** — Codex canlı yayını bağımsız doğrulayacak. Yeni iki modülde canlıda içerik, hak ve pilot belgesi yok, yani kimse başlatamaz. Bir sonraki modül Writing, ayrı talimat bekler. Pilota katılımcı alma kararı kullanıcının.
+**Sıradaki iş** — B7.1 yayın kontrolü tamamlandı. Bir sonraki modül Writing, ayrı talimat bekler. Kütüphanede bir bağımsız Listening ve bir bağımsız Vocabulary taslağı var. İki modülün de pilot belgesi yok ve yeni hak tanımlanmadı. Öğrenciler henüz bu sınavları başlatamaz. Pilota katılımcı alma kararı kullanıcının.
 
 ## Canlı durum
 
@@ -37,6 +37,7 @@ Kapsam `cc0fbf0..854ae3e`. Sekiz bulgu ve iki risk geldi, hepsi kodda doğruland
 
 ## B7.1 yayını · 29 Aralık 2026
 
+- Codex canlıda Firebase envanterini, Vercel sürümünü ve yönetici panelindeki üç deneme listesini bağımsız doğruladı. Reading kaydı korundu. Listening ve Vocabulary listeleri boş açıldı. Deneme teslimleri ve teknik iade yalnızca yerel ortamda sınandı.
 - Hedef yalnızca altı bireysel işlevdi, sonra web `main` üzerinden force olmadan gönderildi. Diğer 97 işlev önce ve sonra aynı, toplam 103 işlev çalışır durumda, altı işlev oturumsuz çağrıya 401 veriyor. Canlı ana sayfa ve 64 dosya `a161fe7` derlemesiyle aynı.
 - Okul işlevleri, kurallar, IAM, ortam ayarları, kullanıcı verisi, haklar, pilot ve Writing ayarları değişmedi. Günlük work dizininde b7-deploy-functions-a161fe7.log, yedek outputs içinde Maxima-B7-a161fe7.bundle.
 - **Okul kasasından ses aktarımı kapalı.** Açmak için yalnızca `importMaximaToMasterContent` işlevine `MAXIMA_PRIVATE_MEDIA_BUCKET` ayarı ve o işlevin hesabına kasada okuma yetkisi gerekir. Ayrı onay ister. Sesli Mock hiç aktarılmaz.
