@@ -95,3 +95,7 @@ Bireysel hesap silme yolu canlıya alındı: `restoreManagedUser`, `permanentlyD
 ## Virgüllü sayı cevapları · 28 Aralık 2026
 
 Reading puanlaması, liste olarak kaydedilen kabul edilen cevapları artık virgülden bölmüyor. Reading ekranı kendi kopyası yerine ortak cevap kuralını kullanıyor. Okulun mevcut kayıtlarında puan değişmez. Kullanıcı onayıyla `b8385e4` sürümünden `selfStudyReading` ve web yayınlandı.
+
+## Okulda virgüllü sayı cevapları · 28 Aralık 2026
+
+Okuldaki Padel sınavı 5. soruda "35,000,000", 6. soruda "the plants" cevabını da kabul ediyor. Bunun için `b8385e4` sürümünden `submitReadingSecure` ve `submitMockSecure` yayınlandı. Eski puanlar ve web değişmedi.

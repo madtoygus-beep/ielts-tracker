@@ -181,3 +181,5 @@ Git arşivinden ayrı dizinlerde `0bc265d` ve `79e90f1` geri alındı. İki kopy
 
 - Okul kaydında yalnızca 6. sorunun kabul edilen cevap alanı değişti, belge önce ve sonra alan alan karşılaştırıldı. Canlıdaki okul (`342ab6b`) ve deneme sınavı (`e36a638`) puanlama kodlarıyla bellekte denendi: "the plants" puan alıyor, "plant" ve "the" almıyor. Canlıda teslim yapılmadı, eski puanlar değişmedi.
 - `b8385e4` puanlaması canlıdaki iki sürümle 20.000 rastgele sınavda karşılaştırıldı, virgüllü metin kayıtlarında farklı puan çıkmadı. İki işlevin yayın provası geçti, yayın yapılmadı.
+- Kullanıcı onayıyla iki işlev `b8385e4` sürümünden yayınlandı (19.04-19.06). Yalnızca ikisi değişti, diğer 98 işlev aynı, 100 işlev çalışır durumda, iki Writing ayarı `true`, oturumsuz çağrılar 401. Uygulama kodu son 822/822 testten beri değişmediği için testler yeniden çalıştırılmadı.
+- Ardından okul kaydında yalnızca 5. sorunun kabul edilen cevap alanı değişti. Yayınlanan iki puanlama koduyla bellekte: "35 million" ve "35,000,000" puan alıyor; "35", "000" ve "35000000" almıyor. Canlıda teslim yapılmadı.

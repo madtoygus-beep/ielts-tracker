@@ -123,3 +123,4 @@ Sonuçlar [test durumunda](TEST_STATUS.md) B6 hazırlığı başlığında. Emü
 ## Padel'de ek cevaplar · 28 Aralık 2026
 
 - Kullanıcı isteğiyle bireysel kopyada 5. soruya "35,000,000", 6. soruya "the plants" kabul edilen cevap olarak eklendi. Bunun için `b8385e4` sürümünden `selfStudyReading` ve web yayınlandı. Pilot ayarı, haklar ve okuldaki asıl sınav değişmedi.
+- Aynı iki yazılış okuldaki asıl sınava da eklendi. "35,000,000" için kullanıcı onayıyla `b8385e4` sürümünden `submitReadingSecure` ve `submitMockSecure` yayınlandı. Web, pilot ayarı ve diğer 98 işlev değişmedi.

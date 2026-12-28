@@ -13,9 +13,10 @@
 | Parça | Sürüm | Önceki sürüm |
 |---|---|---|
 | Web (`main`) | `b8385e4` | `61fd8e0` |
-| `submitReadingSecure`, `submitListeningSecure` | `342ab6b` | `2771159` |
+| `submitReadingSecure` | `b8385e4` | `342ab6b` |
+| `submitListeningSecure` | `342ab6b` | `2771159` |
 | `selfStudyReading` | `b8385e4` | `61fd8e0` |
-| `submitMockSecure` | `e36a638` | `79df4bc`, iki `MAXIMA_AI_WRITING_*` ayarıyla |
+| `submitMockSecure` | `b8385e4` | `e36a638`, iki `MAXIMA_AI_WRITING_*` ayarıyla |
 | `permanentlyDeleteManagedUser`, `getManagedUserDeletionPreview` | `f78f6b6` | `79df4bc`, iki `MAXIMA_AI_WRITING_*` ayarıyla |
 | `restoreManagedUser` | `f78f6b6` | 24 Ekim 2026 yayını, en yakın kayıt `b9a1d6a` |
 | Diğer 93 işlev | Karışık, 42 tanesinin kaynağı bilinmiyor | Toplu işlev yayını yapma |
@@ -44,10 +45,10 @@ Kapsam `cc0fbf0..854ae3e`. Sekiz bulgu ve iki risk geldi, hepsi kodda doğruland
   - **Canlıda bireysel silme artık gerçek ve geri alınamaz.** Canlıda henüz hiç hesap silinmedi veya geri yüklenmedi.
   - Yayından önce tek okulun `classWriteGate` belgesi salt okunur doğrulandı: açık, sürümü ve şeması uyumlu. `restoreManagedUser` için `maxInstances` 20 iken platform varsayılanına döndü, davranışı değiştirmez. Önceki canlı sürümü bir kayda birebir eşleşmedi, geri dönüş kaynağı `b9a1d6a`. İki silme işlevininki `79df4bc` ve Writing ayarları.
   - Bilinen, engel olmayan sınırlar: önizleme okul bağı olan hesabı da sayıyor, asıl silme reddediyor. Cihazda gönderilmemiş cevap taslağı tarayıcıda kalabilir. Silmeyle tam aynı anda yapılan arşivleme içeriksiz bir arşiv kaydı bırakabilir.
-- **Padel'de kabul edilen yazılışlar.** Kullanıcı isteğiyle 28 Aralık 2026'da canlıdaki bireysel kopyaya 6. soru için "the plants" eklendi, başka alan değişmedi. Aynı gün okuldaki asıl sınava da (`readings`) yalnızca "the plants" eklendi.
+- **Padel'de kabul edilen yazılışlar.** Kullanıcı isteğiyle 28 Aralık 2026'da canlıdaki bireysel kopyaya 6. soru için "the plants" eklendi, başka alan değişmedi. Aynı gün okuldaki asıl sınava da (`readings`) aynı iki yazılış eklendi.
   - 5. soruya "35,000,000" da eklendi. Alan metin değil listedir (`["35,000,000"]`), çünkü metin virgülden bölünür ve "35" yazan puan alırdı.
   - **Geri dönüşte sıra önemli:** `selfStudyReading` veya web `b8385e4` öncesine alınacaksa önce Padel'deki bu liste boş metne çevrilmeli. Eski kod listeyi virgülden böler.
-  - **Okulda "35,000,000" bekliyor.** Canlıdaki `submitReadingSecure` (`342ab6b`) ve `submitMockSecure` (`e36a638`) listeyi virgülden böler. Önce ikisi `b8385e4` sürümünden yayınlanmalı, sonra okul kaydına `["35,000,000"]` listesi yazılmalı. İkisinin de yayın provası geçti, açık onay bekliyor. `submitMockSecure` yapay zekâ Writing ayar dosyasıyla yayınlanır.
+  - **Okulda da canlıda.** Kullanıcı onayıyla `b8385e4` sürümünden `submitReadingSecure` ve `submitMockSecure` yayınlandı (28 Aralık 2026, 19.04-19.06), ardından okul kaydının 5. sorusuna `["35,000,000"]` listesi yazıldı. Bu iki işlev `b8385e4` öncesine alınacaksa önce okul kaydındaki liste de boş metne çevrilmeli. Günlükler work dizininde b6-deploy-submitReadingSecure-num.log ve b6-deploy-submitMockSecure-num.log.
   - Öğretmen ekranında bu kutu elle değiştirilirse liste metne döner ve "35" kabul edilir. Kutuya dokunulmadan yapılan kayıt listeyi korur.
 - **Denenmeyenler.** Android klavyesi, deneme sınavı ekranı tarayıcıda, canlıda yoğun kullanım, boş ekran koruması Safari'de. Yeni düzeltmelerden öğretmen ekranı, salt okunur sekme düğmesi, yetkisi kalkan yönetici ve Listening sayacı tarayıcıda denenmedi.
 
