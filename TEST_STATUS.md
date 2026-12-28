@@ -160,3 +160,10 @@ Git arşivinden ayrı dizinlerde `0bc265d` ve `79e90f1` geri alındı. İki kopy
 
 - Yayından önce ve sonra 100 işlev karşılaştırıldı: yalnızca üç işlev değişti, hepsi çalışır durumda, iki Writing ayarı `true`. Üçü de oturumsuz çağrıyı 401 ile reddetti, canlı sitenin adresine izin veriyor.
 - Canlıda oturumlu önizleme, silme veya geri yükleme denenmedi. Canlı veri değiştirilmedi.
+
+## Padel içerik kontrolü · 28 Aralık 2026
+
+- Canlı kopya salt okunur okundu ve canlıdaki `selfStudyReading` ile aynı kurallarla (`functions/lib`, `61fd8e0`) bellekte denetlendi. Metin veya cevap anahtarı hiçbir dosyaya yazılmadı, canlıda değişiklik yapılmadı.
+- `validateReadingChoices` ve `validateReadingLayout` geçti. Süre 20 dakika, 13 soru, bütün cevaplar ekranda seçilebilir, yazılı beş cevabın hepsi metinde geçiyor ve kelime sınırına uyuyor.
+- Anahtar 13/13, boş kâğıt 0/13 aldı. Büyük harf, fazla boşluk ve Türkçe İ puan kaybettirmedi. İki şıklı sorularda fazla işaretleme puan getirmedi. Öğrenciye giden kopyada cevap alanı yok.
+- Anahtarın içerik olarak doğruluğu (metne göre doğru şık) değerlendirilmedi.

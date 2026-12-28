@@ -6,7 +6,7 @@
 
 **Kullanıcı kararı · 27 Aralık 2026** — Şimdilik pilota kimse alınmayacak, okul öğrencileri okul tarafında kalacak. 8. adım (katılımcılar) bekliyor. Yeni hak tanımlama.
 
-**Sıradaki iş** — Bekleyen zorunlu iş yok. Bireysel hesap silme yolu Codex'in iki tur okumasından sonra canlıya alındı (`f78f6b6`), canlıda gerçek bir silmeyle denenmedi. Pilota katılımcı alınmadan önce Padel sınavının yeni içerik denetiminden geçtiği görülmeli.
+**Sıradaki iş** — Bekleyen zorunlu iş yok. Bireysel hesap silme yolu Codex'in iki tur okumasından sonra canlıya alındı (`f78f6b6`), canlıda gerçek bir silmeyle denenmedi. Padel sınavı canlıdaki içerik denetiminden geçti (28 Aralık 2026), pilota katılımcı almanın önünde bilinen teknik engel yok, karar kullanıcının.
 
 ## Canlı durum
 
