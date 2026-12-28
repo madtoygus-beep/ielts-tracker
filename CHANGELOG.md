@@ -106,3 +106,9 @@ Okuldaki Padel sınavı 5. soruda "35,000,000", 6. soruda "the plants" cevabın�
 - Ses ve haritalar yalnızca denemenin sahibine, yetkisi her parçada denetlenerek veriliyor. Yenilemede ses kaldığı saniyeye dönüyor.
 - Okulun Listening ve Vocabulary sayfaları ortak ekrana ayrıldı. Vocabulary kutularında telefon klavyesinin düzeltmesi kapandı, başka görünüm değişmedi.
 - `a161fe7` sürümünden altı bireysel işlev ve web yayınlandı. Yeni modüllerin pilotu kapalı.
+
+## B7.2 · Bireysel Writing · yerel, 29 Aralık 2026
+
+- Bireysel öğrenciler Writing'i okulla aynı ekranda çözebiliyor. Teslimden sonra isteğe bağlı bir yapay zekâ raporu var, ayrı anahtar ve aylık sınırla. Panel ve yönetim Writing'i kelime sayısı ve tahmini bandla gösteriyor.
+- Okulun Writing sayfası ortak ekrana ayrıldı, görünüm ve davranış aynı.
+- Yayınlanmadı.

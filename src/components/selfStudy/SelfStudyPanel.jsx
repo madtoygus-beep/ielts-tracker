@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 import { objectiveAccuracy } from '../../services/ieltsObjectiveScoring'
-import { EXAMS } from '../../services/selfStudyExams'
+import { EXAMS, describeResult } from '../../services/selfStudyExams'
 
 const minutes = ms => {
   const count = Math.max(1, Math.round(ms / 60000))
@@ -10,11 +10,12 @@ const day = ms => new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', mon
 
 function describe(attempt) {
   if (attempt.status === 'active') return 'In progress. The timer is running.'
-  if (attempt.status === 'expired') return 'Time ended. Open it to see your score.'
+  if (attempt.status === 'expired') return EXAMS[attempt.type].unscored
+    ? 'Time ended. Open it to see your submission.' : 'Time ended. Open it to see your score.'
   if (attempt.status === 'refunded') return 'Cancelled for a technical problem. This attempt was given back to you.'
   const { correct, total } = attempt.result || {}
-  const accuracy = objectiveAccuracy(correct, total)
-  return `${correct} / ${total} correct${accuracy === null ? '' : ` · ${accuracy}%`}${attempt.timedOut ? ' · Time ended' : ''}`
+  const accuracy = EXAMS[attempt.type].unscored ? null : objectiveAccuracy(correct, total)
+  return `${describeResult(attempt.type, attempt.result)}${accuracy === null ? '' : ` · ${accuracy}%`}${attempt.timedOut ? ' · Time ended' : ''}`
 }
 
 export default function SelfStudyPanel({ overview, name }) {
@@ -52,7 +53,7 @@ export default function SelfStudyPanel({ overview, name }) {
         </p>
       )}
       {open.length > 0 && section('Continue', open.map(a =>
-        row(a, a.status === 'active' ? 'Continue' : 'See score', 'bg-purple-700 text-white hover:bg-purple-800')))}
+        row(a, a.status === 'active' ? 'Continue' : EXAMS[a.type].unscored ? 'Open' : 'See score', 'bg-purple-700 text-white hover:bg-purple-800')))}
       {available.length > 0 && section('Ready to start', available.map(item => (
         <li key={item.masterId} className={card}>
           <div className="min-w-0">
@@ -66,7 +67,7 @@ export default function SelfStudyPanel({ overview, name }) {
         </li>
       )))}
       {past.length > 0 && section('Past exams', past.map(a =>
-        row(a, a.status === 'submitted' ? 'Review answers' : '', 'border border-gray-200 text-gray-700 hover:bg-gray-50')))}
+        row(a, a.status !== 'submitted' ? '' : EXAMS[a.type].unscored ? 'Open' : 'Review answers', 'border border-gray-200 text-gray-700 hover:bg-gray-50')))}
     </main>
   )
 }

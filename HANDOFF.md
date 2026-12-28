@@ -6,7 +6,7 @@
 
 **Kullanıcı kararı · 27 Aralık 2026** — Şimdilik pilota kimse alınmayacak, okul öğrencileri okul tarafında kalacak. 8. adım (katılımcılar) bekliyor. Yeni hak tanımlama.
 
-**Sıradaki iş** — B7.1 yayın kontrolü tamamlandı. Bir sonraki modül Writing, ayrı talimat bekler. Kütüphanede bir bağımsız Listening ve bir bağımsız Vocabulary taslağı var. İki modülün de pilot belgesi yok ve yeni hak tanımlanmadı. Öğrenciler henüz bu sınavları başlatamaz. Pilota katılımcı alma kararı kullanıcının.
+**Sıradaki iş** — B7.2 bireysel Writing yerelde tamamlandı, yayınlanmadı. Codex'in ilk incelemesi yapıldı ve düzeltmeleri işlendi. İkinci inceleme Codex kredisi bittiği için yapılamadı, yayından önce tamamlanmalı. Yayın için kullanıcı onayı gerekir. Kütüphanede bir bağımsız Listening ve bir bağımsız Vocabulary taslağı var, pilotları kapalı, yeni hak tanımlanmadı. Pilota katılımcı alma kararı kullanıcının.
 
 ## Canlı durum
 
@@ -34,6 +34,25 @@ Kapsam `cc0fbf0..854ae3e`. Sekiz bulgu ve iki risk geldi, hepsi kodda doğruland
 - **Düzeltildi:** uygulama içinde sayfadan çıkınca kaydedilmemiş son cevap, geç yanıtla geri alınan süre, eksik içerikte harcanan hak, salt okunur sekmede görünmeyen cihaz cevapları, yetki kalkınca ekranda kalan yönetici listesi, sessizce kesilen uzun not, deneme sınavı incelemesinde kabul edilen diğer cevaplar, öğretmen analizinde kısa cevap ve iki şıklı soru sayımı.
 - **Bilerek değişmedi:** süre sonundaki 2,5 saniyelik pay (Codex de katıldı). Eski 18.000 karakter üstü not yedeği dönüştürülmüyor, böyle bir kayıt yok.
 - Bireysel içerik denetimi `matchingInformation` cevabını puanlayıcıyla aynı biçimde, birebir karşılaştırır.
+
+## B7.2 bireysel Writing · yerelde tamam, yayınlanmadı
+
+Kullanıcı 29 Aralık 2026'da Codex ile birlikte istedi. Uygulayan Claude Code, inceleyen Codex. Yayın onayı yok.
+
+- Okulla aynı Writing ekranı, Reading ile aynı tek hak, sunucu süresi, taslak, kurtarma ve iade. Pilot belgesi `selfStudySettings/writingPilot`, yoksa kapalı.
+- Bireysel öğrencinin öğretmeni yok. Teslimden sonra öğrenci isterse bir yapay zekâ raporu alır, kendiliğinden istenmez. Okulun kredi, kota ve öğretmen akışına dokunulmaz.
+- **Maliyet sınırı:** ayrı anahtar `selfStudySettings/writingAi` (`enabled`, `monthlyLimit`), yoksa kapalı. Kodda aylık en çok 60 istek ve deneme başına en çok 2 istek (ikincisi yalnızca ilki başarısızsa). 21 kelimeden kısa metin için istek yapılmaz. Sayaç `selfStudyAiUsage/writing_YYYY-AA`, istek gönderilmeden önce artar.
+
+**Codex'in ilk incelemesi (yedi bulgu)**
+
+- Düzeltildi: geçerli raporun kaydı geçici hatada yeniden deneniyor ve başarısız sayılmıyor; teslim onayı sayfa içinde, süre ve otomatik kayıt durmuyor; cihazdaki farklı metin gösterilirken rapor bölümü gizli; teslim sürerken Exit kapalı; iade veya kapanan hesapta rapor sorgusu duruyor.
+- Bilerek değişmedi: iade edilen denemede sunucu öğrenciye kendi eski metnini hâlâ verir (bütün modüllerde aynı, başkasının metni değil). Görselin imzası ve boyutu denetleniyor, gerçekten açıldığı denetlenmiyor. **Writing pilotu açılmadan önce seçilen sınavın görseli gözle kontrol edilmeli.**
+- Okul akışı, tek hak, eşzamanlı başlangıç, çift iade ve başka öğrencinin verisine erişimde sorun bulmadı.
+- Diğer modüllerdeki tarayıcı onay penceresi hâlâ süreyi ve kaydı bekletir. Son saniyelerde küçük kayıp riski, ayrı iş.
+
+**Yayın sırası (onay gelirse):** önce adıyla `selfStudyWriting` ve `selfStudyWritingFeedback`, sonra web. İkinci işlev mevcut `MAXIMA_OPENAI_API_KEY` sırrını okur. Ortak motor değişti ama diğer modüllerin davranışı aynı, onları yeniden yayınlamak gerekmez. Yayın iki ayar belgesini oluşturmaz, yani Writing ve yapay zekâ kapalı kalır. Pilotu ve yapay zekâ anahtarını açmak ayrı kararlar.
+
+**Denenmeyenler:** gerçek yapay zekâ yanıtı (testlerde ve demoda sahte yanıt), gerçek telefon, Safari.
 
 ## B7.1 yayını · 29 Aralık 2026
 
@@ -63,7 +82,7 @@ Kapsam `cc0fbf0..854ae3e`. Sekiz bulgu ve iki risk geldi, hepsi kodda doğruland
   - Öğretmen ekranında bu kutu elle değiştirilirse liste metne döner ve "35" kabul edilir. Kutuya dokunulmadan yapılan kayıt listeyi korur.
 - **Denenmeyenler.** Android klavyesi, deneme sınavı ekranı tarayıcıda, canlıda yoğun kullanım, boş ekran koruması Safari'de. Yeni düzeltmelerden öğretmen ekranı, salt okunur sekme düğmesi, yetkisi kalkan yönetici ve Listening sayacı tarayıcıda denenmedi.
 
-**Doğrulama** — [Test durumu](TEST_STATUS.md) içinde son olarak 836/836 otomatik test ve web derlemesi kayıtlı. Deneme hesapları sadece demo projelerinde, canlıdaki bireysel deneme hesabı hariç. Erişim bilgileri ve gerçek soru metinlerini Git'e ekleme.
+**Doğrulama** — [Test durumu](TEST_STATUS.md) içinde son olarak 848/848 otomatik test ve web derlemesi kayıtlı. Deneme hesapları sadece demo projelerinde, canlıdaki bireysel deneme hesabı hariç. Erişim bilgileri ve gerçek soru metinlerini Git'e ekleme.
 
 **Geri dönüş** — Yerel kayıtlar: inceleme düzeltmeleri öncesi `1cb1b2c`, boş ekran öncesi `dcab07c`, telefon düzeltmesi öncesi `b769ecb`, yönetici iadesi öncesi `b28a926`, B6 öncesi `48c6e61`, B5 öncesi `dfbad6c`, B4 öncesi `f57df9f`, B3 öncesi `cc0fbf0`, B2 öncesi `29ac0ad`, B1.1 öncesi `2e5b614`. Ortak ekrandan önceki web sürümü `79e90f1`. Aynı klasördeki yerel `individual/shared` dalında devam et. GitHub'daki ortak dal `0bc265d` kaydında kaldı, güncel çalışma yerelde. Git yedekleri üst dizindeki outputs içinde.
 

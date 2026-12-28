@@ -52,3 +52,9 @@ React ve Vite istemcisi, Firebase Auth, Firestore, Storage ve Cloud Functions ku
 - [ListeningExam.jsx](src/components/listening/ListeningExam.jsx) ve [VocabularyExam.jsx](src/components/vocabulary/VocabularyExam.jsx) okul ve bireysel sayfaların ortak ekranıdır. Yükleme, taslak, süre ve teslim sayfalarda kalır.
 - [audioPosition.js](src/services/audioPosition.js) yalnızca bireysel Listening'de sesin saniyesini sekmede saklar, teslimde siler. Kendiliğinden çalmaz.
 - İçe aktarma dosyaları özel kopyalar. Okulun özel kasasındaki ses için `importMaximaToMasterContent` işlevinde `MAXIMA_PRIVATE_MEDIA_BUCKET` ayarı ve kasa okuma yetkisi gerekir. İkisi de canlıda yok, bu yüzden böyle bir aktarım hiçbir şey kopyalamadan durur.
+
+## Bireysel Writing (B7.2, yayınlanmadı)
+
+- `selfStudyWriting` aynı sunucu motorunu kullanır. Teslimde puan yok, yalnızca kelime sayısı yazılır.
+- [selfStudyWritingFeedback](functions/lib/selfStudyWriting.js) teslim edilmiş denemeye bir yapay zekâ raporu ekler. İstek gönderilmeden önce işlem içinde sayılır. Rapor deneme belgesinde `evaluation` alanında, bu yüzden hesap silme onu da kapsar. Okulun değerlendirme koleksiyonlarını ve kredilerini kullanmaz.
+- [WritingExam.jsx](src/components/writing/WritingExam.jsx) ve [WritingResult.jsx](src/components/writing/WritingResult.jsx) okul ve bireysel sayfaların ortak ekranıdır. Yükleme, taslak, süre ve teslim sayfalarda kalır.

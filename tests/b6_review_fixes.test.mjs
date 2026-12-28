@@ -87,8 +87,8 @@ test('review: a half right Choose TWO is shown as partly correct', () => {
 })
 
 test('review: exam pages keep the time visible above a phone keyboard', () => {
-  for (const file of ['components/reading/ReadingExam', 'components/listening/ListeningExam', 'pages/DoWriting', 'pages/DoMockTest']) {
+  for (const file of ['components/reading/ReadingExam', 'components/listening/ListeningExam', 'components/writing/WritingExam', 'pages/DoMockTest']) {
     assert.match(readFileSync(`src/${file}.jsx`, 'utf8'), /<\/nav>\s*(\{[^<]*)?<KeyboardTimer time=/, file)
   }
-  assert.equal((readFileSync('src/pages/DoWriting.jsx', 'utf8').match(/<textarea[\s\S]*?exam-answer[\s\S]*?\/>/g) || []).length, 2)
+  assert.equal((readFileSync('src/components/writing/WritingExam.jsx', 'utf8').match(/<textarea[\s\S]*?exam-answer[\s\S]*?\/>/g) || []).length, 2)
 })

@@ -1,5 +1,4 @@
 import { useAttemptGeneration, generationSuffix } from '../hooks/useAttemptGeneration'
-import { useEscapeDismiss } from '../hooks/useEscapeDismiss'
 import { useEffect, useRef, useState } from 'react'
 import { auth, db, functions } from '../firebase'
 import { doc, getDoc } from 'firebase/firestore'
@@ -7,16 +6,11 @@ import { onAuthStateChanged, signOut } from 'firebase/auth'
 import { httpsCallable } from 'firebase/functions'
 import { useNavigate, useParams } from 'react-router-dom'
 import { getStudentVisibleResultSnapshot, watchStudentVisibleResultDetail } from '../services/studentResultService'
-import KeyboardTimer from '../components/KeyboardTimer'
+import WritingExam from '../components/writing/WritingExam'
+import WritingResult from '../components/writing/WritingResult'
+import { countWords, writingTasks } from '../components/writing/writingTasks'
 import AiWritingStudentPanel from '../components/AiWritingStudentPanel'
 import { isInstitutionWritingStudent } from '../services/aiWritingStudentPolicy'
-
-function countWords(text) {
-  return text
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean).length
-}
 
 // Teacher submission is available to approved institutional students across
 // schools. The narrower isInstitutionWritingStudent policy is ONLY for the
@@ -144,16 +138,6 @@ function selectCurrentWritingSubmission(snapshot) {
     })[0]
 }
 
-function formatTime(seconds) {
-  const m = Math.floor(seconds / 60)
-    .toString()
-    .padStart(2, '0')
-
-  const s = (seconds % 60).toString().padStart(2, '0')
-
-  return `${m}:${s}`
-}
-
 export default function DoWriting() {
   const attemptGeneration = useAttemptGeneration()
 
@@ -190,7 +174,6 @@ export default function DoWriting() {
   const [submittingChoice, setSubmittingChoice] = useState(null)
   const [alreadyDone, setAlreadyDone] = useState(false)
   const [loading, setLoading] = useState(true)
-  const [imageZoomOpen, setImageZoomOpen] = useState(false)
   const [draftStatus, setDraftStatus] = useState('')
   const [draftLoaded, setDraftLoaded] = useState(false)
   const [draftError, setDraftError] = useState('')
@@ -200,15 +183,7 @@ export default function DoWriting() {
 
   const draftKey = user ? `writingDraft_${id}_${user.uid}${generationSuffix(attemptGeneration)}` : null
 
-  const writingMode = writing?.contentType || writing?.writingMode || 'full_writing'
-  const hasTask1 = writingMode !== 'task2_only'
-  const hasTask2 = writingMode !== 'task1_only'
-  const isFullWriting = hasTask1 && hasTask2
-  const activeTaskLabel = hasTask1 && !hasTask2
-    ? 'Task 1'
-    : hasTask2 && !hasTask1
-      ? 'Task 2'
-      : `Task ${currentTask}`
+  const { mode: writingMode, hasTask1, hasTask2, isFullWriting } = writingTasks(writing)
 
   // The backend authorizes the CURRENT assignment, sponsored funding and
   // credit balance. Client-side values only control presentation; the secure
@@ -361,7 +336,6 @@ export default function DoWriting() {
       setDraftStatus('')
       setDraftError('')
       setLoadError('')
-      setImageZoomOpen(false)
       setWriting(null)
       setAttemptState(null)
       setCompletedSubmission(null)
@@ -660,12 +634,6 @@ export default function DoWriting() {
     }
   }, [draftKey, loading, submitted, alreadyDone, submitting, draftLoaded, writing?.id, id])
 
-  useEscapeDismiss(() => {
-    if (!imageZoomOpen) return false
-    setImageZoomOpen(false)
-    return true
-  })
-
   useEffect(() => {
     const saveLatestSilently = () => {
       if (latestDraftRef.current?.key !== draftKey) return
@@ -962,485 +930,114 @@ export default function DoWriting() {
     const reviewed = Boolean(completedSubmission?.reviewed && review)
 
     return (
-      <div className="min-h-screen bg-[#faf9f6]">
-        <nav className="flex justify-between items-center px-8 py-4 bg-white border-b border-gray-100">
-          <img src="/1.png" alt="Maxima" className="h-14 object-contain" />
+      <WritingResult
+        writing={writing}
+        task1Answer={task1Answer}
+        task2Answer={task2Answer}
+        review={reviewed ? review : null}
+        intro={reviewed
+          ? `Your teacher has reviewed this ${isFullWriting ? 'Writing test' : hasTask1 ? 'Task 1' : 'Task 2'}.`
+          : completedSubmission?.aiReviewChoice === 'ai'
+            ? 'Your Writing was submitted for AI assessment. Results will appear below when ready.'
+            : 'Your teacher will review your writing answer.'}
+        notice={alreadyDone && (
+          <p className="text-amber-600 text-sm bg-amber-50 rounded-xl py-2 px-4 mb-6">
+            You already completed this writing homework. You can review your submitted answers. If another attempt is needed, your teacher can reopen it.
+          </p>
+        )}
+        onExit={() => navigate('/student')}
+      >
+        {aiSubmitMessage && <p role="status" className="mb-4 rounded-xl bg-indigo-50 p-3 text-sm text-indigo-800">{aiSubmitMessage}</p>}
 
-          <button
-            onClick={() => navigate('/student')}
-            className="text-sm text-gray-400 hover:text-gray-600"
-          >
-            ← Back to dashboard
-          </button>
-        </nav>
-
-        <div className="max-w-3xl mx-auto px-6 py-16">
-          <div className="bg-white border border-gray-100 rounded-2xl p-8 text-center">
-            <div className="text-4xl mb-4">{reviewed ? '📝' : '✅'}</div>
-
-            <h1 className="text-2xl font-bold text-gray-900 mb-2">
-              {reviewed ? 'Writing Reviewed' : 'Writing Submitted'}
-            </h1>
-
-            <p className="text-gray-500 text-sm mb-6">
-              {reviewed
-                ? `Your teacher has reviewed this ${isFullWriting ? 'Writing test' : activeTaskLabel}.`
-                : completedSubmission?.aiReviewChoice === 'ai'
-                  ? 'Your Writing was submitted for AI assessment. Results will appear below when ready.'
-                  : 'Your teacher will review your writing answer.'}
-            </p>
-
-            {alreadyDone && (
-              <p className="text-amber-600 text-sm bg-amber-50 rounded-xl py-2 px-4 mb-6">
-                You already completed this writing homework. You can review your submitted answers. If another attempt is needed, your teacher can reopen it.
-              </p>
-            )}
-
-            {reviewed ? (
-              <div className={`grid grid-cols-1 ${isFullWriting ? 'md:grid-cols-3' : 'md:grid-cols-2'} gap-3 mb-6`}>
-                {hasTask1 && (
-                  <div className="bg-purple-50 rounded-xl p-4">
-                    <p className="text-xs text-gray-500 mb-1">Task 1 Band</p>
-                    <p className="text-2xl font-bold text-purple-600">
-                      {review?.task1Band || '-'}
-                    </p>
-                  </div>
-                )}
-
-                {hasTask2 && (
-                  <div className="bg-indigo-50 rounded-xl p-4">
-                    <p className="text-xs text-gray-500 mb-1">Task 2 Band</p>
-                    <p className="text-2xl font-bold text-indigo-600">
-                      {review?.task2Band || '-'}
-                    </p>
-                  </div>
-                )}
-
-                <div className="bg-green-50 rounded-xl p-4">
-                  <p className="text-xs text-gray-500 mb-1">Overall Band</p>
-                  <p className="text-2xl font-bold text-green-600">
-                    {review?.overall || '-'}
-                  </p>
-                </div>
-              </div>
-            ) : (
-              <div className={`grid ${isFullWriting ? 'grid-cols-2' : 'grid-cols-1'} gap-3 mb-6`}>
-                {hasTask1 && (
-                  <div className="bg-gray-50 rounded-xl p-4">
-                    <p className="text-xs text-gray-400 mb-1">Task 1 words</p>
-                    <p className="text-xl font-bold text-purple-600">
-                      {countWords(task1Answer)}
-                    </p>
-                  </div>
-                )}
-
-                {hasTask2 && (
-                  <div className="bg-gray-50 rounded-xl p-4">
-                    <p className="text-xs text-gray-400 mb-1">Task 2 words</p>
-                    <p className="text-xl font-bold text-purple-600">
-                      {countWords(task2Answer)}
-                    </p>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {aiSubmitMessage && <p role="status" className="mb-4 rounded-xl bg-indigo-50 p-3 text-sm text-indigo-800">{aiSubmitMessage}</p>}
-
-            {isInstitutionStudent && completedSubmission?.id && (
-              <AiWritingStudentPanel
-                key={`${user?.uid || ''}:${id}:${completedSubmission.id}`}
-                contentId={id}
-                submittedChoice={completedSubmission.aiReviewChoice || 'teacher'}
-                submittedBillingMode={completedSubmission.aiBillingMode || 'none'}
-                attemptNumber={attemptNumberOfSubmission(completedSubmission)}
-                wordCounts={{
-                  task1Enabled: hasTask1,
-                  task2Enabled: hasTask2,
-                  task1: countWords(completedSubmission.task1Answer || ''),
-                  task2: countWords(completedSubmission.task2Answer || '')
-                }}
-              />
-            )}
-
-            <div className={`grid grid-cols-1 ${isFullWriting ? 'lg:grid-cols-2' : ''} gap-4 mb-6 text-left`}>
-              {hasTask1 && (
-                <div className="border border-gray-100 rounded-xl p-4">
-                  <div className="flex items-center justify-between gap-3 mb-2">
-                    <p className="font-semibold text-gray-800">Task 1</p>
-                    <span className="text-xs text-gray-400">{countWords(task1Answer)} words</span>
-                  </div>
-                  <div className="bg-gray-50 rounded-lg p-3 text-sm text-gray-700 whitespace-pre-wrap max-h-56 overflow-y-auto">
-                    {task1Answer || 'No Task 1 answer submitted.'}
-                  </div>
-                  {reviewed && (
-                    <div className="bg-green-50 rounded-lg p-3 mt-3">
-                      <p className="text-xs font-semibold text-green-700 mb-1">Teacher feedback</p>
-                      <p className="text-sm text-green-900 whitespace-pre-wrap">
-                        {review?.task1Feedback || 'No feedback.'}
-                      </p>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {hasTask2 && (
-                <div className="border border-gray-100 rounded-xl p-4">
-                  <div className="flex items-center justify-between gap-3 mb-2">
-                    <p className="font-semibold text-gray-800">Task 2</p>
-                    <span className="text-xs text-gray-400">{countWords(task2Answer)} words</span>
-                  </div>
-                  <div className="bg-gray-50 rounded-lg p-3 text-sm text-gray-700 whitespace-pre-wrap max-h-56 overflow-y-auto">
-                    {task2Answer || 'No Task 2 answer submitted.'}
-                  </div>
-                  {reviewed && (
-                    <div className="bg-green-50 rounded-lg p-3 mt-3">
-                      <p className="text-xs font-semibold text-green-700 mb-1">Teacher feedback</p>
-                      <p className="text-sm text-green-900 whitespace-pre-wrap">
-                        {review?.task2Feedback || 'No feedback.'}
-                      </p>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-
-            {reviewed && (
-              <div className="bg-purple-50 rounded-xl p-4 mb-6 text-left">
-                <p className="text-xs font-semibold text-purple-700 mb-1">General Feedback</p>
-                <p className="text-sm text-purple-900 whitespace-pre-wrap">
-                  {review?.generalFeedback || 'No general feedback.'}
-                </p>
-              </div>
-            )}
-
-            <button
-              onClick={() => navigate('/student')}
-              className="bg-purple-600 text-white rounded-xl px-6 py-3 text-sm font-medium"
-            >
-              Back to dashboard
-            </button>
-          </div>
-        </div>
-      </div>
+        {isInstitutionStudent && completedSubmission?.id && (
+          <AiWritingStudentPanel
+            key={`${user?.uid || ''}:${id}:${completedSubmission.id}`}
+            contentId={id}
+            submittedChoice={completedSubmission.aiReviewChoice || 'teacher'}
+            submittedBillingMode={completedSubmission.aiBillingMode || 'none'}
+            attemptNumber={attemptNumberOfSubmission(completedSubmission)}
+            wordCounts={{
+              task1Enabled: hasTask1,
+              task2Enabled: hasTask2,
+              task1: countWords(completedSubmission.task1Answer || ''),
+              task2: countWords(completedSubmission.task2Answer || '')
+            }}
+          />
+        )}
+      </WritingResult>
     )
   }
 
   const task1Words = countWords(task1Answer)
   const task2Words = countWords(task2Answer)
+  const submitActions = (
+    <WritingSubmitActions
+      submitting={submitting}
+      submittingChoice={submittingChoice}
+      aiLoading={aiOptions.loading}
+      aiError={aiOptions.error}
+      aiReason={aiOptions.reason}
+      canChooseAi={aiOptions.canChooseAi}
+      feedbackEligible={(hasTask1 && task1Words >= 21) || (hasTask2 && task2Words >= 21)}
+      expired={timeLeft <= 0}
+      institutionFunded={aiOptions.institutionFunded}
+      creditsRemaining={aiOptions.creditsRemaining}
+      institutionStudent={canSendToTeacher}
+      onChoice={choice => handleSubmit(false, choice)}
+    />
+  )
 
   return (
-    <div className="min-h-screen bg-[#faf9f6] flex flex-col">
-      <nav className="flex flex-wrap justify-between items-center gap-2 px-3 sm:px-8 py-3 sm:py-4 bg-white border-b border-gray-100 sm:sticky sm:top-0 z-20">
-        <img src="/1.png" alt="Maxima" className="h-10 object-contain" />
-
-        <div className="flex min-w-0 items-center gap-2 sm:gap-4">
-          <span className="hidden lg:block max-w-64 truncate text-sm font-medium text-gray-700 uppercase tracking-wide">
-            {writing.title}
+    <WritingExam
+      writing={writing}
+      timeLeft={timeLeft}
+      task1Answer={task1Answer}
+      task2Answer={task2Answer}
+      setTask1Answer={setTask1Answer}
+      setTask2Answer={setTask2Answer}
+      currentTask={currentTask}
+      setCurrentTask={setCurrentTask}
+      locked={!draftLoaded || submitting || timeLeft <= 0}
+      submitting={submitting}
+      headerStatus={<>
+        {draftStatus && (
+          <span
+            className={`text-xs px-3 py-1.5 rounded-full ${
+              draftStatus === 'Saving...'
+                ? 'bg-amber-50 text-amber-600'
+                : 'bg-blue-50 text-blue-600'
+            }`}
+          >
+            {draftStatus}
           </span>
+        )}
 
-          {draftStatus && (
-            <span
-              className={`text-xs px-3 py-1.5 rounded-full ${
-                draftStatus === 'Saving...'
-                  ? 'bg-amber-50 text-amber-600'
-                  : 'bg-blue-50 text-blue-600'
-              }`}
-            >
-              {draftStatus}
-            </span>
-          )}
-
-          <button
-            onClick={saveDraftNow}
-            disabled={!draftLoaded || submitting}
-            className="text-xs bg-gray-100 text-gray-600 px-3 py-2 rounded-xl hover:bg-gray-200 disabled:opacity-60"
-          >
-            Save draft
-          </button>
-
-          <div
-            className={`font-mono text-lg font-bold px-4 py-1.5 rounded-xl ${
-              timeLeft <= 60
-                ? 'bg-red-50 text-red-600'
-                : timeLeft <= 300
-                  ? 'bg-amber-50 text-amber-600'
-                  : 'bg-green-50 text-green-600'
-            }`}
-          >
-            ⏱ {formatTime(timeLeft)}
+        <button
+          onClick={saveDraftNow}
+          disabled={!draftLoaded || submitting}
+          className="text-xs bg-gray-100 text-gray-600 px-3 py-2 rounded-xl hover:bg-gray-200 disabled:opacity-60"
+        >
+          Save draft
+        </button>
+      </>}
+      notices={<>
+        {attemptState?.open === true && (
+          <div className="mx-6 mt-4 rounded-xl border border-purple-200 bg-purple-50 px-4 py-3 text-sm text-purple-800">
+            <span className="font-semibold">Writing Attempt {attemptState.nextAttemptNumber || 2}</span>
+            {' · '}
+            {attemptState.mode === 'reopen_answers'
+              ? 'Your previous answers were restored. The timer has restarted for this new attempt.'
+              : 'A fresh attempt was opened. The timer has restarted and previous answers were not copied.'}
           </div>
-        </div>
-      </nav>
-      {/* On a phone this header scrolls away with the page. */}
-      <KeyboardTimer time={formatTime(timeLeft)} urgent={timeLeft <= 60} />
+        )}
 
-      {attemptState?.open === true && (
-        <div className="mx-6 mt-4 rounded-xl border border-purple-200 bg-purple-50 px-4 py-3 text-sm text-purple-800">
-          <span className="font-semibold">Writing Attempt {attemptState.nextAttemptNumber || 2}</span>
-          {' · '}
-          {attemptState.mode === 'reopen_answers'
-            ? 'Your previous answers were restored. The timer has restarted for this new attempt.'
-            : 'A fresh attempt was opened. The timer has restarted and previous answers were not copied.'}
-        </div>
-      )}
-
-      {draftError && (
-        <div role="alert" className="mx-6 mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-          {draftError}
-        </div>
-      )}
-
-      {isFullWriting ? (
-        <div className="flex border-b border-gray-100 bg-white sm:sticky sm:top-[73px] z-10">
-          <button
-            onClick={() => setCurrentTask(1)}
-            className={`flex-1 py-4 text-sm font-semibold ${
-              currentTask === 1
-                ? 'text-purple-600 border-b-2 border-purple-600'
-                : 'text-gray-400'
-            }`}
-          >
-            Task 1
-            <span className="ml-2 text-xs font-normal">
-              {task1Words} words
-            </span>
-          </button>
-
-          <button
-            onClick={() => setCurrentTask(2)}
-            className={`flex-1 py-4 text-sm font-semibold ${
-              currentTask === 2
-                ? 'text-purple-600 border-b-2 border-purple-600'
-                : 'text-gray-400'
-            }`}
-          >
-            Task 2
-            <span className="ml-2 text-xs font-normal">
-              {task2Words} words
-            </span>
-          </button>
-        </div>
-      ) : (
-        <div className="border-b border-gray-100 bg-white sm:sticky sm:top-[73px] z-10 px-4 sm:px-8 py-3">
-          <span className="inline-flex items-center gap-2 text-sm font-semibold text-purple-600 bg-purple-50 px-4 py-2 rounded-xl">
-            {activeTaskLabel} only · {hasTask1 ? task1Words : task2Words} words
-          </span>
-        </div>
-      )}
-
-      {hasTask1 && currentTask === 1 && (
-        <div className="grid min-w-0 grid-cols-1 lg:grid-cols-2 flex-1 lg:overflow-hidden">
-          <div className="min-w-0 p-4 sm:p-6 lg:p-8 lg:overflow-y-auto lg:border-r border-gray-100">
-            <div className="min-w-0 rounded-2xl border border-gray-100 bg-white p-4 sm:p-6">
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="text-xl font-bold text-gray-900">
-                  {writing.task1?.title || 'Writing Task 1'}
-                </h2>
-
-                <span className="text-xs bg-purple-50 text-purple-600 px-3 py-1 rounded-full">
-                  Suggested 20 min
-                </span>
-              </div>
-
-              <p className="text-sm text-gray-700 leading-7 whitespace-pre-wrap mb-6">
-                {writing.task1?.prompt}
-              </p>
-
-              {writing.task1?.image && (
-                <div>
-                  <button
-                    type="button"
-                    onClick={() => setImageZoomOpen(true)}
-                    className="group w-full block"
-                  >
-                    <img
-                      src={writing.task1.image}
-                      alt="Writing Task 1"
-                      className="w-full max-h-[600px] object-contain bg-gray-50 rounded-xl border border-gray-100 cursor-zoom-in transition-all group-hover:border-purple-300"
-                    />
-                  </button>
-
-                  <div className="flex items-center justify-between mt-3">
-                    <p className="text-xs text-gray-400">
-                      Click the image to enlarge.
-                    </p>
-
-                    <button
-                      type="button"
-                      onClick={() => setImageZoomOpen(true)}
-                      className="text-xs bg-purple-50 text-purple-600 px-3 py-2 rounded-xl hover:bg-purple-100"
-                    >
-                      🔍 Open full size
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
+        {draftError && (
+          <div role="alert" className="mx-6 mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+            {draftError}
           </div>
-
-          <div className="min-w-0 p-4 sm:p-6 lg:p-8 lg:overflow-y-auto">
-            <div className="min-w-0 rounded-2xl border border-gray-100 bg-white p-4 sm:p-6">
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="font-semibold text-gray-800">
-                  Your Task 1 Answer
-                </h3>
-
-                <span
-                  className={`text-xs px-3 py-1 rounded-full ${
-                    task1Words >= 150
-                      ? 'bg-green-50 text-green-600'
-                      : 'bg-amber-50 text-amber-600'
-                  }`}
-                >
-                  {task1Words} / 150+ words
-                </span>
-              </div>
-
-              <textarea
-                value={task1Answer}
-                disabled={!draftLoaded || submitting || timeLeft <= 0}
-                onChange={e => setTask1Answer(e.target.value)}
-                placeholder="Write your Task 1 response here..."
-                className="w-full min-h-[360px] sm:min-h-[520px] border border-gray-200 rounded-xl px-4 py-4 text-sm exam-answer leading-7 outline-none focus:border-purple-400 resize-y"
-              />
-
-              {hasTask2 ? (
-                <button type="button" onClick={() => setCurrentTask(2)} disabled={submitting}
-                  className="mt-5 w-full rounded-xl bg-purple-600 px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-purple-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  Next → Task 2
-                </button>
-              ) : (
-                <WritingSubmitActions
-                  submitting={submitting}
-                  submittingChoice={submittingChoice}
-                  aiLoading={aiOptions.loading}
-                  aiError={aiOptions.error}
-                  aiReason={aiOptions.reason}
-                  canChooseAi={aiOptions.canChooseAi}
-                  feedbackEligible={(hasTask1 && task1Words >= 21) || (hasTask2 && task2Words >= 21)}
-                  expired={timeLeft <= 0}
-                  institutionFunded={aiOptions.institutionFunded}
-                  creditsRemaining={aiOptions.creditsRemaining}
-                  institutionStudent={canSendToTeacher}
-                  onChoice={choice => handleSubmit(false, choice)}
-                />
-              )}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {hasTask2 && currentTask === 2 && (
-        <div className="grid min-w-0 grid-cols-1 lg:grid-cols-2 flex-1 lg:overflow-hidden">
-          <div className="min-w-0 p-4 sm:p-6 lg:p-8 lg:overflow-y-auto lg:border-r border-gray-100">
-            <div className="min-w-0 rounded-2xl border border-gray-100 bg-white p-4 sm:p-6">
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="text-xl font-bold text-gray-900">
-                  {writing.task2?.title || 'Writing Task 2'}
-                </h2>
-
-                <span className="text-xs bg-indigo-50 text-indigo-600 px-3 py-1 rounded-full">
-                  Suggested 40 min
-                </span>
-              </div>
-
-              <p className="text-sm text-gray-700 leading-7 whitespace-pre-wrap">
-                {writing.task2?.prompt}
-              </p>
-            </div>
-          </div>
-
-          <div className="min-w-0 p-4 sm:p-6 lg:p-8 lg:overflow-y-auto">
-            <div className="min-w-0 rounded-2xl border border-gray-100 bg-white p-4 sm:p-6">
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="font-semibold text-gray-800">
-                  Your Task 2 Answer
-                </h3>
-
-                <span
-                  className={`text-xs px-3 py-1 rounded-full ${
-                    task2Words >= 250
-                      ? 'bg-green-50 text-green-600'
-                      : 'bg-amber-50 text-amber-600'
-                  }`}
-                >
-                  {task2Words} / 250+ words
-                </span>
-              </div>
-
-              <textarea
-                value={task2Answer}
-                disabled={!draftLoaded || submitting || timeLeft <= 0}
-                onChange={e => setTask2Answer(e.target.value)}
-                placeholder="Write your Task 2 essay here..."
-                className="w-full min-h-[360px] sm:min-h-[520px] border border-gray-200 rounded-xl px-4 py-4 text-sm exam-answer leading-7 outline-none focus:border-purple-400 resize-y"
-              />
-
-              {hasTask1 && (
-                <div className="mt-5 flex justify-start">
-                  <button type="button" onClick={() => setCurrentTask(1)} disabled={submitting}
-                    className="inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50">
-                    ← Back to Task 1
-                  </button>
-                </div>
-              )}
-              <WritingSubmitActions
-                  submitting={submitting}
-                  submittingChoice={submittingChoice}
-                  aiLoading={aiOptions.loading}
-                  aiError={aiOptions.error}
-                  aiReason={aiOptions.reason}
-                  canChooseAi={aiOptions.canChooseAi}
-                  feedbackEligible={(hasTask1 && task1Words >= 21) || (hasTask2 && task2Words >= 21)}
-                  expired={timeLeft <= 0}
-                  institutionFunded={aiOptions.institutionFunded}
-                  creditsRemaining={aiOptions.creditsRemaining}
-                  institutionStudent={canSendToTeacher}
-                  onChoice={choice => handleSubmit(false, choice)}
-              />
-            </div>
-          </div>
-        </div>
-      )}
-
-      {hasTask1 && imageZoomOpen && writing.task1?.image && (
-        <div className="fixed inset-0 z-50 bg-black/80 flex flex-col">
-          <div className="flex items-center justify-between px-6 py-4 bg-black/40 text-white">
-            <div>
-              <p className="text-sm font-semibold">
-                {writing.task1?.title || 'Writing Task 1 Image'}
-              </p>
-
-              <p className="text-xs text-white/60">
-                Press ESC or click close to return.
-              </p>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setImageZoomOpen(false)}
-              className="bg-white/10 hover:bg-white/20 text-white px-4 py-2 rounded-xl text-sm"
-            >
-              Close ✕
-            </button>
-          </div>
-
-          <div
-            className="flex-1 overflow-auto p-6 flex items-center justify-center"
-            onClick={() => setImageZoomOpen(false)}
-          >
-            <img
-              src={writing.task1.image}
-              alt="Writing Task 1 enlarged"
-              onClick={event => event.stopPropagation()}
-              className="max-w-none max-h-none object-contain bg-white rounded-xl shadow-2xl"
-              style={{ maxWidth: '95vw', maxHeight: '85vh' }}
-            />
-          </div>
-        </div>
-      )}
-    </div>
+        )}
+      </>}
+      actions={submitActions}
+    />
   )
 }

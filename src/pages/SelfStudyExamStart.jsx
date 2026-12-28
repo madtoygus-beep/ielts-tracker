@@ -54,7 +54,10 @@ function Prepare({ type, packageId, masterId }) {
         <li>You have {minutes} {minutes === 1 ? 'minute' : 'minutes'} and one attempt.</li>
         <li>The timer starts when you press Start exam. It keeps running if you close the page or lose your connection.</li>
         {type === 'listening' && <li>Use headphones or turn your sound on before you start. The recording opens with the exam.</li>}
-        <li>Your answers are saved as you work. When time ends, the saved answers are scored.</li>
+        <li>{type === 'writing'
+          ? 'Your text is saved as you work. When time ends, the saved text is submitted.'
+          : 'Your answers are saved as you work. When time ends, the saved answers are scored.'}</li>
+        {type === 'writing' && <li>After you submit, you can ask for one AI feedback report with an estimated band. It is not an official IELTS score.</li>}
       </ul>
     </SelfStudyMessage>
   )

@@ -4,6 +4,7 @@ const { HttpsError } = require('firebase-functions/v2/https')
 const {
   deepClone, sanitizeReading, sanitizeVocabulary, gradeReading, gradeListening, gradeVocabulary, normalizeListeningParts
 } = require('./grading')
+const { prepareAiWritingEvaluation, countWords } = require('./aiWritingGrading')
 const { stripInstitutionalListeningUrls } = require('./p0bInstitutionalListeningProjection')
 
 const SECRET_KEY = /(answer|correct|solution|explan|rubric|markscheme|scoringkey|teachernote|marking|isright)/i
@@ -99,7 +100,7 @@ function publicReading(source) {
 
 // 0 means the stored limit is unusable.
 function examDurationMs(exam, source) {
-  const ms = Number(source.timeLimit ?? exam.minutes) * 60000
+  const ms = Number(source.timeLimit ?? (typeof exam.minutes === 'function' ? exam.minutes(source) : exam.minutes)) * 60000
   return Number.isSafeInteger(ms) && ms > 0 ? ms : 0
 }
 
@@ -206,6 +207,33 @@ function validateVocabulary(source) {
 // that gradeVocabulary uses.
 const publicVocabulary = source => ({ ...stripKeys(sanitizeVocabulary(source)), answerKeySeparated: true })
 
+// The same rules as the later AI report, which is a learner's only feedback: a
+// Writing that could never be assessed must not use up the attempt.
+function validateWriting(source) {
+  try { prepareAiWritingEvaluation({ source, submission: {} }) } catch {
+    throw new HttpsError('failed-precondition', 'This Writing is missing a task or its image.')
+  }
+}
+
+// Which tasks the learner sees, as on the school screen.
+const writingMode = source => source.contentType || source.writingMode || 'full_writing'
+const WRITING_LIMITS = { task1: 50000, task2: 80000 }
+function checkWritingAnswers(answers) {
+  return Object.entries(answers).every(([task, value]) => Object.hasOwn(WRITING_LIMITS, task) &&
+    typeof value === 'string' && value.length <= WRITING_LIMITS[task])
+}
+
+// Nobody marks a Writing on submission. The band stays empty until the learner
+// asks for an AI report.
+function measureWriting(source, answers) {
+  const mode = writingMode(source)
+  return {
+    task1Words: mode === 'task2_only' ? 0 : countWords(answers.task1),
+    task2Words: mode === 'task1_only' ? 0 : countWords(answers.task2),
+    band: null
+  }
+}
+
 const institutional = { institutionalScoring: true }
 const hasQuestions = content => filled(content?.questions)
 // minutes: the time the school screen gives when none is stored.
@@ -220,6 +248,15 @@ const EXAMS = {
     hasQuestions: content => listeningQuestions(content).length > 0,
     validate: validateListening, publicSource: publicListening, reviewSource: reviewListening, media: listeningAssets,
     grade: (source, answers) => gradeListening(source, answers, institutional)
+  },
+  writing: {
+    type: 'writing', label: 'Writing', collection: 'writingHomeworks',
+    minutes: source => ({ task1_only: 20, task2_only: 40 })[writingMode(source)] || 60,
+    // The Task 1 image is stored inside the exam itself.
+    maxBytes: 1000000,
+    hasQuestions: content => text(content?.task1?.prompt) || text(content?.task2?.prompt),
+    validate: validateWriting, publicSource: stripKeys, reviewSource: stripKeys, media: () => [],
+    checkAnswers: checkWritingAnswers, grade: measureWriting
   },
   vocabulary: {
     type: 'vocabulary', label: 'Vocabulary', collection: 'vocabularyTests', minutes: 20, hasQuestions,

@@ -1,6 +1,6 @@
 'use strict'
 
-// Individual timed exams. Reading, Listening and Vocabulary run this same flow
+// Individual timed exams. Reading, Listening, Writing and Vocabulary run this same flow
 // through their own callable and their own pilot switch. All three collections
 // are server-only; the slot and source collections keep their first names, so
 // account deletion already covers every module. School assignments, legacy
@@ -77,7 +77,7 @@ async function open(tx, exam, uid, request, now) {
   }
   const { packageId, source } = await requirePilotExam(tx, request, exam.type)
   const durationMs = examDurationMs(exam, source)
-  if (!durationMs || Buffer.byteLength(JSON.stringify(source)) > 800000) {
+  if (!durationMs || Buffer.byteLength(JSON.stringify(source)) > (exam.maxBytes || 800000)) {
     fail('failed-precondition', `Invalid ${exam.label} duration or size.`)
   }
   // A lost recording must stop the start, not cost the learner the only attempt.
@@ -133,6 +133,7 @@ async function continueAttempt(tx, exam, uid, ref, state, data, now) {
     if (!Number.isSafeInteger(data.revision) || data.revision < 0) invalid()
     if (action === 'save') {
       const draft = checkedDraft(data.draft)
+      if (exam.checkAnswers && !exam.checkAnswers(draft.answers)) invalid()
       if (data.revision + 1 === state.revision && isDeepStrictEqual(draft, state.draft)) {
         return view(ref, state, data)
       }
@@ -181,6 +182,7 @@ async function refund(tx, exam, uid, data, now) {
 
 const SUMMARY_FIELDS = ['schemaVersion', 'contentType', 'userId', 'masterContentId', 'title', 'status', 'startedAtMs',
   'deadlineMs', 'submittedAtMs', 'timedOut', 'result', 'refund']
+const SUMMARY_RESULT = ['correct', 'total', 'band', 'task1Words', 'task2Words']
 const ofExam = exam => d => d.get('schemaVersion') === 3 && d.get('contentType') === exam.type
 function summary(d, now) {
   const { masterContentId, title = '', status, startedAtMs, deadlineMs, submittedAtMs = null, timedOut = false, result } = d.data()
@@ -188,7 +190,7 @@ function summary(d, now) {
     attemptId: d.id, masterId: masterContentId, title, startedAtMs, deadlineMs, submittedAtMs, timedOut,
     // Nobody has reopened this attempt since its time ran out.
     status: status === 'active' && now >= deadlineMs ? 'expired' : status,
-    result: result ? { correct: result.correct, total: result.total, band: result.band } : null
+    result: result ? Object.fromEntries(SUMMARY_RESULT.filter(key => result[key] !== undefined).map(key => [key, result[key]])) : null
   }
 }
 

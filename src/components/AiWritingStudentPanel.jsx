@@ -130,7 +130,8 @@ function TaskAiReport({ taskNumber, report }) {
 // Read-only rendering for the server-authorized EXACT historical attempt.
 // The calling history service matches the original submission fingerprint and
 // job identity; this component performs NO callable, retry or credit action.
-export function AiWritingSavedReport({ aiResult }) {
+export function AiWritingSavedReport({ aiResult,
+  closing = 'This is your previously saved AI report. Viewing it does not use AI credits. Any teacher score is separate.' }) {
   const report = aiResult?.status === 'completed' ? aiResult.report : null
   if (!report || report.isAiEstimate !== true || report.context !== 'homework') return null
   return (
@@ -162,7 +163,7 @@ export function AiWritingSavedReport({ aiResult }) {
         <TaskAiReport taskNumber={1} report={report.task1} />
         <TaskAiReport taskNumber={2} report={report.task2} />
       </div>
-      <p className="mt-4 text-xs text-gray-600">This is your previously saved AI report. Viewing it does not use AI credits. Any teacher score is separate.</p>
+      <p className="mt-4 text-xs text-gray-600">{closing}</p>
     </section>
   )
 }

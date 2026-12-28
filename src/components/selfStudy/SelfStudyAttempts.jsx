@@ -1,15 +1,15 @@
 import { useEffect, useState } from 'react'
-import { EXAMS, EXAM_TYPES } from '../../services/selfStudyExams'
+import { EXAMS, EXAM_TYPES, describeResult } from '../../services/selfStudyExams'
 
 const REASON_LIMIT = 500
 const when = ms => new Date(ms).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
-const score = result => result ? `${result.correct} / ${result.total} correct` : ''
 
-function describe(attempt) {
+function describe(attempt, type) {
+  const { unscored } = EXAMS[type]
   if (attempt.status === 'active') return `In progress until ${when(attempt.deadlineMs)}`
-  if (attempt.status === 'expired') return `Time ended ${when(attempt.deadlineMs)}. It is scored when the learner opens it.`
-  if (attempt.status === 'refunded') return `Returned ${when(attempt.refund.refundedAtMs)}${attempt.result ? ` · Earlier score ${score(attempt.result)}` : ''}`
-  return `${score(attempt.result)}${attempt.timedOut ? ' · Time ended' : ''}`
+  if (attempt.status === 'expired') return `Time ended ${when(attempt.deadlineMs)}. It is ${unscored ? 'submitted' : 'scored'} when the learner opens it.`
+  if (attempt.status === 'refunded') return `Returned ${when(attempt.refund.refundedAtMs)}${attempt.result ? ` · Earlier ${unscored ? 'submission' : 'score'} ${describeResult(type, attempt.result)}` : ''}`
+  return `${describeResult(type, attempt.result)}${attempt.timedOut ? ' · Time ended' : ''}`
 }
 
 function problem(error) {
@@ -22,7 +22,7 @@ function problem(error) {
 
 const lostAccess = error => /(permission-denied|unauthenticated)$/.test(String(error?.code || ''))
 
-function ReturnForm({ request, attempt, onDone, onCancel, onLostAccess }) {
+function ReturnForm({ type, request, attempt, onDone, onCancel, onLostAccess }) {
   const [reason, setReason] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -46,7 +46,7 @@ function ReturnForm({ request, attempt, onDone, onCancel, onLostAccess }) {
     <form onSubmit={submit} className="mt-4 border-t border-gray-100 pt-4">
       <p className="text-sm text-gray-700 mb-3">
         {attempt.status === 'submitted'
-          ? 'The learner can take this exam again from the start and can no longer review these answers. The score stays on record here.'
+          ? 'The learner can take this exam again from the start and can no longer review these answers. The ' + (EXAMS[type].unscored ? 'word count and band stay' : 'score stays') + ' on record here.'
           : 'This stops the exam. The learner can take it again from the start, with blank answers and full time.'} This cannot be undone.
       </p>
       <label htmlFor={id} className="block text-sm font-medium text-gray-800 mb-1">Technical reason</label>
@@ -121,7 +121,7 @@ function AttemptList({ type }) {
                 <p className="font-semibold text-gray-900 break-words">{attempt.learner.name || attempt.learner.email || 'Deleted learner'}</p>
                 {attempt.learner.name && <p className="text-xs text-gray-500 break-all">{attempt.learner.email}</p>}
                 <p className="text-sm text-gray-800 mt-2 break-words">{attempt.title || label}</p>
-                <p className="text-sm text-gray-600 mt-1">{describe(attempt)}</p>
+                <p className="text-sm text-gray-600 mt-1">{describe(attempt, type)}</p>
                 {attempt.refund && <p className="text-sm text-gray-600 mt-1 break-words">Reason: {attempt.refund.reason}</p>}
                 <p className="text-xs text-gray-500 mt-1">Started {when(attempt.startedAtMs)}</p>
               </div>
@@ -133,7 +133,7 @@ function AttemptList({ type }) {
               )}
             </div>
             {attempt.status !== 'refunded' && openId === attempt.attemptId && (
-              <ReturnForm request={request} attempt={attempt} onCancel={() => setOpenId('')} onLostAccess={err => {
+              <ReturnForm type={type} request={request} attempt={attempt} onCancel={() => setOpenId('')} onLostAccess={err => {
                 setMessage('')
                 setState({ round, data: null, error: problem(err) })
               }} onDone={() => {

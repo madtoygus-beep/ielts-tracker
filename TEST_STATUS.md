@@ -194,3 +194,11 @@ Git arşivinden ayrı dizinlerde `0bc265d` ve `79e90f1` geri alındı. İki kopy
 - Codex tarayıcıda önceki okul sürümünden iki taslağı açtı, iki teslim de 1/1 sonuçlandı. Yerel bireysel öğrencide yenileme sonrası ses 8. saniyede duraklatılmış açıldı. Not, işaret, cevaplar ve süre korundu. Vocabulary için üç cevap türü geri geldi. Yönetici iadesi yalnızca ilgili modüle bir hak geri verdi.
 - Codex canlıda 103 işlevi etkin buldu. Diğer 97 işlevin kayıtları ve 20 işlevin Writing ayarları değişmedi. Dört bireysel sınav ve medya işlevi oturumsuz istekleri reddetti. Vercel'de iki alan adı da `a161fe7` sürümüne bağlıydı. Yönetici panelinde üç liste hatasız açıldı.
 - Yayın sonrası karşılaştırma [devir notunda](HANDOFF.md). Canlıda teslim yapılmadı.
+
+## B7.2 bireysel Writing · 29 Aralık 2026
+
+- `npm test` ile 101 dosyada **848/848** geçti, `npm run build` başarılı. Yeni test: [Writing](tests/b7_writing_emulator.test.cjs) (12). Yapay zekâ sağlayıcısı sahte yanıtla değiştirildi, dışarıya istek gitmedi.
+- Kapsam: kapalı pilot, eksik görsel veya soru metninde harcanmayan hak, taslak sınırları, iki sekme, süre sonu, iade, kapalı yapay zekâ anahtarı, eşzamanlı iki istekte tek çağrı, başarısız istekte tek yeniden deneme, kayıt hatasında raporun korunması, aylık sınır, yetkisiz hesaplar, okul koleksiyonlarının değişmemesi.
+- Ayrı demo projesinde uydurma hesaplarla tarayıcıda: başlatma, yazma, yenileme, teslim, başarısız ve başarılı rapor, sayfadan ayrılıp dönme, yönetici listesi, iade, 375 piksel genişlik. Süre onay sorusu açıkken bitince son kelimeler teslime girdi. Rapor hazırlanırken iade edilince sorgu durdu. Cihazdaki farklı metin gösterilirken rapor bölümü gizlendi.
+- Okulun Writing sayfası eski ve yeni derlemede yan yana, tam sınav ve yalnızca Task 2 ile çalıştırıldı: açılış, yazma, görsel büyütme, taslak kaydı, geri yükleme, teslim ve öğretmen yorumu ekranlarının HTML'i ve onay metinleri aynı. Yalnızca Task 1 sınavında tek fark, iki demo hesabının kimlik uzunluğundan gelen yapay zekâ uyarı metniydi.
+- Eski derleme `41596b5` kaydından. Codex'in ikinci incelemesi kredi bittiği için yapılamadı.

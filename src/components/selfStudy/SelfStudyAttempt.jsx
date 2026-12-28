@@ -31,6 +31,7 @@ function Attempt({ type, uid, attemptId, Screen }) {
     </SelfStudyMessage>
   )
 
+  const { unscored } = EXAMS[type]
   const active = server.status === 'active'
   const expired = active && timeLeft <= 0
   const readOnly = active && !expired && !server.canWrite
@@ -70,7 +71,8 @@ function Attempt({ type, uid, attemptId, Screen }) {
     <div role="alert" className={bar}>
       <span>{active
         ? 'This device has answers that differ from the saved ones. Compare them, then choose which to keep.'
-        : 'Some answers on this device were not included in your score.'}
+        : unscored ? 'Some text on this device was not part of your submission.'
+          : 'Some answers on this device were not included in your score.'}
       {' '}Showing: <strong>{showDevice ? 'this device' : 'saved answers'}</strong>.</span>
       <button type="button" className={quiet} onClick={() => setShowDevice(value => !value)}>
         {showDevice ? 'Show saved answers' : 'Show this device'}
@@ -100,7 +102,7 @@ function Attempt({ type, uid, attemptId, Screen }) {
 
   const submitting = finishing || (expired && !error)
   const submitError = (submitFailed || expired) && error
-    ? `${expired ? 'Your saved answers will be scored. ' : 'Submission unconfirmed. '}${examProblem(error, type)}` : ''
+    ? `${expired ? (unscored ? 'Your saved text will be submitted. ' : 'Your saved answers will be scored. ') : 'Submission unconfirmed. '}${examProblem(error, type)}` : ''
 
   return (
     <Screen
@@ -119,9 +121,10 @@ function Attempt({ type, uid, attemptId, Screen }) {
       )}
       navNotice={navNotice}
       exam={{
-        timeLeft, submitted: !active, result: server.result, submitting, onSubmit: send, onExit: exit, banner,
+        timeLeft, submitted: !active, showingDevice: comparing && showDevice, result: server.result, submitting, onSubmit: send, onExit: exit, banner,
         locked: active && !editable,
-        completedMessage: server.timedOut ? 'Time ended. Your last saved answers were scored. Review them below.' : ''
+        completedMessage: !server.timedOut ? '' : unscored
+          ? 'Time ended. Your last saved text was submitted.' : 'Time ended. Your last saved answers were scored. Review them below.'
       }}
     />
   )

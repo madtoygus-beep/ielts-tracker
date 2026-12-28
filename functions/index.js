@@ -7911,6 +7911,7 @@ Object.assign(exports, require('./lib/selfStudyPackages'))
 Object.assign(exports, require('./lib/selfStudyReading'))
 Object.assign(exports, require('./lib/selfStudyListening'))
 Object.assign(exports, require('./lib/selfStudyVocabulary'))
+Object.assign(exports, require('./lib/selfStudyWriting'))
 
 // P5A-1: Default-off, institution-only AI Writing pilot access and credit grants.
 // AI model calls and credit consumption will be added only in P5A-2 after tests.

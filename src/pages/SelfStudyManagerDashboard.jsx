@@ -214,7 +214,7 @@ export default function SelfStudyManagerDashboard() {
           <div className="flex items-center justify-between gap-4 flex-wrap">
             <div>
               <h2 className="text-xl font-bold text-gray-900 mb-2">Content and package setup</h2>
-              <p className="text-sm text-gray-600 leading-6 max-w-3xl">Prepare master content and package settings here without changing institution assignments. Learners can start Reading, Listening and Vocabulary only while each pilot is open. Writing, Mock Tests and payments are not available yet.</p>
+              <p className="text-sm text-gray-600 leading-6 max-w-3xl">Prepare master content and package settings here without changing institution assignments. Learners can start Reading, Listening, Writing and Vocabulary only while each pilot is open. AI feedback on Writing has its own switch and monthly limit. Mock Tests and payments are not available yet.</p>
             </div>
             <span className="text-xs text-amber-800 rounded-full bg-amber-50 border border-amber-200 px-3 py-2 font-medium">Internal preparation</span>
           </div>
