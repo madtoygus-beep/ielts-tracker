@@ -22,15 +22,15 @@ React ve Vite istemcisi, Firebase Auth, Firestore, Storage ve Cloud Functions ku
 
 ## B3 · Reading denemesi
 
-- [selfStudyReading.js](functions/lib/selfStudyReading.js) tek çağrıda hazırlık, başlatma, devam, devir, kayıt, teslim ve iade işlemlerini yürütür. Hak kullanımı `selfStudyReadingSlots`, deneme `selfStudyAttempts`, cevap anahtarlı içerik kopyası `selfStudyReadingSources` içinde. Üçü de istemciye kapalı. Yeni başlangıç için `selfStudySettings/readingPilot` açık olmalı ve içeriği listelemeli.
+- [selfStudyExam.js](functions/lib/selfStudyExam.js) Reading, Listening ve Vocabulary için tek çağrıda hazırlık, başlatma, devam, devir, kayıt, teslim ve iade işlemlerini yürütür. Hak kullanımı `selfStudyReadingSlots`, deneme `selfStudyAttempts`, cevap anahtarlı içerik kopyası `selfStudyReadingSources` içinde. Üçü de istemciye kapalı. Yeni başlangıç için `selfStudySettings/readingPilot` açık olmalı ve içeriği listelemeli.
 - `writerEpoch` hangi sekmenin yazdığını, `revision` kayıt sırasını belirler. Süre sunucuda tutulur. Süre dolunca son onaylı kayıt puanlanır. Kapanış sonraki çağrıda yapılır, zamanlanmış görev yok.
-- [individualReadingSession.js](src/services/individualReadingSession.js) her sekme ve deneme için onay bekleyen cevapları cihazda saklar. Eski taslağı başka sekmenin cevaplarının üstüne kendiliğinden yazmaz.
+- [selfStudySession.js](src/services/selfStudySession.js) her sekme ve deneme için onay bekleyen cevapları cihazda saklar. Eski taslağı başka sekmenin cevaplarının üstüne kendiliğinden yazmaz.
 
 ## B4 · Ortak ekran
 
-- [ReadingExam.jsx](src/components/reading/ReadingExam.jsx) soru görünümü, gezinme, vurgulama ve sonuç incelemesidir. Firebase'i içe aktarmaz, kendisi yüklemez, kaydetmez ve teslim etmez. [DoReading.jsx](src/pages/DoReading.jsx) okul erişimini, taslağını, sayacını ve teslimini yönetir. [DoSelfStudyReading.jsx](src/pages/DoSelfStudyReading.jsx) bireysel denemeyi [useIndividualReading.js](src/hooks/useIndividualReading.js) ile bağlar.
+- [ReadingExam.jsx](src/components/reading/ReadingExam.jsx) soru görünümü, gezinme, vurgulama ve sonuç incelemesidir. Firebase'i içe aktarmaz, kendisi yüklemez, kaydetmez ve teslim etmez. [DoReading.jsx](src/pages/DoReading.jsx) okul erişimini, taslağını, sayacını ve teslimini yönetir. [DoSelfStudyReading.jsx](src/pages/DoSelfStudyReading.jsx) bireysel denemeyi [useSelfStudyAttempt.js](src/hooks/useSelfStudyAttempt.js) ile bağlar.
 - Sunucudaki `list` işlemi başlatılabilir sınavları ve geçmişi verir. Deneme açmaz, kapatmaz, hak kullanmaz. Soru metni, taslak veya cevap döndürmez. Uygunluk kuralı başlangıç işlemiyle ortaktır (pilotReadingAllowed).
-- Yönetici için `attempts` işlemi son 200 denemeyi ad, e-posta, süre, puan ve iade gerekçesiyle verir. Cevap, not veya soru metni döndürmez. Liste ve iade [SelfStudyReadingAttempts.jsx](src/components/reading/SelfStudyReadingAttempts.jsx) içinde.
+- Yönetici için `attempts` işlemi son 200 denemeyi ad, e-posta, süre, puan ve iade gerekçesiyle verir. Cevap, not veya soru metni döndürmez. Liste ve iade [SelfStudyAttempts.jsx](src/components/selfStudy/SelfStudyAttempts.jsx) içinde.
 - Cevap anahtarı yalnızca `submitted` denemeyle döner. Etkin veya iade edilmiş denemede dönmez.
 - Ekranın gösteremeyeceği içerik (eksik başlık, şık, sütun veya satır) başlangıçta reddedilir. Bu denetim süren denemenin devamına ve puanlanmasına uygulanmaz.
 - Sekme kimliği [readingWriter.js](src/services/readingWriter.js) içinde. Yenilemede korunur, çoğaltılan sekme Web Locks sayesinde yeni kimlik alır.
@@ -44,3 +44,11 @@ React ve Vite istemcisi, Firebase Auth, Firestore, Storage ve Cloud Functions ku
 - Hazırlıkta hak tüketilmeyecek. Başlatma ve hak kullanımı birlikte kaydedilecek. Tekrar teslim aynı sonucu döndürecek. Sunucuya ulaşmayan cevapların durumu öğrenciye gösterilecek.
 - Normal pilot kapanışında yeni denemeler engellenecek, devam eden denemeler tamamlanabilecek. Erişim ihlalinde güvenliği öncele ve etkilenen işlemi durdur.
 - Ayrıntılar ve kabul koşulları [uygulama planında](PROJECT_PLAN.md). B1 doğrulaması ve kalan farklar [Reading envanterinde](B1_READING.md). Planlanmış özellikleri çalışıyor olarak raporlama.
+
+## Bireysel Listening ve Vocabulary (B7.1)
+
+- Üç modül aynı sunucu motorunu kullanır: `selfStudyReading`, `selfStudyListening`, `selfStudyVocabulary`. Modül farkları [selfStudyContent.js](functions/lib/selfStudyContent.js) içindeki `EXAMS` tablosunda. Denemeler aynı koleksiyonlarda, hesap silme onları da kapsar. Her modülün ayrı pilot belgesi var: `selfStudySettings/listeningPilot` ve `vocabularyPilot`. Belge yoksa yeni başlangıç kapalıdır.
+- Ses ve haritalar [selfStudyListeningMedia](functions/lib/selfStudyListening.js) ile parça parça verilir. Her parçada hesap, deneme ve süre yeniden denetlenir. Tarayıcı dosya yolu görmez. Başlatmada dosyalardan biri eksik ya da uygunsuzsa hak harcanmaz.
+- [ListeningExam.jsx](src/components/listening/ListeningExam.jsx) ve [VocabularyExam.jsx](src/components/vocabulary/VocabularyExam.jsx) okul ve bireysel sayfaların ortak ekranıdır. Yükleme, taslak, süre ve teslim sayfalarda kalır.
+- [audioPosition.js](src/services/audioPosition.js) yalnızca bireysel Listening'de sesin saniyesini sekmede saklar, teslimde siler. Kendiliğinden çalmaz.
+- İçe aktarma dosyaları özel kopyalar. Okulun özel kasasındaki ses için `importMaximaToMasterContent` işlevinde `MAXIMA_PRIVATE_MEDIA_BUCKET` ayarı ve kasa okuma yetkisi gerekir. İkisi de canlıda yok, bu yüzden böyle bir aktarım hiçbir şey kopyalamadan durur.

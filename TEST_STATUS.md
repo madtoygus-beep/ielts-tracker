@@ -183,3 +183,12 @@ Git arşivinden ayrı dizinlerde `0bc265d` ve `79e90f1` geri alındı. İki kopy
 - `b8385e4` puanlaması canlıdaki iki sürümle 20.000 rastgele sınavda karşılaştırıldı, virgüllü metin kayıtlarında farklı puan çıkmadı. İki işlevin yayın provası geçti, yayın yapılmadı.
 - Kullanıcı onayıyla iki işlev `b8385e4` sürümünden yayınlandı (19.04-19.06). Yalnızca ikisi değişti, diğer 98 işlev aynı, 100 işlev çalışır durumda, iki Writing ayarı `true`, oturumsuz çağrılar 401. Uygulama kodu son 822/822 testten beri değişmediği için testler yeniden çalıştırılmadı.
 - Ardından okul kaydında yalnızca 5. sorunun kabul edilen cevap alanı değişti. Yayınlanan iki puanlama koduyla bellekte: "35 million" ve "35,000,000" puan alıyor; "35", "000" ve "35000000" almıyor. Canlıda teslim yapılmadı.
+
+## B7.1 · 29 Aralık 2026
+
+- `npm test` ile 100 dosyada **836/836** geçti, `npm run build` başarılı. Yeni testler: [modüller](tests/b7_modules_emulator.test.cjs) (11) ve [ses konumu ve cevap yedeği](tests/b7_audio_position.test.mjs) (3).
+- Ayrı demo projesinde uydurma hesaplarla tarayıcıda: Listening 12/12 ve Vocabulary 6/6 baştan sona, yenilemede cevap, not ve ses konumu (160. saniye, ilk parçanın ötesi, kendiliğinden çalmadan), teslimde konumun silinmesi, yönetici listesi ve iade.
+- Okul Listening ve Vocabulary aynı veriyle eski (`41596b5`) ve yeni derlemede yan yana çalıştırıldı. Bilinen küçük işaretleme farkları (kilit sarmalayıcısı, sınıf sırası, klavye özellikleri) dışında sekiz ekran durumunun HTML'i, iki onay metni ve puanlar aynı.
+- Kasa ayarı yokken, boşken, yanlışken veya yedek kasayı gösterirken içe aktarma hiçbir şey kopyalamadan aynı açık iletiyle durdu.
+- Codex ayrıca Node 22, gerçek içerik kopyaları ve okul taslaklarının önceki sürümden devamını denediğini bildirdi.
+- Yayın sonrası karşılaştırma [devir notunda](HANDOFF.md). Canlıda teslim yapılmadı.

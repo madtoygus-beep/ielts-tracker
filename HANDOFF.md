@@ -2,24 +2,26 @@
 
 **Yayın sınırı** — Kullanıcı ilgili sürümü ve hedefi açıkça onaylamadan yayın yapma. “Devam”, test başarısı, kota devri ve eski yayın onayları izin sayılmaz. Bu kural Firebase, Vercel, üretime geri dönüş ve yayın tetikleyen Git gönderimleri için de geçerli. Onaysız çalışmayı yerel tut.
 
-**Son tamamlanan adım** — Codex canlıdaki kodu salt okunur inceledi, Claude Code bulguları kodda doğrulayıp yerelde düzeltti, Codex değişikliği iki tur daha okudu (28 Aralık 2026). Düzeltmeler kullanıcı onayıyla canlıda (`61fd8e0`).
+**Son tamamlanan adım** — B7.1: bireysel Listening ve Vocabulary. Claude Code uyguladı, Codex bağımsız inceledi, kullanıcı talimatıyla 29 Aralık 2026 saat 01.12-01.13 arasında `a161fe7` sürümünden yayınlandı.
 
 **Kullanıcı kararı · 27 Aralık 2026** — Şimdilik pilota kimse alınmayacak, okul öğrencileri okul tarafında kalacak. 8. adım (katılımcılar) bekliyor. Yeni hak tanımlama.
 
-**Sıradaki iş** — Bekleyen zorunlu iş yok. Bireysel hesap silme yolu Codex'in iki tur okumasından sonra canlıya alındı (`f78f6b6`), canlıda gerçek bir silmeyle denenmedi. Padel sınavı canlıdaki içerik denetiminden geçti (28 Aralık 2026), pilota katılımcı almanın önünde bilinen teknik engel yok, karar kullanıcının.
+**Sıradaki iş** — Codex canlı yayını bağımsız doğrulayacak. Yeni iki modülde canlıda içerik, hak ve pilot belgesi yok, yani kimse başlatamaz. Bir sonraki modül Writing, ayrı talimat bekler. Pilota katılımcı alma kararı kullanıcının.
 
 ## Canlı durum
 
 | Parça | Sürüm | Önceki sürüm |
 |---|---|---|
-| Web (`main`) | `b8385e4` | `61fd8e0` |
+| Web (`main`) | `a161fe7` | `b8385e4` |
 | `submitReadingSecure` | `b8385e4` | `342ab6b` |
 | `submitListeningSecure` | `342ab6b` | `2771159` |
-| `selfStudyReading` | `b8385e4` | `61fd8e0` |
+| `selfStudyReading` | `a161fe7` | `b8385e4` |
+| `selfStudyListening`, `selfStudyListeningMedia`, `selfStudyVocabulary` | `a161fe7` | Yeni işlevler |
+| `importMaximaToMasterContent`, `listMaximaSourceContent` | `a161fe7` | Kaynağı kayda eşleştirilmedi, en yakın `b8385e4` |
 | `submitMockSecure` | `b8385e4` | `e36a638`, iki `MAXIMA_AI_WRITING_*` ayarıyla |
 | `permanentlyDeleteManagedUser`, `getManagedUserDeletionPreview` | `f78f6b6` | `79df4bc`, iki `MAXIMA_AI_WRITING_*` ayarıyla |
 | `restoreManagedUser` | `f78f6b6` | 24 Ekim 2026 yayını, en yakın kayıt `b9a1d6a` |
-| Diğer 93 işlev | Karışık, 42 tanesinin kaynağı bilinmiyor | Toplu işlev yayını yapma |
+| Diğer 91 işlev | Karışık, bir kısmının kaynağı bilinmiyor | Toplu işlev yayını yapma |
 
 - Pilot anahtarı açık, izinli tek sınav Padel. Hak yalnızca deneme hesabında ve kullanıldı, yani şu an yeni sınav başlatabilecek kimse yok. Ödeme kapalı.
 - Kapatmak için Firebase konsolunda `selfStudySettings/readingPilot` belgesinin `enabled` değeri `false` yapılır.
@@ -32,6 +34,14 @@ Kapsam `cc0fbf0..854ae3e`. Sekiz bulgu ve iki risk geldi, hepsi kodda doğruland
 - **Düzeltildi:** uygulama içinde sayfadan çıkınca kaydedilmemiş son cevap, geç yanıtla geri alınan süre, eksik içerikte harcanan hak, salt okunur sekmede görünmeyen cihaz cevapları, yetki kalkınca ekranda kalan yönetici listesi, sessizce kesilen uzun not, deneme sınavı incelemesinde kabul edilen diğer cevaplar, öğretmen analizinde kısa cevap ve iki şıklı soru sayımı.
 - **Bilerek değişmedi:** süre sonundaki 2,5 saniyelik pay (Codex de katıldı). Eski 18.000 karakter üstü not yedeği dönüştürülmüyor, böyle bir kayıt yok.
 - Bireysel içerik denetimi `matchingInformation` cevabını puanlayıcıyla aynı biçimde, birebir karşılaştırır.
+
+## B7.1 yayını · 29 Aralık 2026
+
+- Hedef yalnızca altı bireysel işlevdi, sonra web `main` üzerinden force olmadan gönderildi. Diğer 97 işlev önce ve sonra aynı, toplam 103 işlev çalışır durumda, altı işlev oturumsuz çağrıya 401 veriyor. Canlı ana sayfa ve 64 dosya `a161fe7` derlemesiyle aynı.
+- Okul işlevleri, kurallar, IAM, ortam ayarları, kullanıcı verisi, haklar, pilot ve Writing ayarları değişmedi. Günlük work dizininde b7-deploy-functions-a161fe7.log, yedek outputs içinde Maxima-B7-a161fe7.bundle.
+- **Okul kasasından ses aktarımı kapalı.** Açmak için yalnızca `importMaximaToMasterContent` işlevine `MAXIMA_PRIVATE_MEDIA_BUCKET` ayarı ve o işlevin hesabına kasada okuma yetkisi gerekir. Ayrı onay ister. Sesli Mock hiç aktarılmaz.
+- Geri dönüş: önce web, sonra `selfStudyReading` ve iki içerik işlevi `b8385e4` sürümüne. Yeni üç işlev kalabilir, pilot belgeleri olmadan başlangıç vermez. Padel listesi uyarısı aşağıda geçerli.
+- **Denenmeyenler:** canlıda bireysel Listening veya Vocabulary teslimi, `a161fe7` ile canlı okul teslimi, telefonda Listening ve Vocabulary (ses konumu dahil).
 
 ## Açık işler
 
@@ -52,7 +62,7 @@ Kapsam `cc0fbf0..854ae3e`. Sekiz bulgu ve iki risk geldi, hepsi kodda doğruland
   - Öğretmen ekranında bu kutu elle değiştirilirse liste metne döner ve "35" kabul edilir. Kutuya dokunulmadan yapılan kayıt listeyi korur.
 - **Denenmeyenler.** Android klavyesi, deneme sınavı ekranı tarayıcıda, canlıda yoğun kullanım, boş ekran koruması Safari'de. Yeni düzeltmelerden öğretmen ekranı, salt okunur sekme düğmesi, yetkisi kalkan yönetici ve Listening sayacı tarayıcıda denenmedi.
 
-**Doğrulama** — [Test durumu](TEST_STATUS.md) içinde son olarak 822/822 otomatik test ve web derlemesi kayıtlı. Deneme hesapları sadece demo projelerinde, canlıdaki bireysel deneme hesabı hariç. Erişim bilgileri ve gerçek soru metinlerini Git'e ekleme.
+**Doğrulama** — [Test durumu](TEST_STATUS.md) içinde son olarak 836/836 otomatik test ve web derlemesi kayıtlı. Deneme hesapları sadece demo projelerinde, canlıdaki bireysel deneme hesabı hariç. Erişim bilgileri ve gerçek soru metinlerini Git'e ekleme.
 
 **Geri dönüş** — Yerel kayıtlar: inceleme düzeltmeleri öncesi `1cb1b2c`, boş ekran öncesi `dcab07c`, telefon düzeltmesi öncesi `b769ecb`, yönetici iadesi öncesi `b28a926`, B6 öncesi `48c6e61`, B5 öncesi `dfbad6c`, B4 öncesi `f57df9f`, B3 öncesi `cc0fbf0`, B2 öncesi `29ac0ad`, B1.1 öncesi `2e5b614`. Ortak ekrandan önceki web sürümü `79e90f1`. Aynı klasördeki yerel `individual/shared` dalında devam et. GitHub'daki ortak dal `0bc265d` kaydında kaldı, güncel çalışma yerelde. Git yedekleri üst dizindeki outputs içinde.
 

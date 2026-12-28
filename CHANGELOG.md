@@ -99,3 +99,10 @@ Reading puanlaması, liste olarak kaydedilen kabul edilen cevapları artık virg
 ## Okulda virgüllü sayı cevapları · 28 Aralık 2026
 
 Okuldaki Padel sınavı 5. soruda "35,000,000", 6. soruda "the plants" cevabını da kabul ediyor. Bunun için `b8385e4` sürümünden `submitReadingSecure` ve `submitMockSecure` yayınlandı. Eski puanlar ve web değişmedi.
+
+## B7.1 · Bireysel Listening ve Vocabulary · 29 Aralık 2026
+
+- Bireysel öğrenciler Listening ve Vocabulary'yi okulla aynı ekranlarda çözebiliyor. Tek hak, sunucu süresi, taslak, kurtarma, sonuç ve gerekçeli iade Reading ile aynı. Panel ve yönetim üç modülü gösteriyor, her modülün denemeleri ayrı listeleniyor.
+- Ses ve haritalar yalnızca denemenin sahibine, yetkisi her parçada denetlenerek veriliyor. Yenilemede ses kaldığı saniyeye dönüyor.
+- Okulun Listening ve Vocabulary sayfaları ortak ekrana ayrıldı. Vocabulary kutularında telefon klavyesinin düzeltmesi kapandı, başka görünüm değişmedi.
+- `a161fe7` sürümünden altı bireysel işlev ve web yayınlandı. Yeni modüllerin pilotu kapalı.
