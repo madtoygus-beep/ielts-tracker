@@ -12,9 +12,9 @@
 
 | Parça | Sürüm | Önceki sürüm |
 |---|---|---|
-| Web (`main`) | `61fd8e0` | `854ae3e` |
+| Web (`main`) | `b8385e4` | `61fd8e0` |
 | `submitReadingSecure`, `submitListeningSecure` | `342ab6b` | `2771159` |
-| `selfStudyReading` | `61fd8e0` | `342ab6b` |
+| `selfStudyReading` | `b8385e4` | `61fd8e0` |
 | `submitMockSecure` | `e36a638` | `79df4bc`, iki `MAXIMA_AI_WRITING_*` ayarıyla |
 | `permanentlyDeleteManagedUser`, `getManagedUserDeletionPreview` | `f78f6b6` | `79df4bc`, iki `MAXIMA_AI_WRITING_*` ayarıyla |
 | `restoreManagedUser` | `f78f6b6` | 24 Ekim 2026 yayını, en yakın kayıt `b9a1d6a` |
@@ -45,8 +45,8 @@ Kapsam `cc0fbf0..854ae3e`. Sekiz bulgu ve iki risk geldi, hepsi kodda doğruland
   - Yayından önce tek okulun `classWriteGate` belgesi salt okunur doğrulandı: açık, sürümü ve şeması uyumlu. `restoreManagedUser` için `maxInstances` 20 iken platform varsayılanına döndü, davranışı değiştirmez. Önceki canlı sürümü bir kayda birebir eşleşmedi, geri dönüş kaynağı `b9a1d6a`. İki silme işlevininki `79df4bc` ve Writing ayarları.
   - Bilinen, engel olmayan sınırlar: önizleme okul bağı olan hesabı da sayıyor, asıl silme reddediyor. Cihazda gönderilmemiş cevap taslağı tarayıcıda kalabilir. Silmeyle tam aynı anda yapılan arşivleme içeriksiz bir arşiv kaydı bırakabilir.
 - **Padel'de kabul edilen yazılışlar.** Kullanıcı isteğiyle 28 Aralık 2026'da canlıdaki bireysel kopyaya 6. soru için "the plants" eklendi, başka alan değişmedi. Okuldaki asıl sınava dokunulmadı.
-  - 5. soruya "35,000,000" henüz eklenmedi. Canlıdaki puanlama kabul edilen cevapları virgülden bölüyor, şimdi eklenirse "35" yazan puan alır. Yerelde düzeltildi: liste olarak verilen cevap bölünmüyor, okulun virgüllü metin kaydı eskisi gibi çalışıyor.
-  - **Sıra önemli:** önce `selfStudyReading`, sonra web, en son Padel verisi. Veride `acceptedAnswers` metin değil liste olmalı: `["35,000,000"]`. Yayın açık onay bekliyor.
+  - 5. soruya "35,000,000" da eklendi. Alan metin değil listedir (`["35,000,000"]`), çünkü metin virgülden bölünür ve "35" yazan puan alırdı.
+  - **Geri dönüşte sıra önemli:** `selfStudyReading` veya web `b8385e4` öncesine alınacaksa önce Padel'deki bu liste boş metne çevrilmeli. Eski kod listeyi virgülden böler.
 - **Denenmeyenler.** Android klavyesi, deneme sınavı ekranı tarayıcıda, canlıda yoğun kullanım, boş ekran koruması Safari'de. Yeni düzeltmelerden öğretmen ekranı, salt okunur sekme düğmesi, yetkisi kalkan yönetici ve Listening sayacı tarayıcıda denenmedi.
 
 **Doğrulama** — [Test durumu](TEST_STATUS.md) içinde son olarak 822/822 otomatik test ve web derlemesi kayıtlı. Deneme hesapları sadece demo projelerinde, canlıdaki bireysel deneme hesabı hariç. Erişim bilgileri ve gerçek soru metinlerini Git'e ekleme.

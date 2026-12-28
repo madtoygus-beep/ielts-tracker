@@ -173,4 +173,6 @@ Git arşivinden ayrı dizinlerde `0bc265d` ve `79e90f1` geri alındı. İki kopy
 
 - Canlı Padel kopyasında yalnızca 6. sorunun kabul edilen cevap alanı değişti. Yazmadan önceki ve sonraki belge alan alan karşılaştırıldı. İçerik denetimi geçti, anahtar 13/13, "the plants" puan alıyor.
 - `npm test`: 98 dosyada **822/822**, `npm run build` başarılı. Yeni test: listedeki "35,000,000" bütün kalıyor, "35" ve "000" puan almıyor, virgüllü eski metin kaydı aynı çalışıyor, tarayıcı ve sunucu aynı sonucu veriyor.
-- Bu kod henüz yayında değil.
+- Kullanıcı onayıyla `b8385e4` yayınlandı: önce yalnızca `selfStudyReading` (diğer 99 işlev aynı, 100 işlev çalışır durumda, oturumsuz çağrı 401), sonra web (ana sayfa ve 59 dosya derlemeyle aynı).
+- En son canlı Padel'de 5. sorunun kabul edilen cevap alanı değişti, başka alan değişmedi. Canlı kopya yayınlanan kurallarla bellekte puanlandı: "35,000,000" ve "the plants" puan alıyor, "35" ve "000" almıyor, anahtar 13/13. Bu sürümle canlıda sınav teslim edilmedi.
+- Web karşılaştırması için derleme, `.vercelignore` içindeki dosyalar çıkarılarak yapılmalı. Çıkarılmazsa stil dosyası ve bütün dosya adları farklı çıkar.

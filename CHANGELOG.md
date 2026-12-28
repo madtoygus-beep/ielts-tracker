@@ -94,4 +94,4 @@ Bireysel hesap silme yolu canlıya alındı: `restoreManagedUser`, `permanentlyD
 
 ## Virgüllü sayı cevapları · 28 Aralık 2026
 
-Reading puanlaması, liste olarak kaydedilen kabul edilen cevapları artık virgülden bölmüyor. Reading ekranı kendi kopyası yerine ortak cevap kuralını kullanıyor. Okulun mevcut kayıtlarında puan değişmez. Yayın yapılmadı.
+Reading puanlaması, liste olarak kaydedilen kabul edilen cevapları artık virgülden bölmüyor. Reading ekranı kendi kopyası yerine ortak cevap kuralını kullanıyor. Okulun mevcut kayıtlarında puan değişmez. Kullanıcı onayıyla `b8385e4` sürümünden `selfStudyReading` ve web yayınlandı.

@@ -119,3 +119,7 @@ Sonuçlar [test durumunda](TEST_STATUS.md) B6 hazırlığı başlığında. Emü
 - Canlı web'in ana sayfası ve 59 dosyası bu kaydın derlemesiyle aynı.
 - Geri dönüş: web için Vercel'de `854ae3e`, işlev için `342ab6b`.
 - Bu sürümle canlıda henüz sınav teslim edilmedi. Padel sınavı yeni içerik denetiminden geçirilmedi.
+
+## Padel'de ek cevaplar · 28 Aralık 2026
+
+- Kullanıcı isteğiyle bireysel kopyada 5. soruya "35,000,000", 6. soruya "the plants" kabul edilen cevap olarak eklendi. Bunun için `b8385e4` sürümünden `selfStudyReading` ve web yayınlandı. Pilot ayarı, haklar ve okuldaki asıl sınav değişmedi.
