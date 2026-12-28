@@ -6,7 +6,7 @@
 
 **Kullanıcı kararı · 27 Aralık 2026** — Şimdilik pilota kimse alınmayacak, okul öğrencileri okul tarafında kalacak. 8. adım (katılımcılar) bekliyor. Yeni hak tanımlama.
 
-**Sıradaki iş** — Bekleyen zorunlu iş yok. Bireysel hesap silme yolu yerelde hazır, Codex iki tur okudu ve uygun buldu. Yayın kapsamına `restoreManagedUser` eklendi, bu üç işlevin yayını açık onay bekliyor. Pilota katılımcı alınmadan önce Padel sınavının yeni içerik denetiminden geçtiği görülmeli.
+**Sıradaki iş** — Bekleyen zorunlu iş yok. Bireysel hesap silme yolu Codex'in iki tur okumasından sonra canlıya alındı (`f78f6b6`), canlıda gerçek bir silmeyle denenmedi. Pilota katılımcı alınmadan önce Padel sınavının yeni içerik denetiminden geçtiği görülmeli.
 
 ## Canlı durum
 
@@ -16,11 +16,13 @@
 | `submitReadingSecure`, `submitListeningSecure` | `342ab6b` | `2771159` |
 | `selfStudyReading` | `61fd8e0` | `342ab6b` |
 | `submitMockSecure` | `e36a638` | `79df4bc`, iki `MAXIMA_AI_WRITING_*` ayarıyla |
-| Diğer 96 işlev | Karışık, 43 tanesinin kaynağı bilinmiyor | Toplu işlev yayını yapma |
+| `permanentlyDeleteManagedUser`, `getManagedUserDeletionPreview` | `f78f6b6` | `79df4bc`, iki `MAXIMA_AI_WRITING_*` ayarıyla |
+| `restoreManagedUser` | `f78f6b6` | 24 Ekim 2026 yayını, en yakın kayıt `b9a1d6a` |
+| Diğer 93 işlev | Karışık, 42 tanesinin kaynağı bilinmiyor | Toplu işlev yayını yapma |
 
 - Pilot anahtarı açık, izinli tek sınav Padel. Hak yalnızca deneme hesabında ve kullanıldı, yani şu an yeni sınav başlatabilecek kimse yok. Ödeme kapalı.
 - Kapatmak için Firebase konsolunda `selfStudySettings/readingPilot` belgesinin `enabled` değeri `false` yapılır.
-- Pilot hesapları kalıcı silinmez, gerekirse arşivlenir. Canlıda kalıcı silme zaten durdurulmuş, deneyen yönetici hata alır.
+- Pilot hesapları kalıcı silinmez, gerekirse arşivlenir. Bireysel hesapta kalıcı silme artık canlıda çalışır ve geri alınamaz. Okul hesaplarında durdurulmuş.
 
 ## Codex incelemesi · 28 Aralık 2026
 
@@ -33,13 +35,14 @@ Kapsam `cc0fbf0..854ae3e`. Sekiz bulgu ve iki risk geldi, hepsi kodda doğruland
 ## Açık işler
 
 - **Deneme sınavı puanlaması.** Canlıda düzeltildi. Yeni sürümle canlıda henüz bir deneme sınavı teslim edilmedi. Eski puanlar değişmez, eski bir "İnsects" cevabı incelemede "Correct" görünürken puanı eski kalabilir.
-- **Bireysel hesap silme yerelde hazır, yayınlanmadı.** `permanentlyDeleteManagedUser` artık yalnızca bireysel öğrenci (`role: student`, `accountType: individual`, `schoolId: __individual__`) için ayrı bir yola giriyor: `permanentlyDeleteSelfStudyLearner`.
+- **Bireysel hesap silme canlıda.** `permanentlyDeleteManagedUser` artık yalnızca bireysel öğrenci (`role: student`, `accountType: individual`, `schoolId: __individual__`) için ayrı bir yola giriyor: `permanentlyDeleteSelfStudyLearner`.
   - Önce profil işlem içinde kilitleniyor, silinecekler sonra listeleniyor. Araya giren sınav başlatma ya listeye giriyor ya reddediliyor.
   - Okul belgelerine hiç yazmıyor. Hesapta okul kaydı, sınıf, öğretmen, mesaj, materyal, Mock erişimi veya kullanıcıya ait herhangi bir Storage dosyası varsa silmeden reddediyor.
   - Profil en son siliniyor. Yarıda kesilirse hesap kilitli kalıyor ve silme tekrarlanabiliyor. `restoreManagedUser` bireysel hesapta kilidi transaction içinde okuyor: başlamış silmeyi geri alamıyor, silinmiş profili yeniden oluşturamıyor.
   - Okul öğrencisi ve öğretmen için [G1 koruması](functions/lib/p0bG1AuthorityLease.js) aynı kaldı, kalıcı silme onlarda hâlâ durdurulmuş. Koruma dosyası ve STEP837 testi değişmedi.
-  - Canlıda kalıcı silme bugün herkes için reddediliyor (`79df4bc`). Yayın açık onay ister. **Sıra önemli:** önce yalnızca `restoreManagedUser`, eski çağrılar bitince `permanentlyDeleteManagedUser` ve `getManagedUserDeletionPreview`. İki silme işlevinde Writing ayarları korunur, [deneme sınavı işlevinin yolu](B6_PILOT.md) kullanılır. `restoreManagedUser` canlıda bu ayarları taşımıyor, ayar dosyası olmadan yayınlanır. Web yayını gerekmez.
-  - `restoreManagedUser` canlıda 24 Ekim 2026 yayınından, kaydı birebir eşleşmedi. Git geçmişinde o günlere uyan iki sürümün tek farkı `withG1AuthorityLease` koruması. Canlıda koruma yoksa okul geri yüklemesi `classWriteGate` belgesine bağlı hale gelir. Yayından önce o belgenin açık olduğu salt okunur doğrulanmalı. Geri dönüş kaynağı `b9a1d6a`.
+  - Yayın: 28 Aralık 2026, 16.19 ve 16.21, kullanıcı onayıyla `f78f6b6` kaydından. Önce `restoreManagedUser` (ayar dosyası olmadan), sonra iki silme işlevi (Writing ayarlarıyla). İki `MAXIMA_AI_WRITING_*` ayarı `true` kaldı, diğer 97 işlev değişmedi, hepsi çalışır durumda, oturumsuz çağrılar 401. Günlükler work dizininde b6-deploy-restoreManagedUser.log ve b6-deploy-deletion.log.
+  - **Canlıda bireysel silme artık gerçek ve geri alınamaz.** Canlıda henüz hiç hesap silinmedi veya geri yüklenmedi.
+  - Yayından önce tek okulun `classWriteGate` belgesi salt okunur doğrulandı: açık, sürümü ve şeması uyumlu. `restoreManagedUser` için `maxInstances` 20 iken platform varsayılanına döndü, davranışı değiştirmez. Önceki canlı sürümü bir kayda birebir eşleşmedi, geri dönüş kaynağı `b9a1d6a`. İki silme işlevininki `79df4bc` ve Writing ayarları.
   - Bilinen, engel olmayan sınırlar: önizleme okul bağı olan hesabı da sayıyor, asıl silme reddediyor. Cihazda gönderilmemiş cevap taslağı tarayıcıda kalabilir. Silmeyle tam aynı anda yapılan arşivleme içeriksiz bir arşiv kaydı bırakabilir.
 - **Denenmeyenler.** Android klavyesi, deneme sınavı ekranı tarayıcıda, canlıda yoğun kullanım, boş ekran koruması Safari'de. Yeni düzeltmelerden öğretmen ekranı, salt okunur sekme düğmesi, yetkisi kalkan yönetici ve Listening sayacı tarayıcıda denenmedi.
 

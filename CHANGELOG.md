@@ -87,3 +87,7 @@ Kalıcı silmenin bilerek durdurulmuş olduğu görüldü, planlanan yayın yap�
 ## Bireysel hesap silme yolu · 28 Aralık 2026
 
 Bireysel öğrenci hesabı için ayrı kalıcı silme yolu eklendi. Önce hesabı kilitliyor, okul belgelerine yazmıyor, okul bağı olan hesabı reddediyor. Okul hesaplarında kalıcı silme durdurulmuş olarak kaldı. Bireysel hesabın geri yüklenmesi artık başlamış bir silmeyi geri alamıyor. Yayın yapılmadı.
+
+## Yayın · f78f6b6 · 28 Aralık 2026
+
+Bireysel hesap silme yolu canlıya alındı: `restoreManagedUser`, `permanentlyDeleteManagedUser`, `getManagedUserDeletionPreview`. Web, pilot ayarı ve diğer 97 işlev değişmedi. Hiçbir hesap silinmedi.

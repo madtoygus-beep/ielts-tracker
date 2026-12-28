@@ -155,3 +155,8 @@ Git arşivinden ayrı dizinlerde `0bc265d` ve `79e90f1` geri alındı. İki kopy
 - Gerçek `restoreManagedUser` çağrısı sınandı: silme sürerken ve yarıda kesilmişken reddediliyor, önce başlayan geri yükleme iki sıralamada da kilidi kaldırmıyor, normal geri yükleme bütün kayıtları koruyor.
 - Dosya, öğretmen, sınıf, puan, mesaj, materyal ve Mock erişimi bağı olan hesap hiçbir şey değişmeden reddediliyor.
 - Codex ikinci turda uygun buldu. Yayın sırası için uyarısı devir notunda.
+
+### Yayın kontrolü · f78f6b6
+
+- Yayından önce ve sonra 100 işlev karşılaştırıldı: yalnızca üç işlev değişti, hepsi çalışır durumda, iki Writing ayarı `true`. Üçü de oturumsuz çağrıyı 401 ile reddetti, canlı sitenin adresine izin veriyor.
+- Canlıda oturumlu önizleme, silme veya geri yükleme denenmedi. Canlı veri değiştirilmedi.

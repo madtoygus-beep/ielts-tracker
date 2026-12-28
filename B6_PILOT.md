@@ -18,7 +18,7 @@ Bu belge yayın izni değildir. Her canlı adım, kullanıcının sürümü ve h
 
 `selfStudyPackages.js` içindeki diğer işlevlerin yayını pilot için şart değil. Eski sürümleri çalışmaya devam eder, başlangıç yetkisini `selfStudyReading` kendisi denetler.
 
-**Pilot boyunca katılımcı hesabı kalıcı silinmez, gerekirse arşivlenir.** Canlıdaki silme işlevleri yeni `selfStudyReadingSlots` ve `selfStudyReadingSources` koleksiyonlarını bilmez. **Düzeltme · 28 Aralık 2026:** kalıcı silme canlıda ve yerelde bilerek durdurulmuş, çağrı hiçbir kaydı silmeden reddediliyor. Güncelleme bu yüzden yayınlanmadı, ayrıntı [devir notunda](HANDOFF.md). `permanentlyDeleteManagedUser` ve `getManagedUserDeletionPreview` güncellemesi ayrı bir yayın ve ayrı bir onaydır. Canlı kaynakları sonradan `79df4bc` olarak bulundu.
+**Pilot boyunca katılımcı hesabı kalıcı silinmez, gerekirse arşivlenir.** Canlıdaki silme işlevleri yeni `selfStudyReadingSlots` ve `selfStudyReadingSources` koleksiyonlarını bilmez. **Düzeltme · 28 Aralık 2026:** kalıcı silme canlıda ve yerelde bilerek durdurulmuş, çağrı hiçbir kaydı silmeden reddediliyor. Bireysel hesaplar için ayrı ve güvenli bir silme yolu aynı gün `f78f6b6` kaydından canlıya alındı, okul hesaplarında durdurma sürüyor. Ayrıntı [devir notunda](HANDOFF.md). `permanentlyDeleteManagedUser` ve `getManagedUserDeletionPreview` güncellemesi ayrı bir yayın ve ayrı bir onaydır. Canlı kaynakları sonradan `79df4bc` olarak bulundu.
 
 ## Canlı durum · 27 Aralık 2026, salt okunur kontrol
 
