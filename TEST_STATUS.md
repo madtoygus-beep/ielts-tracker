@@ -130,3 +130,11 @@ Git arşivinden ayrı dizinlerde `0bc265d` ve `79e90f1` geri alındı. İki kopy
 - Uydurma içerikli demoda: cevap yazıp hemen geri dönünce sunucuda kayıtlı bulundu. İki şıklı soruda biri doğruyken "Partly correct (1/2)" yazdı, puan değişmedi.
 - iPhone simülatöründe: Reading ve Writing'de klavye açıkken süre göründü, Writing kutusu sayfayı büyütmedi. İlk sayaç sürümü iPhone'da görünmüyordu, üst başlığın yerini ölçen sürümle düzeldi.
 - Denenmeyenler: öğretmen ekranı, salt okunur sekme düğmesi, yetkisi kalkan yönetici, Listening ve deneme sınavı sayacı tarayıcıda, Android klavyesi.
+
+## Hesap silme kontrolü · 28 Aralık 2026
+
+- `61fd8e0` işlev koduyla `npm test`: 98 dosyada **814/814**. Web kodu değişmedi, derleme yeniden çalıştırılmadı. İşlev kodu da değişmedi, yalnızca test eklendi.
+- [Yeni test](tests/b6_account_deletion_emulator.test.cjs), uydurma öğrencilerle emülatörde: önizleme dört bireysel kayıt türünü sayıyor ve veri değiştirmiyor. Gerçek silme çağrısı `failed-precondition` ile reddediliyor, hiçbir kayıt değişmiyor.
+- **Tam silme doğrulanamadı.** Silme gövdesi yalnızca durdurma testin içinde atlanınca çalıştı: tek öğrencinin beş belgesi silindi, diğer öğrenci, ortak ödev ve okul teslimi korundu. Auth taklit edildi. Bu, yayınlanan kodun davranışı değildir.
+- Yarış denemesi: liste okunduktan sonra, profil kilitlenmeden önce başlayan sınavın deneme, hak sayacı ve kaynak kopyası silinmeden kaldı. Geçici denemeydi, projeye eklenmedi.
+- Sonuç: yayın durduruldu. Canlıya bağlanılmadı.

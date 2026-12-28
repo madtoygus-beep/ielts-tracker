@@ -79,3 +79,7 @@ Codex'in sekiz bulgusu doğrulanıp düzeltildi. Sınavdan çıkarken son cevap 
 ## Yayın · 61fd8e0 · 28 Aralık 2026
 
 İnceleme düzeltmeleri canlıya alındı: `selfStudyReading` işlevi ve web. Diğer işlevler ve pilot ayarı değişmedi.
+
+## Hesap silme kontrolü · 28 Aralık 2026
+
+Kalıcı silmenin bilerek durdurulmuş olduğu görüldü, planlanan yayın yapılmadı. Önizleme, ret ve silme gövdesi için emülatör testi eklendi. Uygulama davranışı değişmedi.
