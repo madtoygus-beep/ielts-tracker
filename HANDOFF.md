@@ -6,7 +6,7 @@
 
 **Kullanıcı kararı · 27 Aralık 2026** — Şimdilik pilota kimse alınmayacak, okul öğrencileri okul tarafında kalacak. 8. adım (katılımcılar) bekliyor. Yeni hak tanımlama.
 
-**Sıradaki iş** — Bekleyen zorunlu iş yok. Bireysel hesap silme yolu yerelde hazır, yayını açık onay bekliyor. Codex bu değişikliği henüz okumadı. Pilota katılımcı alınmadan önce Padel sınavının yeni içerik denetiminden geçtiği görülmeli.
+**Sıradaki iş** — Bekleyen zorunlu iş yok. Bireysel hesap silme yolu yerelde hazır, Codex iki tur okudu ve uygun buldu. Yayın kapsamına `restoreManagedUser` eklendi, bu üç işlevin yayını açık onay bekliyor. Pilota katılımcı alınmadan önce Padel sınavının yeni içerik denetiminden geçtiği görülmeli.
 
 ## Canlı durum
 
@@ -35,13 +35,14 @@ Kapsam `cc0fbf0..854ae3e`. Sekiz bulgu ve iki risk geldi, hepsi kodda doğruland
 - **Deneme sınavı puanlaması.** Canlıda düzeltildi. Yeni sürümle canlıda henüz bir deneme sınavı teslim edilmedi. Eski puanlar değişmez, eski bir "İnsects" cevabı incelemede "Correct" görünürken puanı eski kalabilir.
 - **Bireysel hesap silme yerelde hazır, yayınlanmadı.** `permanentlyDeleteManagedUser` artık yalnızca bireysel öğrenci (`role: student`, `accountType: individual`, `schoolId: __individual__`) için ayrı bir yola giriyor: `permanentlyDeleteSelfStudyLearner`.
   - Önce profil işlem içinde kilitleniyor, silinecekler sonra listeleniyor. Araya giren sınav başlatma ya listeye giriyor ya reddediliyor.
-  - Okul belgelerine hiç yazmıyor. Hesapta herhangi bir okul kaydı veya sınıf bağı varsa silmeden reddediyor.
-  - Profil en son siliniyor. Yarıda kesilirse hesap kilitli kalıyor ve silme tekrarlanabiliyor. Silme sürerken hesap geri yüklenirse profil korunuyor.
+  - Okul belgelerine hiç yazmıyor. Hesapta okul kaydı, sınıf, öğretmen, mesaj, materyal, Mock erişimi veya kullanıcıya ait herhangi bir Storage dosyası varsa silmeden reddediyor.
+  - Profil en son siliniyor. Yarıda kesilirse hesap kilitli kalıyor ve silme tekrarlanabiliyor. `restoreManagedUser` bireysel hesapta kilidi transaction içinde okuyor: başlamış silmeyi geri alamıyor, silinmiş profili yeniden oluşturamıyor.
   - Okul öğrencisi ve öğretmen için [G1 koruması](functions/lib/p0bG1AuthorityLease.js) aynı kaldı, kalıcı silme onlarda hâlâ durdurulmuş. Koruma dosyası ve STEP837 testi değişmedi.
-  - Canlıda kalıcı silme bugün herkes için reddediliyor (`79df4bc`). Yayın açık onay ister: yalnızca `permanentlyDeleteManagedUser` ve `getManagedUserDeletionPreview`, Writing ayarları korunarak, [deneme sınavı işlevinin yoluyla](B6_PILOT.md). Web yayını gerekmez.
+  - Canlıda kalıcı silme bugün herkes için reddediliyor (`79df4bc`). Yayın açık onay ister. **Sıra önemli:** önce yalnızca `restoreManagedUser`, eski çağrılar bitince `permanentlyDeleteManagedUser` ve `getManagedUserDeletionPreview`. Writing ayarları korunur, [deneme sınavı işlevinin yolu](B6_PILOT.md) kullanılır. Web yayını gerekmez.
+  - Bilinen, engel olmayan sınırlar: önizleme okul bağı olan hesabı da sayıyor, asıl silme reddediyor. Cihazda gönderilmemiş cevap taslağı tarayıcıda kalabilir. Silmeyle tam aynı anda yapılan arşivleme içeriksiz bir arşiv kaydı bırakabilir.
 - **Denenmeyenler.** Android klavyesi, deneme sınavı ekranı tarayıcıda, canlıda yoğun kullanım, boş ekran koruması Safari'de. Yeni düzeltmelerden öğretmen ekranı, salt okunur sekme düğmesi, yetkisi kalkan yönetici ve Listening sayacı tarayıcıda denenmedi.
 
-**Doğrulama** — [Test durumu](TEST_STATUS.md) içinde son olarak 819/819 otomatik test ve web derlemesi kayıtlı. Deneme hesapları sadece demo projelerinde, canlıdaki bireysel deneme hesabı hariç. Erişim bilgileri ve gerçek soru metinlerini Git'e ekleme.
+**Doğrulama** — [Test durumu](TEST_STATUS.md) içinde son olarak 821/821 otomatik test ve web derlemesi kayıtlı. Deneme hesapları sadece demo projelerinde, canlıdaki bireysel deneme hesabı hariç. Erişim bilgileri ve gerçek soru metinlerini Git'e ekleme.
 
 **Geri dönüş** — Yerel kayıtlar: inceleme düzeltmeleri öncesi `1cb1b2c`, boş ekran öncesi `dcab07c`, telefon düzeltmesi öncesi `b769ecb`, yönetici iadesi öncesi `b28a926`, B6 öncesi `48c6e61`, B5 öncesi `dfbad6c`, B4 öncesi `f57df9f`, B3 öncesi `cc0fbf0`, B2 öncesi `29ac0ad`, B1.1 öncesi `2e5b614`. Ortak ekrandan önceki web sürümü `79e90f1`. Aynı klasördeki yerel `individual/shared` dalında devam et. GitHub'daki ortak dal `0bc265d` kaydında kaldı, güncel çalışma yerelde. Git yedekleri üst dizindeki outputs içinde.
 

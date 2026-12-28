@@ -2464,6 +2464,15 @@ exports.deleteManagedUser = onCall(async request => {
   return { ok: true, userId, alreadyDeleted: false }
   })
 })
+function assertNotBeingPermanentlyDeleted(profile) {
+  if (profile.permanentDeleteInProgress === true) {
+    throw new HttpsError(
+      'failed-precondition',
+      'Permanent deletion of this account has started, so it cannot be restored.'
+    )
+  }
+}
+
 // Stage 18.2 + P4B: Archived accounts can be restored by the platform admin.
 // Institution student/teacher restores still require the original active school
 // and seat capacity. Individual learners and platform Self-Study Managers restore
@@ -2599,6 +2608,8 @@ exports.restoreManagedUser = onCall({ invoker: 'public' }, async request => {
       throw new HttpsError('aborted', 'This account changed while it was being restored. Refresh and try again.')
     }
 
+    assertNotBeingPermanentlyDeleted(profile)
+
     const authUser = await authUserForManagedProfile(userId)
     const isArchived = profile.deleted === true || profile.status === 'deleted'
 
@@ -2626,25 +2637,34 @@ exports.restoreManagedUser = onCall({ invoker: 'public' }, async request => {
 
     try {
       const now = new Date().toISOString()
-      await userRef.set({
-        role: 'student',
-        requestedRole: 'student',
-        accountType: 'individual',
-        status: 'approved',
-        deleted: false,
-        schoolId: INDIVIDUAL_SCHOOL_ID,
-        username: null,
-        teacherIds: [],
-        restoredAt: now,
-        restoredBy: admin.uid,
-        updatedAt: now,
-        updatedBy: admin.uid,
-        deletedAt: FieldValue.delete(),
-        deletedBy: FieldValue.delete(),
-        permanentDeleteInProgress: FieldValue.delete(),
-        permanentDeleteStartedAt: FieldValue.delete(),
-        permanentDeleteStartedBy: FieldValue.delete()
-      }, { merge: true })
+      // The lock is read in the same transaction, so a restore can neither lift
+      // a permanent deletion nor recreate a profile that is already gone.
+      await db.runTransaction(async tx => {
+        const latest = (await tx.get(userRef)).data()
+        if (!latest || accountTypeOf(latest) !== 'individual' || permanentDeleteRoleOf(latest) !== 'student') {
+          throw new HttpsError('aborted', 'This account changed while it was being restored. Refresh and try again.')
+        }
+        assertNotBeingPermanentlyDeleted(latest)
+        tx.update(userRef, {
+          role: 'student',
+          requestedRole: 'student',
+          accountType: 'individual',
+          status: 'approved',
+          deleted: false,
+          schoolId: INDIVIDUAL_SCHOOL_ID,
+          username: null,
+          teacherIds: [],
+          restoredAt: now,
+          restoredBy: admin.uid,
+          updatedAt: now,
+          updatedBy: admin.uid,
+          deletedAt: FieldValue.delete(),
+          deletedBy: FieldValue.delete(),
+          permanentDeleteInProgress: FieldValue.delete(),
+          permanentDeleteStartedAt: FieldValue.delete(),
+          permanentDeleteStartedBy: FieldValue.delete()
+        })
+      })
     } catch (error) {
       if (previousAuthDisabled) {
         await adminAuth.updateUser(userId, { disabled: true }).catch(rollbackError => {
@@ -3142,8 +3162,8 @@ exports.getManagedUserDeletionPreview = onCall({ invoker: 'public' }, async requ
 })
 
 // Self-study learners have no class, teacher or index membership, so removing one
-// needs no school-wide cleanup. This path never edits school documents: an
-// account that still has any school record is refused. Every other account stays
+// needs no school-wide cleanup. This path never edits school documents or files:
+// an account that still has any school link is refused. Every other account stays
 // behind the G1 quarantine in permanentlyDeleteManagedUser.
 const SELF_STUDY_RECORD_COLLECTIONS = new Set([
   'selfStudyEntitlements', 'selfStudyAttempts', 'selfStudyReadingSlots', 'selfStudyReadingSources'
@@ -3154,9 +3174,26 @@ function isSelfStudyLearnerProfile(profile) {
     profile.schoolId === INDIVIDUAL_SCHOOL_ID
 }
 
-function assertNoSchoolRecords(state) {
-  const linked = state.legacyReferenceCount > 0 || Object.entries(state.recordCounts)
-    .some(([name, count]) => count > 0 && !SELF_STUDY_RECORD_COLLECTIONS.has(name))
+async function assertNoSchoolLinks(state) {
+  const { profile, userRef } = state
+  const uid = userRef.id
+  const access = db.doc(`mockResourceAccess/${uid}`)
+  let linked = Boolean(profile.teacherId) ||
+    (Array.isArray(profile.teacherIds) && profile.teacherIds.length > 0) ||
+    state.legacyReferenceCount > 0 ||
+    // Every per-user Storage folder belongs to school staff or school speaking.
+    state.storageObjectCount > 0 ||
+    Object.entries(state.recordCounts)
+      .some(([name, count]) => count > 0 && !SELF_STUDY_RECORD_COLLECTIONS.has(name))
+  if (!linked) {
+    const [root, ...found] = await Promise.all([
+      access.get(),
+      ...MOCK_RESOURCE_ACCESS_SUBCOLLECTIONS.map(name => access.collection(name).limit(1).get()),
+      ...['messages', 'materials'].map(name =>
+        db.collection(name).where('recipientIds', 'array-contains', uid).limit(1).get())
+    ])
+    linked = root.exists || found.some(snap => !snap.empty)
+  }
   if (linked) {
     throw new HttpsError(
       'failed-precondition',
@@ -3166,7 +3203,7 @@ function assertNoSchoolRecords(state) {
 }
 
 async function permanentlyDeleteSelfStudyLearner({ admin, userId, data, initialState }) {
-  assertNoSchoolRecords(initialState)
+  await assertNoSchoolLinks(initialState)
   const { userRef } = initialState
   const confirmedEmail = safeString(data.confirmEmail || '', 320).trim().toLowerCase()
 
@@ -3203,7 +3240,7 @@ async function permanentlyDeleteSelfStudyLearner({ admin, userId, data, initialS
   })
 
   const state = await getManagedUserPermanentDeletionState(userId)
-  assertNoSchoolRecords(state)
+  await assertNoSchoolLinks(state)
 
   let deletedAuthUser = true
   try {
@@ -3213,10 +3250,11 @@ async function permanentlyDeleteSelfStudyLearner({ admin, userId, data, initialS
     deletedAuthUser = false
   }
 
-  const deletedStorageObjects = await deleteStorageForUsers([userId])
-  const deletedMockResourceAccess = await deleteMockResourceAccessForUsers([userId])
+  // Only the four self-study collections. School files and records are never
+  // touched: an account that has any was refused above.
   const deletedCollectionRecords = {}
-  for (const [collectionName, refs] of Object.entries(state.records.byCollection)) {
+  for (const collectionName of SELF_STUDY_RECORD_COLLECTIONS) {
+    const refs = state.records.byCollection[collectionName]
     deletedCollectionRecords[collectionName] = await deleteDocumentRefsInBatches(refs)
   }
   if (state.usernameMappingDocuments > 0 && state.usernameMappingRef) {
@@ -3224,8 +3262,7 @@ async function permanentlyDeleteSelfStudyLearner({ admin, userId, data, initialS
   }
 
   // The profile goes last, so an interrupted deletion stays visible and can be
-  // repeated. If a restore lifted the lock meanwhile, keep the profile: records
-  // may have been added after the list was read.
+  // repeated. Nothing may lift the lock; if it is gone anyway, keep the profile.
   await db.runTransaction(async tx => {
     const profile = (await tx.get(userRef)).data()
     if (!isSelfStudyLearnerProfile(profile) || profile.permanentDeleteInProgress !== true) {
@@ -3242,8 +3279,8 @@ async function permanentlyDeleteSelfStudyLearner({ admin, userId, data, initialS
     schoolId: INDIVIDUAL_SCHOOL_ID,
     deletedAuthUser,
     authUserAlreadyMissing: !deletedAuthUser,
-    deletedStorageObjects,
-    deletedMockResourceAccess,
+    deletedStorageObjects: 0,
+    deletedMockResourceAccess: 0,
     updatedLegacyReferenceDocuments: 0,
     updatedTeacherReferenceDocuments: 0,
     deletedCollectionRecords,

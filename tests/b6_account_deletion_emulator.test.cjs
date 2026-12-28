@@ -9,7 +9,7 @@ const { entitlementId } = require('../functions/lib/selfStudyAccess')
 const deps = createRequire(path.resolve(__dirname, '../functions/package.json'))
 const projectId = 'demo-maxima-b6-deletion'
 const own = ['selfStudyAttempts', 'selfStudyEntitlements', 'selfStudyReadingSlots', 'selfStudyReadingSources']
-let removedAuth = [], onAuthDelete = null, api, db
+let removedAuth = [], onAuthDelete = null, onAuthUpdate = null, api, db
 
 const call = (name, uid, data) => api[name].run({ auth: { uid, token: {} }, data })
 const email = uid => uid + '@example.com'
@@ -28,6 +28,8 @@ async function granted(uid) {
 }
 const start = uid => call('selfStudyReading', uid, { action: 'start', masterId: 'm', packageId: 'p', writerId: uid + '-unique-session', generation: 0 })
 async function learner(uid) { await granted(uid); await start(uid) }
+const restore = uid => call('restoreManagedUser', 'admin', { userId: uid })
+const archived = uid => db.doc('users/' + uid).update({ status: 'deleted', deleted: true })
 const leftOf = async uid => Object.entries(await snapshot()).filter(([, value]) => value.includes(uid)).map(([key]) => key)
 before(async () => {
   assert.equal(process.env.FIRESTORE_EMULATOR_HOST, '127.0.0.1:8081', 'Run via npm test')
@@ -37,7 +39,11 @@ before(async () => {
   api = require('../functions/index.js')
   db = deps('firebase-admin/firestore').getFirestore()
   assert.equal(deps('firebase-admin/app').getApp().options.projectId, projectId)
-  deps('firebase-admin/auth').getAuth().deleteUser = async uid => { await onAuthDelete?.(); removedAuth.push(uid) }
+  Object.assign(deps('firebase-admin/auth').getAuth(), {
+    deleteUser: async uid => { await onAuthDelete?.(); removedAuth.push(uid) },
+    getUser: async uid => ({ uid, email: email(uid), disabled: true }),
+    updateUser: async (uid, change) => { await onAuthUpdate?.(change) }
+  })
   await db.doc('users/admin').set({ role: 'admin', status: 'approved', schoolId: 'maxima' })
   await db.doc('masterContent/m').set({ schemaVersion: 1, status: 'draft', sourceType: 'institution', sourceCollection: 'readings', contentType: 'reading',
     content: { title: 'Invented', timeLimit: 20, passage: 'Invented passage.', questions: [{ id: 'one', type: 'mcq', mode: 'single', options: ['a', 'b'], answer: 'B' }] } })
@@ -84,24 +90,31 @@ test('B6: a wrong confirmation, a learner or a school link stops the deletion un
   await assert.rejects(remove('leaving', { confirmPermanentDelete: false }), { code: 'failed-precondition' })
   await assert.rejects(call('permanentlyDeleteManagedUser', 'staying', { userId: 'leaving', confirmPermanentDelete: true, confirmEmail: email('leaving') }), { code: 'permission-denied' })
   assert.deepEqual(await snapshot(), start)
-  for (const [ref, data] of [['classes/linked', { schoolId: 'maxima', studentIds: ['leaving'] }], ['scores/linked', { studentId: 'leaving' }]]) {
+  // One school link of each kind, including an old staff upload under this ID.
+  const file = deps('firebase-admin/storage').getStorage().bucket('maxima-tracker.firebasestorage.app').file('materials/leaving/note.txt')
+  await file.save('invented')
+  await assert.rejects(remove('leaving'), { code: 'failed-precondition', message: /linked to school records/ })
+  assert.deepEqual(await file.exists(), [true])
+  await file.delete()
+  await db.doc('users/leaving').update({ teacherIds: ['old-teacher'] })
+  await assert.rejects(remove('leaving'), { message: /linked to school records/ })
+  await db.doc('users/leaving').set(JSON.parse(start['users/leaving']))
+  for (const [ref, data] of [['classes/linked', { schoolId: 'maxima', studentIds: ['leaving'] }], ['scores/linked', { studentId: 'leaving' }],
+    ['messages/linked', { recipientIds: ['leaving'] }], ['materials/linked', { recipientIds: ['leaving'] }],
+    ['mockResourceAccess/leaving', {}], ['mockResourceAccess/leaving/readings/linked', {}]]) {
     await db.doc(ref).set(data)
     const linked = await snapshot()
     await assert.rejects(remove('leaving'), { code: 'failed-precondition', message: /linked to school records/ })
     assert.deepEqual(await snapshot(), linked)
     await db.doc(ref).delete()
   }
+  assert.deepEqual(await snapshot(), start)
   assert.deepEqual(removedAuth, [])
 })
 
 test('B6: exactly one self-study learner is removed and no other document changes', async () => {
   const start = await snapshot()
-  // Storage emulator only: the host is asserted before anything is loaded.
-  const bucket = deps('firebase-admin/storage').getStorage().bucket('maxima-tracker.firebasestorage.app')
-  for (const uid of ['leaving', 'staying']) await bucket.file(`materials/${uid}/note.txt`).save('invented')
   const result = await remove('leaving')
-  assert.equal(result.deletedStorageObjects, 1)
-  assert.deepEqual((await bucket.getFiles({ prefix: 'materials/' }))[0].map(file => file.name), ['materials/staying/note.txt'])
   for (const name of own) assert.equal(result.deletedCollectionRecords[name], 1, name)
   assert.deepEqual(removedAuth.splice(0), ['leaving'])
   const end = await snapshot()
@@ -149,11 +162,48 @@ test('B6: an interrupted deletion stays locked and visible, and can be repeated'
   assert.deepEqual(await leftOf('interrupted'), [])
 })
 
-test('B6: a restore during deletion keeps the profile, and a repeat finishes', async () => {
-  await learner('restored')
-  onAuthDelete = () => db.doc('users/restored').update({ status: 'approved', deleted: false, permanentDeleteInProgress: false })
-  try { await assert.rejects(remove('restored'), { code: 'aborted' }) } finally { onAuthDelete = null }
-  assert.deepEqual(await leftOf('restored'), ['users/restored'])
-  await remove('restored')
-  assert.deepEqual(await leftOf('restored'), [])
+test('B6: a restore cannot lift a running or interrupted deletion', async () => {
+  await learner('returning')
+  let tried = 0
+  onAuthDelete = async () => {
+    tried++
+    await assert.rejects(restore('returning'), { code: 'failed-precondition', message: /cannot be restored/ })
+    if (tried === 1) throw new Error('auth is down')
+  }
+  try {
+    await assert.rejects(remove('returning'), /auth is down/)
+    await assert.rejects(restore('returning'), { message: /cannot be restored/ })
+    await remove('returning')
+  } finally { onAuthDelete = null }
+  assert.equal(tried, 2)
+  assert.deepEqual(await leftOf('returning'), [])
+})
+
+test('B6: a restore that began first neither lifts the lock nor recreates the profile', async () => {
+  for (const finish of [true, false]) {
+    const uid = 'crossing-' + finish
+    await learner(uid)
+    await archived(uid)
+    // The restore has read an unlocked profile and is enabling Auth when the
+    // deletion runs: once to the end, once stopping right after its lock.
+    onAuthDelete = finish ? null : () => { throw new Error('auth is down') }
+    onAuthUpdate = async change => {
+      if (change.disabled !== false) return
+      onAuthUpdate = null
+      if (finish) await remove(uid)
+      else await assert.rejects(remove(uid), /auth is down/)
+    }
+    try { await assert.rejects(restore(uid), { code: finish ? 'aborted' : 'failed-precondition' }) } finally { onAuthDelete = onAuthUpdate = null }
+    assert.equal((await leftOf(uid)).length, finish ? 0 : 5)
+    if (!finish) { await remove(uid); assert.deepEqual(await leftOf(uid), []) }
+  }
+})
+
+test('B6: an ordinary archived learner is still restored with all records', async () => {
+  await learner('ordinary')
+  await archived('ordinary')
+  assert.equal((await restore('ordinary')).alreadyRestored, false)
+  const profile = (await db.doc('users/ordinary').get()).data()
+  assert.deepEqual([profile.status, profile.deleted, profile.accountType, profile.email], ['approved', false, 'individual', email('ordinary')])
+  assert.equal((await leftOf('ordinary')).length, 5)
 })

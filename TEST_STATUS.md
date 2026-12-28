@@ -147,3 +147,11 @@ Git arşivinden ayrı dizinlerde `0bc265d` ve `79e90f1` geri alındı. İki kopy
 - Kilitten hemen önce başlayan sınav da silindi, sonraki reddedildi. Sekiz eşzamanlı denemede geride kayıt kalmadı. Auth hatasında ve araya giren geri yüklemede tekrar çağrı silmeyi tamamladı.
 - Kontrol: listeyi kilitten önce okuyan eski sıralama geçici bir kopyada denendi, iki yarış testi de düştü.
 - Denenmeyenler: gerçek Auth, yönetici ekranı tarayıcıda, canlı. Yayın yapılmadı.
+
+### Codex incelemesinden sonra
+
+- Codex `93c4e12` için iki yayın engeli buldu, ikisi de kodda doğrulandı ve yayın yapılmadı: geri yükleme silme kilidini kaldırabiliyordu, silme kullanıcı dizinindeki okul dosyalarına uzanabiliyordu.
+- Düzeltmeden sonra `npm test`: 98 dosyada **821/821**, `npm run build` başarılı. Silme dosyasında on test var.
+- Gerçek `restoreManagedUser` çağrısı sınandı: silme sürerken ve yarıda kesilmişken reddediliyor, önce başlayan geri yükleme iki sıralamada da kilidi kaldırmıyor, normal geri yükleme bütün kayıtları koruyor.
+- Dosya, öğretmen, sınıf, puan, mesaj, materyal ve Mock erişimi bağı olan hesap hiçbir şey değişmeden reddediliyor.
+- Codex ikinci turda uygun buldu. Yayın sırası için uyarısı devir notunda.

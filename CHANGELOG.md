@@ -86,4 +86,4 @@ Kalıcı silmenin bilerek durdurulmuş olduğu görüldü, planlanan yayın yap�
 
 ## Bireysel hesap silme yolu · 28 Aralık 2026
 
-Bireysel öğrenci hesabı için ayrı kalıcı silme yolu eklendi. Önce hesabı kilitliyor, okul belgelerine yazmıyor, okul bağı olan hesabı reddediyor. Okul hesaplarında kalıcı silme durdurulmuş olarak kaldı. Yayın yapılmadı.
+Bireysel öğrenci hesabı için ayrı kalıcı silme yolu eklendi. Önce hesabı kilitliyor, okul belgelerine yazmıyor, okul bağı olan hesabı reddediyor. Okul hesaplarında kalıcı silme durdurulmuş olarak kaldı. Bireysel hesabın geri yüklenmesi artık başlamış bir silmeyi geri alamıyor. Yayın yapılmadı.
