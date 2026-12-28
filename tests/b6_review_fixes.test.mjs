@@ -64,6 +64,19 @@ test('review: the browser judges a typed Reading answer exactly like the server'
   }
 })
 
+test('review: a listed accepted answer keeps its commas, saved text is still split', () => {
+  const correct = (value, acceptedAnswers) => {
+    const question = { id: 'q', type: 'fitb', answer: '35 million', acceptedAnswers, maxWords: '2' }
+    const server = gradeReading({ questions: [question] }, { q: value }, { institutionalScoring: true }).correct === 1
+    assert.equal(isReadingBlankCorrect(value, question.answer, acceptedAnswers, question.maxWords), server, value)
+    return server
+  }
+  const values = ['35 million', '35,000,000', '35', '000', '35 million people', '']
+  assert.deepEqual(values.map(value => correct(value, ['35,000,000'])), [true, true, false, false, false, false])
+  assert.deepEqual(['x', 'y', 'x, y'].map(value => correct(value, 'x, y')), [true, true, false])
+  assert.deepEqual(['x', ''].map(value => correct(value, [null, '', ' x '])), [true, false])
+})
+
 test('review: a half right Choose TWO is shown as partly correct', () => {
   const status = selected => answerStatus(scoreMultipleAnswers(selected, ['A', 'C']))
   assert.deepEqual([['A', 'C'], ['A', 'B'], ['A'], ['B', 'D'], [], ['A', 'B', 'C']].map(status),

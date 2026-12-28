@@ -83,7 +83,11 @@ function isReadingBlankCorrect(userAnswer, mainAnswer, acceptedAnswers = '', max
   if (!isWithinWordLimit(userAnswer, maxWords)) return false
 
   const cleanUser = normalizeReadingBlank(userAnswer)
-  const accepted = getAcceptedAnswers(mainAnswer, acceptedAnswers, normalizeReadingBlank)
+  // The editor saves one comma-separated text. A list keeps each answer whole,
+  // so a number such as 35,000,000 is not read as 35 or 000.
+  const accepted = Array.isArray(acceptedAnswers)
+    ? [mainAnswer, ...acceptedAnswers].map(normalizeReadingBlank)
+    : getAcceptedAnswers(mainAnswer, acceptedAnswers, normalizeReadingBlank)
 
   if (!cleanUser || accepted.length === 0) return false
   return accepted.includes(cleanUser)

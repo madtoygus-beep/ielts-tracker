@@ -168,3 +168,9 @@ Git arşivinden ayrı dizinlerde `0bc265d` ve `79e90f1` geri alındı. İki kopy
 - Anahtar 13/13, boş kâğıt 0/13 aldı. Büyük harf, fazla boşluk ve Türkçe İ puan kaybettirmedi. İki şıklı sorularda fazla işaretleme puan getirmedi. Öğrenciye giden kopyada cevap alanı yok.
 - Anahtar içerik olarak da kontrol edildi: Claude sınavı anahtarı görmeden çözdü, 13 cevabın hepsi anahtarla aynı çıktı. Birden fazla doğru cevabı olan soru görülmedi.
 - Yazılı beş soruda başka kabul edilen cevap tanımlı değil. 5. soruda sayının rakamla veya yazıyla tam yazılışı ve 6. soruda başına "the" eklenmiş cevap puan almıyor. Hata değil, içerik tercihi.
+
+## Kabul edilen yazılışlar · 28 Aralık 2026
+
+- Canlı Padel kopyasında yalnızca 6. sorunun kabul edilen cevap alanı değişti. Yazmadan önceki ve sonraki belge alan alan karşılaştırıldı. İçerik denetimi geçti, anahtar 13/13, "the plants" puan alıyor.
+- `npm test`: 98 dosyada **822/822**, `npm run build` başarılı. Yeni test: listedeki "35,000,000" bütün kalıyor, "35" ve "000" puan almıyor, virgüllü eski metin kaydı aynı çalışıyor, tarayıcı ve sunucu aynı sonucu veriyor.
+- Bu kod henüz yayında değil.

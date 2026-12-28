@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useLayoutEffect } from 'react'
 import { watchReadingHighlightSelection } from '../../services/readingHighlightSelection'
 import KeyboardTimer from '../KeyboardTimer'
-import { objectiveAccuracy, getReadingBand, scoreMultipleAnswers, normalizeReadingBlank, answerStatus, typedAnswerProps } from '../../services/ieltsObjectiveScoring'
+import { objectiveAccuracy, getReadingBand, scoreMultipleAnswers, isReadingBlankCorrect, answerStatus, typedAnswerProps } from '../../services/ieltsObjectiveScoring'
 
 // Previously restored long table answers were clipped until focus.
 function AutoGrowTableAnswer({ value, onChange }) {
@@ -91,44 +91,12 @@ export default function ReadingExam({
       .filter(Boolean).length || 0
   }
 
-  const isWithinWordLimit = (value, maxWords) => {
-    if (!maxWords) return true
-    return countWords(value) <= Number(maxWords)
-  }
-
   const tableAnswerKey = (questionId, rowId, cellIndex) => {
     return `${questionId}_${rowId}_${cellIndex}`
   }
 
   const noteAnswerKey = (questionId, paragraphId, partId) => {
     return `${questionId}_${paragraphId}_${partId}`
-  }
-
-  const getAcceptedAnswers = (mainAnswer, acceptedAnswers) => {
-    const list = []
-
-    if (mainAnswer) list.push(mainAnswer)
-
-    if (acceptedAnswers) {
-      String(acceptedAnswers)
-        .split(',')
-        .map(item => item.trim())
-        .filter(Boolean)
-        .forEach(item => list.push(item))
-    }
-
-    return list.map(normalizeReadingBlank)
-  }
-
-  const isBlankAnswerCorrect = (userAnswer, mainAnswer, acceptedAnswers = '', maxWords = '') => {
-    if (!isWithinWordLimit(userAnswer, maxWords)) return false
-
-    const cleanUser = normalizeReadingBlank(userAnswer)
-    const accepted = getAcceptedAnswers(mainAnswer, acceptedAnswers)
-
-    if (!cleanUser || accepted.length === 0) return false
-
-    return accepted.includes(cleanUser)
   }
 
   const getQuestionItemCount = question => {
@@ -826,7 +794,7 @@ export default function ReadingExam({
     }
 
     if (question.type === 'fitb') {
-      return isBlankAnswerCorrect(
+      return isReadingBlankCorrect(
         answers[question.id],
         question.answer,
         question.acceptedAnswers,
@@ -846,7 +814,7 @@ export default function ReadingExam({
     const key = tableAnswerKey(question.id, row.id, cellIndex)
     const cell = row.cells[cellIndex]
 
-    return isBlankAnswerCorrect(
+    return isReadingBlankCorrect(
       answers[key],
       cell.answer,
       cell.acceptedAnswers,
@@ -882,7 +850,7 @@ export default function ReadingExam({
   }
 
   const isShortAnswerCorrect = (question, item) => {
-    return isBlankAnswerCorrect(
+    return isReadingBlankCorrect(
       answers[question.id]?.[item.id],
       item.answer,
       item.acceptedAnswers,
@@ -907,7 +875,7 @@ export default function ReadingExam({
       return userAnswer?.toString() === part.answer?.toString()
     }
 
-    return isBlankAnswerCorrect(
+    return isReadingBlankCorrect(
       userAnswer,
       part.answer,
       part.acceptedAnswers,

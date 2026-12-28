@@ -91,3 +91,7 @@ Bireysel öğrenci hesabı için ayrı kalıcı silme yolu eklendi. Önce hesab�
 ## Yayın · f78f6b6 · 28 Aralık 2026
 
 Bireysel hesap silme yolu canlıya alındı: `restoreManagedUser`, `permanentlyDeleteManagedUser`, `getManagedUserDeletionPreview`. Web, pilot ayarı ve diğer 97 işlev değişmedi. Hiçbir hesap silinmedi.
+
+## Virgüllü sayı cevapları · 28 Aralık 2026
+
+Reading puanlaması, liste olarak kaydedilen kabul edilen cevapları artık virgülden bölmüyor. Reading ekranı kendi kopyası yerine ortak cevap kuralını kullanıyor. Okulun mevcut kayıtlarında puan değişmez. Yayın yapılmadı.
