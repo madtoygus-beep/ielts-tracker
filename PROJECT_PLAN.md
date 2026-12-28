@@ -15,7 +15,7 @@ Deneme hesabıyla oturum açan bireysel öğrenci, kendisine elle tanımlanmış
 4. **Ortak Reading ekranını bağla.** Aynı soru görünümü, gezinme, sayaç ve puanlama mantığı iki farklı veri kaynağıyla çalışsın. Bireysel panelde ilk aşamada sınav listesi, devam etme ve sonuç geçmişi yeterli. Mevcut kurumsal bağlantılar ve öğretmen akışı korunsun.
 5. **İki hesap türünü doğrula.** Firebase emülatörleri ve deneme hesaplarıyla aşağıdaki senaryoları ve mevcut testleri çalıştır. Aynı içerikle aynı cevapların iki tarafta aynı puanı verdiğini kontrol et. Sonuçları ve eksikleri raporla.
 6. **Kapalı pilotu ayrı onayla aç.** Yalnızca seçilen içerik ve katılımcılar erişebilsin. Hesaplar arası veri karışması, onaylanmış cevap kaybı, çift hak tüketimi veya kurumsal test hatasında ilerleme durur. Gerekirse ortak ekran değişikliği geri alınır. Normal pilot kapanışında devam eden denemeler korunur.
-7. **Kapsamı genişlet.** Listening ve Vocabulary (B7.1) canlıda, pilotları kapalı. Maliyet sınırlı Writing ve AI (B7.2) yerelde tamam, yayın onayı bekliyor. Ardından kişisel panel ve yönetim, Speaking, son olarak Full Mock. Her modülde iki hesap türünü de dene. Paket yönetimi, ödeme ve otomatik aktivasyon, satış sayfası ve yük testleri genel açılıştan önce tamamlanır. Kişisel çalışma planı daha sonra eklenebilir.
+7. **Kapsamı genişlet.** Listening ve Vocabulary (B7.1) ile maliyet sınırlı Writing ve AI (B7.2) canlıda, pilotları kapalı. Ardından kişisel panel ve yönetim, Speaking, son olarak Full Mock. Her modülde iki hesap türünü de dene. Paket yönetimi, ödeme ve otomatik aktivasyon, satış sayfası ve yük testleri genel açılıştan önce tamamlanır. Kişisel çalışma planı daha sonra eklenebilir.
 
 ## Tartışmada değişen kararlar
 

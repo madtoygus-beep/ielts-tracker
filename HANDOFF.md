@@ -2,17 +2,18 @@
 
 **Yayın sınırı** — Kullanıcı ilgili sürümü ve hedefi açıkça onaylamadan yayın yapma. “Devam”, test başarısı, kota devri ve eski yayın onayları izin sayılmaz. Bu kural Firebase, Vercel, üretime geri dönüş ve yayın tetikleyen Git gönderimleri için de geçerli. Onaysız çalışmayı yerel tut.
 
-**Son tamamlanan adım** — B7.1: bireysel Listening ve Vocabulary. Claude Code uyguladı, Codex bağımsız inceledi, kullanıcı talimatıyla 29 Aralık 2026 saat 01.12-01.13 arasında `a161fe7` sürümünden yayınlandı.
+**Son tamamlanan adım** — B7.2: bireysel Writing. Claude Code uyguladı, Codex iki kez inceledi, kullanıcı onayıyla 29 Aralık 2026 saat 02.37-02.39 arasında `28708c2` sürümünden yayınlandı.
 
 **Kullanıcı kararı · 27 Aralık 2026** — Şimdilik pilota kimse alınmayacak, okul öğrencileri okul tarafında kalacak. 8. adım (katılımcılar) bekliyor. Yeni hak tanımlama.
 
-**Sıradaki iş** — B7.2 bireysel Writing yerelde tamamlandı, yayınlanmadı. Codex'in ilk incelemesi yapıldı ve düzeltmeleri işlendi. İkinci inceleme Codex kredisi bittiği için yapılamadı, yayından önce tamamlanmalı. Yayın için kullanıcı onayı gerekir. Kütüphanede bir bağımsız Listening ve bir bağımsız Vocabulary taslağı var, pilotları kapalı, yeni hak tanımlanmadı. Pilota katılımcı alma kararı kullanıcının.
+**Sıradaki iş** — B7.2 yayını tamamlandı. Sonraki modül Speaking, ayrı talimat bekler. Listening, Vocabulary ve Writing pilotları ile yapay zekâ anahtarı kapalı: ayar belgeleri oluşturulmadı. Kütüphanede bir bağımsız Listening ve bir bağımsız Vocabulary taslağı var. Yeni hak tanımlanmadı. Pilota katılımcı alma kararı kullanıcının.
 
 ## Canlı durum
 
 | Parça | Sürüm | Önceki sürüm |
 |---|---|---|
-| Web (`main`) | `a161fe7` | `b8385e4` |
+| Web (`main`) | `28708c2` | `a161fe7` |
+| `selfStudyWriting`, `selfStudyWritingFeedback` | `28708c2` | Yeni işlevler |
 | `submitReadingSecure` | `b8385e4` | `342ab6b` |
 | `submitListeningSecure` | `342ab6b` | `2771159` |
 | `selfStudyReading` | `a161fe7` | `b8385e4` |
@@ -35,9 +36,9 @@ Kapsam `cc0fbf0..854ae3e`. Sekiz bulgu ve iki risk geldi, hepsi kodda doğruland
 - **Bilerek değişmedi:** süre sonundaki 2,5 saniyelik pay (Codex de katıldı). Eski 18.000 karakter üstü not yedeği dönüştürülmüyor, böyle bir kayıt yok.
 - Bireysel içerik denetimi `matchingInformation` cevabını puanlayıcıyla aynı biçimde, birebir karşılaştırır.
 
-## B7.2 bireysel Writing · yerelde tamam, yayınlanmadı
+## B7.2 bireysel Writing · yayınlandı, pilot kapalı
 
-Kullanıcı 29 Aralık 2026'da Codex ile birlikte istedi. Uygulayan Claude Code, inceleyen Codex. Yayın onayı yok.
+Kullanıcı 29 Aralık 2026'da Codex ile birlikte istedi, sonra "Codex kontrol etsin, sorun çıkmazsa yayınla" dedi.
 
 - Okulla aynı Writing ekranı, Reading ile aynı tek hak, sunucu süresi, taslak, kurtarma ve iade. Pilot belgesi `selfStudySettings/writingPilot`, yoksa kapalı.
 - Bireysel öğrencinin öğretmeni yok. Teslimden sonra öğrenci isterse bir yapay zekâ raporu alır, kendiliğinden istenmez. Okulun kredi, kota ve öğretmen akışına dokunulmaz.
@@ -50,9 +51,15 @@ Kullanıcı 29 Aralık 2026'da Codex ile birlikte istedi. Uygulayan Claude Code,
 - Okul akışı, tek hak, eşzamanlı başlangıç, çift iade ve başka öğrencinin verisine erişimde sorun bulmadı.
 - Diğer modüllerdeki tarayıcı onay penceresi hâlâ süreyi ve kaydı bekletir. Son saniyelerde küçük kayıp riski, ayrı iş.
 
-**Yayın sırası (onay gelirse):** önce adıyla `selfStudyWriting` ve `selfStudyWritingFeedback`, sonra web. İkinci işlev mevcut `MAXIMA_OPENAI_API_KEY` sırrını okur. Ortak motor değişti ama diğer modüllerin davranışı aynı, onları yeniden yayınlamak gerekmez. Yayın iki ayar belgesini oluşturmaz, yani Writing ve yapay zekâ kapalı kalır. Pilotu ve yapay zekâ anahtarını açmak ayrı kararlar.
+**Codex'in ikinci incelemesi:** yayın engeli yok. İki küçük not açık kaldı, ikisi de zararsız: yetki hatasından sonra geç gelen eski bir yanıt rapor sorgusunu yeniden başlatabilir (ücretli istek değil), cihazdaki kaydedilmemiş metin gösterilirken "Your text is saved" yazısı kalıyor.
 
-**Denenmeyenler:** gerçek yapay zekâ yanıtı (testlerde ve demoda sahte yanıt), gerçek telefon, Safari.
+**Yayın:** önce adıyla iki yeni işlev, sonra web (`main`, force olmadan). Diğer 103 işlev önce ve sonra aynı, toplam 105 işlev çalışır durumda, iki yeni işlev oturumsuz çağrıya 401 veriyor. Canlı ana sayfa ve 66 dosya `28708c2` derlemesiyle aynı. Yönetici panelinde dört deneme listesi hatasız açıldı. Dağıtım aracı, işlevlerin ortak hizmet hesabına `MAXIMA_OPENAI_API_KEY` okuma yetkisini yazdı. Günlük work dizininde b7-deploy-writing-28708c2.log.
+
+**Geri dönüş:** web `a161fe7` sürümüne. Yeni iki işlev kalabilir, ayar belgeleri olmadan sınav başlatmaz ve yapay zekâ isteği göndermez.
+
+**Açmak için (ayrı kararlar):** Writing sınavının kopyası ve hakkı, `writingPilot` belgesi, sonra istenirse `writingAi` belgesi.
+
+**Denenmeyenler:** gerçek yapay zekâ yanıtı (testlerde ve demoda sahte yanıt), canlıda bireysel Writing teslimi, `28708c2` ile canlı okul Writing teslimi, gerçek telefon, Safari.
 
 ## B7.1 yayını · 29 Aralık 2026
 

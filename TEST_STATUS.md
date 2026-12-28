@@ -201,4 +201,5 @@ Git arşivinden ayrı dizinlerde `0bc265d` ve `79e90f1` geri alındı. İki kopy
 - Kapsam: kapalı pilot, eksik görsel veya soru metninde harcanmayan hak, taslak sınırları, iki sekme, süre sonu, iade, kapalı yapay zekâ anahtarı, eşzamanlı iki istekte tek çağrı, başarısız istekte tek yeniden deneme, kayıt hatasında raporun korunması, aylık sınır, yetkisiz hesaplar, okul koleksiyonlarının değişmemesi.
 - Ayrı demo projesinde uydurma hesaplarla tarayıcıda: başlatma, yazma, yenileme, teslim, başarısız ve başarılı rapor, sayfadan ayrılıp dönme, yönetici listesi, iade, 375 piksel genişlik. Süre onay sorusu açıkken bitince son kelimeler teslime girdi. Rapor hazırlanırken iade edilince sorgu durdu. Cihazdaki farklı metin gösterilirken rapor bölümü gizlendi.
 - Okulun Writing sayfası eski ve yeni derlemede yan yana, tam sınav ve yalnızca Task 2 ile çalıştırıldı: açılış, yazma, görsel büyütme, taslak kaydı, geri yükleme, teslim ve öğretmen yorumu ekranlarının HTML'i ve onay metinleri aynı. Yalnızca Task 1 sınavında tek fark, iki demo hesabının kimlik uzunluğundan gelen yapay zekâ uyarı metniydi.
-- Eski derleme `41596b5` kaydından. Codex'in ikinci incelemesi kredi bittiği için yapılamadı.
+- Eski derleme `41596b5` kaydından. Codex'in ikinci incelemesi `28708c2` için yayın engeli bulmadı.
+- Yayın sonrası karşılaştırma [devir notunda](HANDOFF.md). Canlıda teslim yapılmadı.
