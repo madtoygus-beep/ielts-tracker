@@ -513,7 +513,8 @@ function buildOpenAiEvaluationRequest(prepared, model) {
   return {
     model,
     store: false,
-    max_output_tokens: MAX_OUTPUT_TOKENS,
+    reasoning: { effort: 'low' },
+    max_output_tokens: MAX_OUTPUT_TOKENS, // Includes the reasoning tokens.
     input: [
       { role: 'system', content: SYSTEM_INSTRUCTIONS },
       { role: 'user', content: parts }

@@ -6,7 +6,7 @@
 const { buildOpenAiEvaluationRequest, parseAiWritingJsonOutput } = require('./aiWritingGrading')
 
 const PROVIDER_URL = "https://api.openai.com/v1/responses"
-const PILOT_MODEL = 'gpt-5-mini'
+const PILOT_MODEL = 'gpt-6.1-terra' // The provider shut gpt-5-mini down on 11 December 2026.
 const MAX_PROVIDER_RESPONSE_BYTES = 350000
 
 async function readLimitedText(response, maxBytes = MAX_PROVIDER_RESPONSE_BYTES) {
