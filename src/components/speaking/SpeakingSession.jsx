@@ -113,7 +113,7 @@ export default function SpeakingSession({taskId,mockId,title,config,mode,onCompl
     stream.current?.getTracks().forEach(t=>t.stop())
   }
   const next=async a=>{
-    if(resumedRecording.current){resumedRecording.current=null;setNotice('')}
+    resumedRecording.current=null;setNotice('') // A message about the saved answer does not belong to the next one.
     setAttempt(a);attemptRef.current=a;setBlob(null);currentRef.current=null;setCurrent(null)
     if(a.nextIndex>=a.questions.length){await finish(a);return}
     if(a.mode==='mock')await begin(a)
@@ -139,6 +139,12 @@ export default function SpeakingSession({taskId,mockId,title,config,mode,onCompl
     currentRef.current=value;setCurrent(value);setAttempt({...a,current:value});attemptRef.current={...a,current:value};setPhase(a.mode==='mock'?'prompt':a.timedPart2?'preparing':'ready')
     if(a.mode==='mock'&&readQuestions)narrator.speak(a.questions[a.nextIndex].text)
   }
+  // The last answer was saved but the next question did not open. Asking again
+  // returns its clock if it had started after all; it is never skipped unseen.
+  const reopenQuestion=async a=>{
+    await begin(a)
+    if(currentRef.current&&clock()>=currentRef.current.recordAt)resumedRecording.current=currentRef.current
+  }
   const recover=async a=>{
     const saved=await outbox(key(a)).catch(()=>null)
     if(saved?.kind==='ready'){
@@ -163,8 +169,13 @@ export default function SpeakingSession({taskId,mockId,title,config,mode,onCompl
       if(a.serverNow)offset.current=a.serverNow-runtime.now()
       if(!mockId) sessionStorage.setItem(`speaking-active-${auth.currentUser?.uid}-${taskId}`,a.id)
       if(a.status!=='recording'){setPhase('done');onComplete?.(a);busy.current=false;return}
-      if(await recover(a)){busy.current=false;return}
       setBlob(null) // The microphone check is not an answer recording.
+      // A Mock question keeps its clock while its recording is recovered: it decides
+      // when the learner may go on without audio, also if the recovery itself fails.
+      const running=a.mode==='mock'&&a.current
+      if(running){currentRef.current=a.current;setCurrent(a.current)}
+      try{if(await recover(a)){busy.current=false;return}}
+      catch(e){if(!running||currentRef.current!==a.current||!live.current||handleTeacherRestart(e))throw e;setError(e.message||'The recording could not be recovered.');setPhase('recovery');return}
       // No recoverable audio was found on this device. A new stream cannot
       // include the elapsed portion of an already running recording window.
       resumedRecording.current=a.mode==='mock' && a.current && clock()>=a.current.recordAt ? a.current : null
@@ -174,7 +185,7 @@ export default function SpeakingSession({taskId,mockId,title,config,mode,onCompl
     }catch(e){if(!handleTeacherRestart(e)){setError(e.message||'Could not start Speaking.');setPhase('check')}}
     finally{busy.current=false}
   }
-  const retry=async()=>{if(busy.current)return;setError('');try{if(attempt?.nextIndex>=attempt?.questions.length){busy.current=true;setPhase('uploading');try{await finish(attempt)}finally{busy.current=false}return}if(blob)await upload(blob,true,finishedEarly.current);else if(attempt){let recovered;busy.current=true;try{recovered=await recover(attempt)}finally{busy.current=false}if(!recovered)await upload(null,true)}}catch(e){setError(e.message);setPhase('recovery')}}
+  const retry=async()=>{if(busy.current)return;setError('');try{if(attempt?.nextIndex>=attempt?.questions.length){busy.current=true;setPhase('uploading');try{await finish(attempt)}finally{busy.current=false}return}if(blob)await upload(blob,true,finishedEarly.current);else if(attempt){let recovered;busy.current=true;try{recovered=await recover(attempt)}finally{busy.current=false}if(recovered)return;if(attempt.mode==='mock'&&!currentRef.current)await reopenQuestion(attempt);else await upload(null,true)}}catch(e){setError(e.message);setPhase('recovery')}}
   const startPractice=async()=>{
     if(busy.current||micStarting.current)return
     try{setError('');if(attempt.timedPart2){await outbox(key(attempt),null).catch(()=>{});finishedEarly.current=false;setBlob(null);await begin(attempt,true);return}if(!current)await begin(attempt);await record(false)}catch(e){setError(e.message)}
@@ -263,7 +274,7 @@ export default function SpeakingSession({taskId,mockId,title,config,mode,onCompl
       {phase==='recovery'&&isMock&&current&&<p className="mt-3 text-sm text-amber-900">The question timer continues: {speakingTime(seconds)}. Retry saving the recovered recording, or continue without audio after the timer ends.</p>}
       {phase==='recovery'&&<button type="button" className="bg-purple-600 text-white rounded-xl px-5 py-3" onClick={retry}>Retry saving / resume</button>}
       {phase==='recovery'&&!isMock&&attempt&&attempt.nextIndex<attempt.questions.length&&<button type="button" className="ml-3 border rounded-xl px-5 py-3" onClick={async()=>{if(!window.confirm('Discard this unsaved recording and record this question again?'))return;try{clearSpeakingRecording(key(attempt));await outbox(key(attempt),null);setBlob(null);setError('');setPhase('ready')}catch(e){setError(e.message)}}}>Record this question again</button>}
-      {phase==='recovery'&&isMock&&attempt&&attempt.nextIndex<attempt.questions.length&&<button type="button" disabled={seconds>0} className="mt-3 sm:ml-3 border rounded-xl px-5 py-3 disabled:opacity-50" onClick={()=>{if(window.confirm(teacherReview?'Continue without audio for this question? Your teacher will see that no recording was submitted.':'Continue without audio for this question? No recording will be saved for it.'))upload(null,true)}}>Continue without audio</button>}
+      {phase==='recovery'&&isMock&&attempt&&attempt.nextIndex<attempt.questions.length&&<button type="button" disabled={seconds>0||!current} className="mt-3 sm:ml-3 border rounded-xl px-5 py-3 disabled:opacity-50" onClick={()=>{if(window.confirm(teacherReview?'Continue without audio for this question? Your teacher will see that no recording was submitted.':'Continue without audio for this question? No recording will be saved for it.'))upload(null,true)}}>Continue without audio</button>}
     </>}
   </SpeakingTestLayout>
 }

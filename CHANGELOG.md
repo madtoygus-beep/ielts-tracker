@@ -118,7 +118,12 @@ Okuldaki Padel sınavı 5. soruda "35,000,000", 6. soruda "the plants" cevabın�
 - Süreli sınavlarda onay ve uyarılar artık sayfanın içinde, saati ve otomatik kaydı durdurmuyor. Web `7d34401` sürümünden yayınlandı.
 - Sağlayıcının kapattığı yapay zekâ Writing modeli değiştirildi (`f14550d`). Yönerge ve sınırlar aynı. Dört işlev yayınlandı. Yeni ölçüt adayı hedefini tutturamadığı için yayınlanmadı.
 
-## B9 · Bireysel Speaking · 29 Aralık 2026 · yayınlanmadı
+## B9.1 · Speaking eşitlemesi · 29 Aralık 2026 · yayınlanmadı
+
+- Bireysel Speaking aynı anda tek sekmede cevaplanıyor, başka sekme veya cihazda onayla sürdürülebiliyor. Taşınan, iade edilen veya teslim edilen sınav açık sayfada da doğru ekranı gösteriyor.
+- Speaking ekranında kurtarılan ses uyarısı, süre sonu düğmesi ve bağlantı kopunca takılan yeniden deneme düzeltildi. Bu düzeltmeler okulun ekranında da geçerli.
+
+## B9 · Bireysel Speaking · 29 Aralık 2026
 
 - Bireysel öğrenci Speaking'i okulun ekranında çözebiliyor: soru başına sunucu süresi, tek hak, cihazda kurtarma, teslimden sonra yalnızca kendi kayıtlarını dinleme. Band ve yapay zekâ yok.
 - Yönetici, paylaşılmış bir Mock'un Speaking bölümünü kopyalayabiliyor, denemeleri görüp iade edebiliyor. Hesap silme ses kayıtlarını da siliyor.

@@ -6,6 +6,7 @@ const when = ms => new Date(ms).toLocaleString('en-GB', { day: 'numeric', month:
 
 function describe(attempt, type) {
   const { unscored } = EXAMS[type]
+  if (attempt.status === 'active' && attempt.progress) return `In progress · ${attempt.progress.done} of ${attempt.progress.total} questions finished`
   if (attempt.status === 'active') return attempt.deadlineMs ? `In progress until ${when(attempt.deadlineMs)}` : 'In progress'
   if (attempt.status === 'expired') return `Time ended ${when(attempt.deadlineMs)}. It is ${unscored ? 'submitted' : 'scored'} when the learner opens it.`
   if (attempt.status === 'refunded') return `Returned ${when(attempt.refund.refundedAtMs)}${attempt.result ? ` · Earlier ${unscored ? 'submission' : 'score'} ${describeResult(type, attempt.result)}` : ''}`

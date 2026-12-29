@@ -31,8 +31,12 @@ let api, db, bucket, masterId, ahead = 0
 const realNow = Date.now, realFetch = globalThis.fetch, outside = []
 const wait = seconds => { ahead += seconds * 1000 }
 const call = (name, uid, data) => api[name].run({ auth: uid ? { uid, token: {} } : null, data })
-const speak = (uid, action, data = {}) => call('selfStudySpeaking', uid, { action, ...data })
-const open = (uid, extra = {}) => speak(uid, 'start', { masterId, packageId: 'p', writerId: 'browser-1-unique-session', generation: 0, ...extra })
+const TAB = 'browser-1-unique-session', PHONE = 'browser-2-unique-session'
+// What the page adds by itself: which tab it is and the hand-over it has seen.
+const holder = { open: ['writerId'], finish: ['writerId'], begin: ['writerId', 'writerEpoch'], answer: ['writerId', 'writerEpoch'], takeover: ['writerId', 'writerEpoch'] }
+const speak = (uid, action, data = {}) => call('selfStudySpeaking', uid,
+  { action, ...Object.fromEntries((holder[action] || []).map(key => [key, { writerId: TAB, writerEpoch: 1 }[key]])), ...data })
+const open = (uid, extra = {}) => speak(uid, 'start', { masterId, packageId: 'p', writerId: TAB, generation: 0, ...extra })
 const stored = async id => (await db.doc('selfStudyAttempts/' + id).get()).data()
 const files = async uid => (await bucket.getFiles({ prefix: `speaking-private/__individual__/${uid}/` }))[0].map(file => file.name)
 const pilot = (value = { enabled: true, masterIds: [masterId] }) => db.doc('selfStudySettings/speakingPilot').set(value)
@@ -233,6 +237,74 @@ test('B9: two pages answering at once save one recording and one answer', async 
   const [bytes] = await bucket.file(answers[0].storagePath).download()
   assert.equal(bytes.toString('base64'), wav(5, winner))
   assert.equal((await files('twice')).length, 1)
+})
+
+const moved = { ...refused, details: { reason: 'changed' } }
+test('B9.1: one tab answers at a time, and a second device continues without extra time', async () => {
+  const attemptId = await started('moving')
+  const current = await speak('moving', 'begin', { attemptId })
+  const phone = { attemptId, writerId: PHONE }
+  const looking = await speak('moving', 'open', phone)
+  assert.deepEqual([looking.canWrite, looking.writerEpoch, looking.current.deadline], [false, 1, current.deadline])
+  assert.equal((await speak('moving', 'open', { attemptId })).canWrite, true) // Looking takes nothing away.
+  wait(8 + 6)
+  const said = { index: 0, audio: wav(5), interrupted: false, finishEarly: true }
+  await assert.rejects(speak('moving', 'begin', phone), moved)
+  await assert.rejects(speak('moving', 'answer', { ...phone, ...said }), moved)
+  await assert.rejects(speak('moving', 'takeover', phone), moved) // Not confirmed.
+  await assert.rejects(speak('moving', 'takeover', { ...phone, confirm: true, writerEpoch: 9 }), moved)
+  await learner('other')
+  await assert.rejects(speak('other', 'takeover', { ...phone, confirm: true }), denied)
+  for (const writerId of ['short', '', null, 7]) await assert.rejects(speak('moving', 'open', { attemptId, writerId }), invalid)
+  assert.deepEqual(await files('moving'), [])
+
+  const taken = await speak('moving', 'takeover', { ...phone, confirm: true })
+  assert.deepEqual([taken.canWrite, taken.writerEpoch, taken.current.deadline], [true, 2, current.deadline])
+  assert.equal((await speak('moving', 'takeover', { ...phone, confirm: true })).writerEpoch, 2) // Its reply was lost.
+  await assert.rejects(speak('moving', 'answer', { attemptId, ...said }), moved)
+  assert.deepEqual(await files('moving'), [])
+  // Back on the first device in time: its kept recording is still accepted, once.
+  const back = await speak('moving', 'takeover', { attemptId, writerEpoch: 2, confirm: true })
+  await assert.rejects(speak('moving', 'answer', { attemptId, ...said }), moved) // Sent before the two moves.
+  const saved = await speak('moving', 'answer', { attemptId, ...said, writerEpoch: back.writerEpoch })
+  assert.deepEqual([saved.nextIndex, saved.canWrite], [1, true])
+  assert.equal((await files('moving')).length, 1)
+  const [row] = (await speak('moving', 'list')).attempts
+  assert.deepEqual([row.status, row.progress], ['active', { done: 1, total: 3 }])
+  assert.deepEqual((await speak('manager', 'attempts')).attempts.find(a => a.attemptId === attemptId).progress, { done: 1, total: 3 })
+})
+
+test('B9.1: moving the exam while a recording is being sent refuses it and leaves no file', async () => {
+  const attemptId = await started('crossing')
+  await speak('crossing', 'begin', { attemptId })
+  wait(8 + 6)
+  const said = { attemptId, index: 0, audio: wav(5), interrupted: false, finishEarly: true }
+  await during(async () => {
+    assert.equal((await files('crossing')).length, 1)
+    await speak('crossing', 'takeover', { attemptId, writerId: PHONE, confirm: true })
+  }, () => assert.rejects(speak('crossing', 'answer', said), moved))
+  assert.deepEqual([await files('crossing'), (await stored(attemptId)).nextIndex], [[], 0])
+  const answeredThere = await speak('crossing', 'answer', { ...said, writerId: PHONE, writerEpoch: 2 })
+  assert.equal(answeredThere.nextIndex, 1)
+  // The first device learns that this very recording was saved, and may not go on.
+  const replay = await speak('crossing', 'answer', said)
+  assert.deepEqual([replay.nextIndex, replay.canWrite], [1, false])
+  await assert.rejects(speak('crossing', 'begin', { attemptId }), moved)
+  // Returned: every device is told, and nobody can take it over again.
+  await speak('manager', 'refund', { attemptId, reason: 'connection fault' })
+  await assert.rejects(speak('crossing', 'begin', { attemptId, writerId: PHONE, writerEpoch: 2 }), moved)
+  assert.equal((await speak('crossing', 'takeover', { attemptId, writerEpoch: 2, confirm: true })).status, 'refunded')
+})
+
+test('B9.1: an attempt started before tabs were named can still be continued', async () => {
+  const attemptId = await started('earlier')
+  const { FieldValue } = deps('firebase-admin/firestore')
+  await db.doc('selfStudyAttempts/' + attemptId).update({ writerId: FieldValue.delete(), writerEpoch: FieldValue.delete(), questionCount: FieldValue.delete() })
+  const view = await speak('earlier', 'open', { attemptId })
+  assert.deepEqual([view.canWrite, view.writerEpoch], [false, 0])
+  assert.equal((await speak('earlier', 'list')).attempts[0].progress, undefined)
+  assert.equal((await speak('earlier', 'takeover', { attemptId, writerEpoch: 0, confirm: true })).canWrite, true)
+  assert.equal((await answered('earlier', attemptId, 0, 5)).nextIndex, 1)
 })
 
 test('B9: a technical return closes the attempt and gives one new use', async () => {

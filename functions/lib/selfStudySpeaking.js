@@ -12,7 +12,7 @@ const { INDIVIDUAL_ID, idOf, validIndividual } = require('./selfStudyAccess')
 const { speakingQuestions } = require('./selfStudyContent')
 const { STORAGE_BUCKET } = require('./selfStudyMedia')
 const { validateWav, MAX_AUDIO_BYTES } = require('./speaking/policy')
-const { createExamHandler } = require('./selfStudyExam')
+const { createExamHandler, validWriterId } = require('./selfStudyExam')
 
 const db = getFirestore()
 const shared = createExamHandler('speaking')
@@ -25,6 +25,8 @@ const fail = (code, message) => { throw new HttpsError(code, message) }
 const denied = () => fail('permission-denied', 'This Speaking is unavailable for this account.')
 const invalid = message => fail('invalid-argument', message || 'Invalid Speaking request.')
 const refused = message => fail('failed-precondition', message)
+// The page is behind the server: it must open the attempt again, not retry.
+const changed = message => { throw new HttpsError('failed-precondition', message, { reason: 'changed' }) }
 const attemptRef = id => db.collection('selfStudyAttempts').doc(id)
 
 // Account deletion removes this folder. No client rule opens it, and the files
@@ -40,32 +42,52 @@ async function own(reader, uid, ref) {
   return { state, questions: speakingQuestions(pinned.data().source) }
 }
 
+// One tab answers at a time, as in the other modules. The learner moves the exam
+// to another tab or device on purpose; from then on the earlier one is refused.
+const epochOf = state => state.writerEpoch || 0
+const writes = (state, data) => state.writerId === data.writerId && epochOf(state) === data.writerEpoch
+function assertWriter(state, data) {
+  if (!writes(state, data)) changed('This exam continues in another tab or device.')
+}
+
 // The shape the shared Speaking screen reads. Never a file path.
-function view(id, state, questions) {
+function view(id, state, questions, writerId) {
   const base = { id, title: state.title || '', mode: 'mock', status: state.status, startedAt: state.startedAtMs, nextIndex: state.nextIndex }
   if (state.status === 'refunded') return base
   return {
     ...base, status: state.status === 'active' ? 'recording' : state.status,
+    writerEpoch: epochOf(state), canWrite: state.status === 'active' && state.writerId === writerId,
     questions, current: state.current,
     answers: state.answers.map(({ index, questionId, duration, interrupted }) => ({ index, questionId, duration, interrupted }))
   }
 }
 
 function assertOpen(state) {
-  if (state.status === 'refunded') refused('This attempt was given back to you. Return to Self-Study to start again.')
-  if (state.status !== 'active') refused('This Speaking is already submitted.')
+  if (state.status === 'refunded') changed('This attempt was given back to you. Return to Self-Study to start again.')
+  if (state.status !== 'active') changed('This Speaking is already submitted.')
 }
 
 // Asking twice returns the same clock: a reload never gives a question more time.
-const begin = (uid, ref, now) => db.runTransaction(async tx => {
+const begin = (uid, ref, data, now) => db.runTransaction(async tx => {
   const { state, questions } = await own(tx, uid, ref)
   assertOpen(state)
+  assertWriter(state, data)
   if (state.current) return state.current
   const question = questions[state.nextIndex]
   const recordAt = now + PROMPT_MS + question.preparationSeconds * 1000
   const current = { index: state.nextIndex, questionId: question.id, startedAt: now, recordAt, deadline: recordAt + question.seconds * 1000 }
   tx.update(ref, { current })
   return current
+})
+
+// The epoch settles who answers. A question already running keeps its clock.
+const takeOver = (uid, ref, data) => db.runTransaction(async tx => {
+  const { state, questions } = await own(tx, uid, ref)
+  if (state.status !== 'active' || state.writerId === data.writerId) return view(ref.id, state, questions, data.writerId)
+  if (data.confirm !== true || data.writerEpoch !== epochOf(state)) changed('This exam has moved again. Refresh before continuing here.')
+  const patch = { writerId: data.writerId, writerEpoch: epochOf(state) + 1 }
+  tx.update(ref, patch)
+  return view(ref.id, { ...state, ...patch }, questions, data.writerId)
 })
 
 // The rule of a school Mock: an answer ends at its deadline, or earlier once the
@@ -94,9 +116,10 @@ async function answer(uid, ref, data, now) {
     const question = questions[index]
     if (!question) invalid()
     if (state.status === 'refunded') assertOpen(state)
-    if (state.answers.some(saved => saved.index === index && saved.sha256 === sha256)) return { saved: view(ref.id, state, questions) }
+    if (state.answers.some(saved => saved.index === index && saved.sha256 === sha256)) return { saved: view(ref.id, state, questions, data.writerId) }
     assertOpen(state)
-    if (index !== state.nextIndex || state.current?.questionId !== question.id) refused('This question is already saved. Reload to continue.')
+    assertWriter(state, data)
+    if (index !== state.nextIndex || state.current?.questionId !== question.id) changed('This question is already saved. Reload to continue.')
     if (audio && audio.duration > question.seconds + 3) invalid('Recording exceeds the question time limit.')
     return { question, early: finishedEarly(state.current, question, audio, data.finishEarly === true, now) }
   }
@@ -104,7 +127,8 @@ async function answer(uid, ref, data, now) {
   // Refuse before storing anything, then again when the answer is committed.
   const first = check(await own(db, uid, ref))
   if (first.saved) return first.saved
-  const storagePath = audio ? `${folder(uid, ref.id)}${first.question.id}-${sha256}.wav` : ''
+  // The epoch keeps a refused upload from another tab apart from this one.
+  const storagePath = audio ? `${folder(uid, ref.id)}${first.question.id}-${data.writerEpoch}-${sha256}.wav` : ''
   const file = audio && getStorage().bucket(STORAGE_BUCKET).file(storagePath)
   if (file) await file.save(audio.bytes, {
     resumable: false, validation: 'crc32c', preconditionOpts: { ifGenerationMatch: 0 },
@@ -129,7 +153,7 @@ async function answer(uid, ref, data, now) {
         result: { answered: answers.filter(item => item.storagePath).length, total: questions.length }
       })
       tx.update(ref, patch)
-      return view(ref.id, { ...state, ...patch }, questions)
+      return view(ref.id, { ...state, ...patch }, questions, data.writerId)
     })
   } catch (error) {
     // Refused for good, for example because the account is being deleted. After
@@ -158,7 +182,8 @@ async function recording(uid, ref, questionId) {
 }
 
 const FIELDS = {
-  open: [], begin: [], finish: [], audio: ['questionId'], answer: ['index', 'audio', 'interrupted', 'finishEarly']
+  open: ['writerId'], finish: ['writerId'], begin: ['writerId', 'writerEpoch'], takeover: ['writerId', 'writerEpoch', 'confirm'],
+  answer: ['writerId', 'writerEpoch', 'index', 'audio', 'interrupted', 'finishEarly'], audio: ['questionId']
 }
 
 // Recordings are up to 5 MB per request, so few of them share one instance.
@@ -175,14 +200,16 @@ exports.selfStudySpeaking = onCall({
   if (!Object.hasOwn(FIELDS, data.action) ||
       Object.keys(data).some(key => !['action', 'attemptId', ...FIELDS[data.action]].includes(key))) invalid()
   const ref = attemptRef(idOf(data.attemptId, 'attempt ID'))
-  if (data.action === 'begin') return { ...await begin(uid, ref, now), serverNow: Date.now() }
-  if (data.action === 'answer') return { ...await answer(uid, ref, data, now), serverNow: Date.now() }
   if (data.action === 'audio') return recording(uid, ref, data.questionId)
+  if (!validWriterId(data.writerId)) invalid()
+  if (data.action === 'takeover') return { ...await takeOver(uid, ref, data), serverNow: Date.now() }
+  if (data.action === 'begin') return { ...await begin(uid, ref, data, now), serverNow: Date.now() }
+  if (data.action === 'answer') return { ...await answer(uid, ref, data, now), serverNow: Date.now() }
   const { state, questions } = await own(db, uid, ref)
   // The screen asks to finish after the last answer, which has already done it.
   if (data.action === 'finish' && state.status !== 'submitted') {
     assertOpen(state)
     refused('Finish all questions before submitting.')
   }
-  return { ...view(ref.id, state, questions), serverNow: Date.now() }
+  return { ...view(ref.id, state, questions, data.writerId), serverNow: Date.now() }
 })

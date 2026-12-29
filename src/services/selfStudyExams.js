@@ -1,6 +1,6 @@
 import { httpsCallable } from 'firebase/functions'
 import { functions } from '../firebaseCore'
-import { outbox } from './speakingAudio'
+import { clearOutbox } from './speakingAudio'
 
 const connect = (name, timeout = 30000) => {
   const call = httpsCallable(functions, name, { timeout })
@@ -24,8 +24,7 @@ export const requestWritingFeedback = connect('selfStudyWritingFeedback', 180000
 // Answering a Speaking. A two-minute recording can take a while to send.
 export const speakingRequest = connect('selfStudySpeaking', 120000)
 // The screen keeps unsent recordings under these names.
-export const forgetSpeakingRecordings = (uid, attemptId, count) =>
-  Promise.all(Array.from({ length: count }, (_, index) => outbox(`${uid}:${attemptId}:${index}`, null).catch(() => {})))
+export const forgetSpeakingRecordings = (uid, attemptIds) => clearOutbox(attemptIds.map(id => `${uid}:${id}:`))
 
 const band = value => Number.isFinite(value) ? value.toFixed(1) : ''
 // One line for lists: a score, or what is known about a Writing or Speaking.

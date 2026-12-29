@@ -2,11 +2,11 @@
 
 **Yayın sınırı** — Kullanıcı ilgili sürümü ve hedefi açıkça onaylamadan yayın yapma. “Devam”, test başarısı, kota devri ve eski yayın onayları izin sayılmaz. Bu kural Firebase, Vercel, üretime geri dönüş ve yayın tetikleyen Git gönderimleri için de geçerli. Onaysız çalışmayı yerel tut.
 
-**Son tamamlanan adım** — B9: bireysel Speaking yerelde hazır, **yayınlanmadı**. Claude Code uyguladı, Codex kod ve emülatör incelemesi yaptı. Ondan önce B8 (son saniyeler) ve kapanan yapay zekâ modelinin onarımı canlıya alındı.
+**Son tamamlanan adım** — B9.1: bireysel Speaking, sekme ve cihaz sahipliğinde Reading ve Writing ile eşitlendi, **yerelde, yayınlanmadı**. B9 (`0c84269`) yayınını Codex ayrı kopyadan yürütüyor. Ondan önce B8 (son saniyeler) ve kapanan yapay zekâ modelinin onarımı canlıya alındı.
 
 **Kullanıcı kararı · 27 Aralık 2026** — Şimdilik pilota kimse alınmayacak, okul öğrencileri okul tarafında kalacak. 8. adım (katılımcılar) bekliyor. Yeni hak tanımlama.
 
-**Sıradaki iş** — B9 için Codex'in son kontrolü ve kullanıcının yayın kararı. B9 yayını, pilotu ve hakları ayrı kararlar. Bütün yeni modüllerin pilotu ve bireysel yapay zekâ anahtarı kapalı. Pilota katılımcı alma kararı kullanıcının.
+**Sıradaki iş** — B9.1 için Codex'in kontrolü ve yayın kararı. Speaking pilotu B9.1 yayınlanmadan açılmamalı. Pilot ve haklar ayrı kararlar. Bütün yeni modüllerin pilotu ve bireysel yapay zekâ anahtarı kapalı. Pilota katılımcı alma kararı kullanıcının.
 
 ## Canlı durum
 
@@ -38,7 +38,20 @@ Kapsam `cc0fbf0..854ae3e`. Sekiz bulgu ve iki risk geldi, hepsi kodda doğruland
 - **Bilerek değişmedi:** süre sonundaki 2,5 saniyelik pay (Codex de katıldı). Eski 18.000 karakter üstü not yedeği dönüştürülmüyor, böyle bir kayıt yok.
 - Bireysel içerik denetimi `matchingInformation` cevabını puanlayıcıyla aynı biçimde, birebir karşılaştırır.
 
-## B9 bireysel Speaking · yerelde, yayınlanmadı
+## B9.1 Speaking eşitlemesi · yerelde, yayınlanmadı
+
+- **Tek sekme cevaplar.** Deneme, başlatan sekmeye bağlı (`writerId`, `writerEpoch`, Reading ile aynı kimlik). İkinci sekme veya cihaz yalnızca durumu görür ve onay sorusuyla "Continue here" diyerek devralır. Sunucu eski sahibin `begin` ve `answer` isteğini reddeder. Yenileme sahipliği korur.
+- **Süre değişmez.** Devralma çalışan sorunun saatini uzatmaz. Eski cihazdaki kayıt orada kalır. Öğrenci süre içinde o cihaza dönerse gönderilebilir.
+- **Yarış:** yükleme sürerken sınav taşınırsa cevap reddedilir ve ses dosyası silinir. Dosya adında devralma sayısı var, böylece reddedilen istek geçerli olanın dosyasını silemez.
+- **Açık sayfa öğrenir.** Sınavı tutan sayfa 15 saniyede bir ve öne gelince denetler. Taşınma, iade veya teslimde doğru ekran açılır, kayıt ekranında takılmaz. Sunucu bu durumları `details.reason: 'changed'` ile bildirir.
+- **Cihazdaki ses:** deneme başka yerde kapanmışsa, öğrenci panelini veya denemeyi açınca bu cihazdaki kopyalar silinir.
+- **Yönetici ve öğrenci listesi** devam eden denemede "2 of 3 questions finished" gösterir.
+- **Ortak Speaking ekranında dört düzeltme, okulda da geçerli:** (1) "Recovered a recording" yazısı sonraki soruya taşınmaz. (2) Kurtarma ekranında sorunun saati işler, "Continue without audio" süre dolunca açılır. (3) Ses kurtarılamazsa sınav mikrofon denemesine düşüp takılmaz. (4) Cevap kaydedilip sonraki soru bağlantı yüzünden açılmazsa "Retry" soruyu açar, boş cevap göndermeye çalışmaz. Okulun sunucu kodu, süreleri ve kayıtları değişmedi.
+- **Bilerek farklı kalan:** Speaking'in genel bitiş saati yok, bu yüzden yarım bırakılan deneme kendiliğinden kapanmaz. Okuldaki Mock Speaking gibi, süre soru başınadır.
+
+**Yayın sırası:** önce `selfStudySpeaking`, sonra web. `selfStudyReading`, `selfStudyListening`, `selfStudyVocabulary` ve `selfStudyWriting` ortak dosyayı paylaşıyor ama davranışları aynı, yayınları gerekmez. `0c84269` web'i yeni işlevle Speaking açamaz, bu yüzden ikisi pilot kapalıyken birlikte yayınlanmalı. `0c84269` ile başlamış bir deneme olsa bile yeni sürümde devralınarak sürdürülür.
+
+## B9 bireysel Speaking · `0c84269`
 
 - Okulun gerçek `SpeakingSession` ekranı, bireysel bir bağdaştırıcıyla. Okul ekranında değişen tek şey, bireyselde öğretmenden söz eden iki metnin gizlenmesi (`teacherReview`, varsayılan okul metni).
 - Tek hak, liste ve iade ortak akıştan. Sorunun saati, cevap kaydı ve teslim [selfStudySpeaking.js](functions/lib/selfStudySpeaking.js) içinde. Süre kuralları okulun Mock Speaking'iyle aynı. Yapay zekâ ve band yok, okulun Speaking kayıtlarına yazılmaz.
@@ -47,7 +60,6 @@ Kapsam `cc0fbf0..854ae3e`. Sekiz bulgu ve iki risk geldi, hepsi kodda doğruland
 - **Hesap silme:** bireysel öğrencinin kendi ses klasörü de silinir. Okula ait dosya varsa eskisi gibi hiçbir şey silinmez.
 - **İçerik:** öğretmenlerin Speaking setlerinde paylaşım işareti yok, bu yüzden kütüphaneye alınmazlar. Yalnızca okulda paylaşılmış bir Mock'un Speaking bölümü kopyalanır.
 - **İade edilen denemede** daha önce kaydedilmiş sesler silinmez ama kimse dinleyemez. Hesap silinince onlar da silinir. Yarıda kalan yükleme iz bırakmaz.
-- **Okulda da olan iki küçük eski davranış, değiştirilmedi:** sayfa yenilendikten sonra kurtarılan sesin yanındaki "Continue without audio" düğmesi süre dolsa da kapalı kalıyor ("Retry saving" çalışıyor), "Recovered a recording" yazısı sonraki soruda da görünüyor.
 
 **Yayınlanırsa hedefler:** `selfStudySpeaking` (yeni), `importMaximaToMasterContent`, `listMaximaSourceContent`, `getSelfStudyMasterPreview`, `listSelfStudyPackages`, `saveSelfStudyPackage`, `getSelfStudyCatalog`, `getSelfStudyActivity`, `permanentlyDeleteManagedUser`, `getManagedUserDeletionPreview` (ikisi mevcut Writing ayarlarıyla), sonra web. Silme işlevleri pilot açılmadan önce yayınlanmalı, yoksa ses kaydı olan hesap silinemez. Pilot `selfStudySettings/speakingPilot`, belge yoksa kapalı.
 
@@ -117,7 +129,7 @@ Kullanıcı 29 Aralık 2026'da Codex ile birlikte istedi, sonra "Codex kontrol e
   - Öğretmen ekranında bu kutu elle değiştirilirse liste metne döner ve "35" kabul edilir. Kutuya dokunulmadan yapılan kayıt listeyi korur.
 - **Denenmeyenler.** Android klavyesi, deneme sınavı ekranı tarayıcıda, canlıda yoğun kullanım, boş ekran koruması Safari'de. Yeni düzeltmelerden öğretmen ekranı, salt okunur sekme düğmesi, yetkisi kalkan yönetici ve Listening sayacı tarayıcıda denenmedi.
 
-**Doğrulama** — [Test durumu](TEST_STATUS.md) içinde son olarak 874/874 otomatik test ve web derlemesi kayıtlı. Deneme hesapları sadece demo projelerinde, canlıdaki bireysel deneme hesabı hariç. Erişim bilgileri ve gerçek soru metinlerini Git'e ekleme.
+**Doğrulama** — [Test durumu](TEST_STATUS.md) içinde son olarak 883/883 otomatik test ve web derlemesi kayıtlı. Deneme hesapları sadece demo projelerinde, canlıdaki bireysel deneme hesabı hariç. Erişim bilgileri ve gerçek soru metinlerini Git'e ekleme.
 
 **Geri dönüş** — Yerel kayıtlar: inceleme düzeltmeleri öncesi `1cb1b2c`, boş ekran öncesi `dcab07c`, telefon düzeltmesi öncesi `b769ecb`, yönetici iadesi öncesi `b28a926`, B6 öncesi `48c6e61`, B5 öncesi `dfbad6c`, B4 öncesi `f57df9f`, B3 öncesi `cc0fbf0`, B2 öncesi `29ac0ad`, B1.1 öncesi `2e5b614`. Ortak ekrandan önceki web sürümü `79e90f1`. Aynı klasördeki yerel `individual/shared` dalında devam et. GitHub'daki ortak dal `0bc265d` kaydında kaldı, güncel çalışma yerelde. Git yedekleri üst dizindeki outputs içinde.
 

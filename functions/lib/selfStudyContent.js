@@ -277,7 +277,7 @@ const EXAMS = {
     minutes: speakingMinutes,
     hasQuestions: content => filled(content?.speakingConfig?.questions),
     validate: speakingQuestions, publicSource: publicSpeaking, reviewSource: publicSpeaking, media: () => [],
-    initialState: { nextIndex: 0, current: null, answers: [] }
+    initialState: source => ({ nextIndex: 0, current: null, answers: [], questionCount: speakingQuestions(source).length })
   },
   vocabulary: {
     type: 'vocabulary', label: 'Vocabulary', collection: 'vocabularyTests', minutes: 20, hasQuestions,

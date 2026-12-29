@@ -217,3 +217,11 @@ Git arşivinden ayrı dizinlerde `0bc265d` ve `79e90f1` geri alındı. İki kopy
 - Ayrı demo projesinde, mikrofon yerine üretilmiş sesle tarayıcıda baştan sona: cevap kaydedilirken çıkış (cevap kaydedildi, sonraki sorunun saati başlamadı), 2. soruda yenileme ve sesin kurtarılması, süre sonunda teslim, dinleme, cihazda kopya kalmaması, 375 piksel genişlik, içerik kopyalama, yönetici listesi ve iade.
 - Aynı demoda okulun Speaking alıştırması mikrofon denemesinden teslime kadar çalıştı.
 - Denenmedi: gerçek mikrofon, telefon, Safari, canlı ortam.
+
+## B9.1 Speaking eşitlemesi · 29 Aralık 2026
+
+- `npm test` ile 105 dosyada **883/883**, web derlemesi başarılı. Sunucu testleri 12, ekran adımları 11 oldu.
+- Yeni kapsam: ikinci cihazın yalnızca görmesi, onaysız veya eski sürümle devralmanın reddi, saatin uzamaması, eski cihaza zamanında dönüş, yükleme sürerken taşınma (dosya kalmıyor), kaybolan yanıtın tekrarı, iade, geç gelen eski yanıt, sahiplik alanı olmayan eski deneme, kurtarılan sesin saati ve uyarısı, kurtarılamayan ses, açılamayan sonraki soru.
+- Ayrı demoda iki tarayıcı kökeni iki cihaz gibi kullanıldı (üretilmiş ses): 1. soruda ikinci cihaz bekledi, 2. soruda devraldı, ilk cihaz birkaç saniyede kaydı bıraktı. Kayıt sırasında yenilemede sahiplik korundu, süre dolunca "Continue without audio" açıldı, uyarı 3. soruda görünmedi. Teslimden sonra ilk cihazdaki kopya silindi, başka denemeninki kaldı.
+- Aynı demoda okulun Speaking alıştırması kayıttan teslime kadar çalıştı. Okulun Mock Speaking'i tarayıcıda denenmedi, ortak ekran adımları testlerle sınandı.
+- Denenmedi: gerçek mikrofon, telefon, Safari, canlı ortam.

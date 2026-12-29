@@ -44,6 +44,22 @@ function accessOutbox(key, value) {
   })
 }
 
+// Removes every copy whose name starts with one of these prefixes.
+export function clearOutbox(prefixes) {
+  return new Promise((resolve,reject)=>{
+    const failed=()=>reject(Error('Local audio recovery storage is unavailable.'))
+    const req=indexedDB.open('maxima-speaking-recovery',1)
+    req.onupgradeneeded=()=>req.result.createObjectStore('answers')
+    req.onerror=failed
+    req.onsuccess=()=>{
+      const db=req.result,tx=db.transaction('answers','readwrite'),store=tx.objectStore('answers'),keys=store.getAllKeys()
+      keys.onsuccess=()=>keys.result.filter(key=>prefixes.some(prefix=>String(key).startsWith(prefix))).forEach(key=>store.delete(key))
+      tx.oncomplete=()=>{db.close();resolve()}
+      tx.onerror=()=>{db.close();failed()}
+    }
+  })
+}
+
 export async function wavHasSignal(blob){
   const bytes=await blob.arrayBuffer(),view=new DataView(bytes)
   if(bytes.byteLength<46)return false

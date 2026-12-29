@@ -25,6 +25,7 @@ const denied = () => fail('permission-denied', 'This exam is unavailable for thi
 const conflict = () => fail('failed-precondition', 'Refresh this attempt before continuing.')
 const invalid = () => fail('invalid-argument', 'Invalid exam request.')
 const isMap = value => value && typeof value === 'object' && !Array.isArray(value)
+const validWriterId = value => typeof value === 'string' && /^[a-zA-Z0-9_-]{16,128}$/.test(value)
 const emptyDraft = () => ({ answers: {}, flaggedQuestions: [], studentNote: '', highlights: [] })
 
 function checkedDraft(draft) {
@@ -93,7 +94,8 @@ async function open(tx, exam, uid, request, now) {
   const state = {
     schemaVersion: 3, userId: uid, masterContentId: masterId, contentType: exam.type,
     title: visible.title || '', packageId, generation, status: 'active', startedAtMs: now,
-    ...(exam.initialState || { deadlineMs: now + durationMs, writerId: data.writerId, writerEpoch: 1, revision: 0, draft: emptyDraft() })
+    writerId: data.writerId, writerEpoch: 1,
+    ...(exam.initialState?.(source) || { deadlineMs: now + durationMs, revision: 0, draft: emptyDraft() })
   }
   tx.create(sourceRef(ref.id), { userId: uid, source })
   tx.create(ref, state)
@@ -182,14 +184,16 @@ async function refund(tx, exam, uid, data, now) {
 }
 
 const SUMMARY_FIELDS = ['schemaVersion', 'contentType', 'userId', 'masterContentId', 'title', 'status', 'startedAtMs',
-  'deadlineMs', 'submittedAtMs', 'timedOut', 'result', 'refund']
+  'deadlineMs', 'submittedAtMs', 'timedOut', 'result', 'refund', 'nextIndex', 'questionCount']
 const SUMMARY_RESULT = ['correct', 'total', 'band', 'task1Words', 'task2Words', 'answered']
 const ofExam = exam => d => d.get('schemaVersion') === 3 && d.get('contentType') === exam.type
 function summary(d, now) {
   // Speaking has no deadline of its own: each question has one.
-  const { masterContentId, title = '', status, startedAtMs, deadlineMs = null, submittedAtMs = null, timedOut = false, result } = d.data()
+  const { masterContentId, title = '', status, startedAtMs, deadlineMs = null, submittedAtMs = null, timedOut = false, result, nextIndex, questionCount } = d.data()
   return {
     attemptId: d.id, masterId: masterContentId, title, startedAtMs, deadlineMs, submittedAtMs, timedOut,
+    // How far a Speaking has got: it is answered one question at a time.
+    ...(questionCount && { progress: { done: nextIndex, total: questionCount } }),
     // Nobody has reopened this attempt since its time ran out.
     status: status === 'active' && deadlineMs !== null && now >= deadlineMs ? 'expired' : status,
     result: result ? Object.fromEntries(SUMMARY_RESULT.filter(key => result[key] !== undefined).map(key => [key, result[key]])) : null
@@ -285,7 +289,7 @@ const createExamHandler = type => { const exam = EXAMS[type]; return async reque
       return refund(tx, exam, uid, data, now)
     }
     if (!validIndividual(profile)) denied()
-    if (data.action !== 'prepare' && (typeof data.writerId !== 'string' || !/^[a-zA-Z0-9_-]{16,128}$/.test(data.writerId))) invalid()
+    if (data.action !== 'prepare' && !validWriterId(data.writerId)) invalid()
     if (data.action === 'prepare' || data.action === 'start') return open(tx, exam, uid, request, now)
     const ref = attemptRef(idOf(data.attemptId))
     return continueAttempt(tx, exam, uid, ref, (await tx.get(ref)).data(), data, now)
@@ -301,4 +305,5 @@ const createExamHandler = type => { const exam = EXAMS[type]; return async reque
 } }
 
 exports.createExamHandler = createExamHandler
+exports.validWriterId = validWriterId
 exports.createSelfStudyExam = type => onCall({ invoker: 'public', maxInstances: 10 }, createExamHandler(type))

@@ -9,6 +9,7 @@ const minutes = ms => {
 const day = ms => new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 
 function describe(attempt) {
+  if (attempt.status === 'active' && attempt.progress) return `In progress. ${attempt.progress.done} of ${attempt.progress.total} questions finished.`
   if (attempt.status === 'active') return attempt.deadlineMs ? 'In progress. The timer is running.' : 'In progress. Continue with the next question.'
   if (attempt.status === 'expired') return EXAMS[attempt.type].unscored
     ? 'Time ended. Open it to see your submission.' : 'Time ended. Open it to see your score.'

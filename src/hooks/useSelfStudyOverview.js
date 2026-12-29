@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { EXAMS, EXAM_TYPES } from '../services/selfStudyExams'
+import { EXAMS, EXAM_TYPES, forgetSpeakingRecordings } from '../services/selfStudyExams'
 
 // Everything one learner can start, continue or review. A module that cannot be
 // checked is reported in `failed` and does not hide the others.
@@ -22,6 +22,10 @@ export function useSelfStudyOverview(uid) {
       setState({ uid, available: lists.flatMap(list => list.available),
         attempts: lists.flatMap(list => list.attempts).sort((a, b) => b.startedAtMs - a.startedAtMs),
         failed: lists.flatMap(list => list.failed || []) })
+      // Submitted on another device, or returned: a copy left here has no more use.
+      const closed = lists.flatMap(list => list.attempts)
+        .filter(item => item.type === 'speaking' && item.status !== 'active').map(item => item.attemptId)
+      if (closed.length) forgetSpeakingRecordings(uid, closed).catch(() => {})
     })
     return () => { active = false }
   }, [uid, round])
