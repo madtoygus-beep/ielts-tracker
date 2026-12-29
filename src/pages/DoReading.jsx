@@ -383,6 +383,39 @@ export default function DoReading() {
     }
   }, [id, navigate, getReadingProgressStorageKey, getHighlightStorageKey])
 
+  // Every change is written at once: a delay would lose the last words when the
+  // page closes. This runs before the restore below, so the empty first render
+  // never replaces a saved draft.
+  useEffect(() => {
+    if (!storageKey || !reading || submitted || alreadyDone) return
+    if (!restoredRef.current) return
+
+    if (!sessionRef.current || sessionRef.current.closed) return
+    try {
+      localStorage.setItem(
+        storageKey,
+        JSON.stringify({
+          answers,
+          timeLeft,
+          flaggedQuestions,
+          studentNote,
+          updatedAt: new Date().toISOString()
+        })
+      )
+    } catch (error) {
+      console.warn('Could not save reading progress:', error)
+    }
+  }, [
+    storageKey,
+    reading,
+    submitted,
+    alreadyDone,
+    answers,
+    timeLeft,
+    flaggedQuestions,
+    studentNote
+  ])
+
   useEffect(() => {
     if (!storageKey || restoredRef.current || !reading) return
     if (submitted || alreadyDone) return
@@ -406,43 +439,6 @@ export default function DoReading() {
 
     restoredRef.current = true
   }, [storageKey, reading, submitted, alreadyDone])
-
-  useEffect(() => {
-    if (!storageKey || !reading || submitted || alreadyDone) return
-    if (!restoredRef.current) return
-
-    const session = sessionRef.current
-    const save = () => {
-      if (!session || session !== sessionRef.current || session.closed) return
-      try {
-        localStorage.setItem(
-          storageKey,
-          JSON.stringify({
-            answers,
-            timeLeft,
-            flaggedQuestions,
-            studentNote,
-            updatedAt: new Date().toISOString()
-          })
-        )
-      } catch (error) {
-        console.warn('Could not save reading progress:', error)
-      }
-    }
-    // Persist the final answers and zero together, even if the page reloads mid-request.
-    if (timeLeft === 0) return save()
-    const timeout = setTimeout(save, 300)
-    return () => clearTimeout(timeout)
-  }, [
-    storageKey,
-    reading,
-    submitted,
-    alreadyDone,
-    answers,
-    timeLeft,
-    flaggedQuestions,
-    studentNote
-  ])
 
   useEffect(() => {
     if (submitted || alreadyDone) return

@@ -1,3 +1,4 @@
+import { useExamConfirm } from '../hooks/useExamConfirm'
 import { useAttemptGeneration, generationSuffix } from '../hooks/useAttemptGeneration'
 import { useEffect, useRef, useState } from 'react'
 import { auth, db, functions } from '../firebase'
@@ -6,9 +7,10 @@ import { onAuthStateChanged, signOut } from 'firebase/auth'
 import { httpsCallable } from 'firebase/functions'
 import { useNavigate, useParams } from 'react-router-dom'
 import { getStudentVisibleResultSnapshot, watchStudentVisibleResultDetail } from '../services/studentResultService'
+import ExamAlert from '../components/ExamAlert'
 import WritingExam from '../components/writing/WritingExam'
 import WritingResult from '../components/writing/WritingResult'
-import { countWords, writingTasks } from '../components/writing/writingTasks'
+import { countWords, formatTime, writingTasks } from '../components/writing/writingTasks'
 import AiWritingStudentPanel from '../components/AiWritingStudentPanel'
 import { isInstitutionWritingStudent } from '../services/aiWritingStudentPolicy'
 
@@ -172,6 +174,8 @@ export default function DoWriting() {
   const [completedSubmission, setCompletedSubmission] = useState(null)
   const [submitting, setSubmitting] = useState(false)
   const [submittingChoice, setSubmittingChoice] = useState(null)
+  // { text, choice }: a choice means the same submission can be tried again.
+  const [problem, setProblem] = useState(null)
   const [alreadyDone, setAlreadyDone] = useState(false)
   const [loading, setLoading] = useState(true)
   const [draftStatus, setDraftStatus] = useState('')
@@ -184,6 +188,7 @@ export default function DoWriting() {
   const draftKey = user ? `writingDraft_${id}_${user.uid}${generationSuffix(attemptGeneration)}` : null
 
   const { mode: writingMode, hasTask1, hasTask2, isFullWriting } = writingTasks(writing)
+  const [ask, confirmDialog] = useExamConfirm(`${id}|${user?.uid}|${submitting}|${submitted}|${timeLeft <= 0}`, formatTime(timeLeft))
 
   // The backend authorizes the CURRENT assignment, sponsored funding and
   // credit balance. Client-side values only control presentation; the secure
@@ -330,6 +335,7 @@ export default function DoWriting() {
       setSubmitted(false)
       setSubmitting(false)
       setSubmittingChoice(null)
+      setProblem(null)
       setAlreadyDone(false)
       setTask1Answer('')
       setTask2Answer('')
@@ -720,7 +726,7 @@ export default function DoWriting() {
     }
   }
 
-  const handleSubmit = async (autoSubmit = false, selectedChoice = 'teacher') => {
+  const handleSubmit = async (autoSubmit = false, selectedChoice = 'teacher', confirmed = false) => {
     if (
       submittingRef.current || submitted || alreadyDone || loading ||
       !draftLoaded || !user || !writing || writing.id !== id ||
@@ -730,18 +736,18 @@ export default function DoWriting() {
     const expired = timeLeft <= 0
     const aiRequested = !autoSubmit && !expired && selectedChoice === 'ai'
     if (aiRequested && (!isInstitutionStudent || aiOptions.loading || !aiOptions.canChooseAi)) {
-      alert('AI access is not available. Please choose Send to Teacher.')
+      setProblem({ text: 'AI access is not available. Please choose Send to Teacher.' })
       return
     }
     if (aiRequested && !(
       (hasTask1 && countWords(task1Answer) >= 21) ||
       (hasTask2 && countWords(task2Answer) >= 21)
     )) {
-      alert('AI assessment needs at least 21 words for either task. Continue writing, or choose Send to Teacher without AI.')
+      setProblem({ text: 'AI assessment needs at least 21 words for either task. Continue writing, or choose Send to Teacher without AI.' })
       return
     }
 
-    if (!autoSubmit && !expired) {
+    if (!autoSubmit && !expired && !confirmed) {
       // A short or blank response never prevents finishing and teacher review.
       // No paid AI evaluation can occur below the independent backend limits.
       const nextAttemptNumber = Number(attemptState?.nextAttemptNumber) || 0
@@ -756,10 +762,14 @@ export default function DoWriting() {
       const warning = aiRequested && shortTasks.length
         ? `\n\nToo short for AI feedback:\n${shortTasks.join('\n')}\n\nOnly eligible tasks will be evaluated. Choose Cancel to continue writing or Send to Teacher to submit without AI.`
         : ''
-      const ok = window.confirm(confirmationText + warning)
-      if (!ok) return
+      // Submit through the ref: the clock and autosave went on during the question.
+      if (await ask(confirmationText + warning, 'Yes, submit', 'Keep writing')) {
+        handleSubmitRef.current?.(false, selectedChoice, true)
+      }
+      return
     }
 
+    setProblem(null)
     // Keep a recovery copy before the network request; do not delete on failure.
     saveDraftToStorage('', true)
     const submittedDraftKey = draftKey
@@ -880,7 +890,7 @@ export default function DoWriting() {
       }
 
       if (mountedRef.current && loadVersionRef.current === submissionVersion) {
-        alert('Could not submit your writing. Please try again.')
+        setProblem({ text: 'Submission unconfirmed. Your text is still on this page. Check your connection and retry.', choice: selectedChoice })
         submittingRef.current = false
         setSubmitting(false)
         setSubmittingChoice(null)
@@ -1021,6 +1031,9 @@ export default function DoWriting() {
         </button>
       </>}
       notices={<>
+        {confirmDialog}
+        <ExamAlert message={problem?.text} onClose={() => setProblem(null)}
+          onRetry={problem?.choice && (() => handleSubmit(timeLeft <= 0, problem.choice, true))} />
         {attemptState?.open === true && (
           <div className="mx-6 mt-4 rounded-xl border border-purple-200 bg-purple-50 px-4 py-3 text-sm text-purple-800">
             <span className="font-semibold">Writing Attempt {attemptState.nextAttemptNumber || 2}</span>

@@ -7,9 +7,7 @@ const Screen = ({ source, draft, change, submitStatus, navNotice, exam }) => (
     test={source}
     answers={draft.answers}
     setAnswers={value => change('answers', value)}
-    onSubmit={() => {
-      if (window.confirm('Submit this vocabulary attempt? You cannot change your answers after submission.')) exam.onSubmit()
-    }}
+    submitWarning="Submit this vocabulary attempt? You cannot change your answers after submission."
     submitDisabled={exam.locked}
     status={<div className="mb-5 space-y-3">{submitStatus}{navNotice}</div>}
   />

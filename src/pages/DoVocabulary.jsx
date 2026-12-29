@@ -529,13 +529,6 @@ export default function DoVocabulary() {
       return
     }
 
-    if (!autoSubmit) {
-      const ok = window.confirm(
-        'Submit this vocabulary attempt? After submission, another attempt requires your teacher to reopen it.'
-      )
-      if (!ok) return
-    }
-
     const generation = sessionRef.current
     const isCurrent = () => generation === sessionRef.current && routeIdRef.current === id
     submittingRef.current = true
@@ -742,6 +735,7 @@ export default function DoVocabulary() {
       submitting={submitting}
       submitDisabled={draftSaving}
       onSubmit={handleSubmit}
+      submitWarning="Submit this vocabulary attempt? After submission, another attempt requires your teacher to reopen it."
       onExit={() => navigate('/student')}
       completedMessage={alreadyDone
         ? 'You already completed this vocabulary practice. You can review your answers. Your teacher can reopen another attempt if needed.'

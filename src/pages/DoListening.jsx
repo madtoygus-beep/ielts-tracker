@@ -110,6 +110,7 @@ export default function DoListening() {
   const [timeLeft, setTimeLeft] = useState(null)
   const [submitted, setSubmitted] = useState(false)
   const [submitting, setSubmitting] = useState(false)
+  const [submitError, setSubmitError] = useState('')
   const [result, setResult] = useState(null)
   const [alreadyDone, setAlreadyDone] = useState(false)
   const [flaggedQuestions, setFlaggedQuestions] = useState([])
@@ -154,6 +155,7 @@ export default function DoListening() {
       restoredRef.current = false
       submittingRef.current = false
       setLoadError('')
+      setSubmitError('')
       setListening(null)
       setActivePartId(null)
       setAnswers({})
@@ -366,6 +368,39 @@ export default function DoListening() {
     }
   }, [id, navigate, reloadCount, getListeningProgressStorageKey])
 
+  // Every change is written at once: a delay would lose the last words when the
+  // page closes. This runs before the restore below, so the empty first render
+  // never replaces a saved draft.
+  useEffect(() => {
+    if (!storageKey || !listening || submitted || alreadyDone || !restoredRef.current) return
+
+    try {
+      localStorage.setItem(
+        storageKey,
+        JSON.stringify({
+          answers,
+          activePartId,
+          timeLeft,
+          flaggedQuestions,
+          studentNote,
+          updatedAt: new Date().toISOString()
+        })
+      )
+    } catch (error) {
+      console.warn('Could not save Listening progress:', error)
+    }
+  }, [
+    storageKey,
+    listening,
+    submitted,
+    alreadyDone,
+    answers,
+    activePartId,
+    timeLeft,
+    flaggedQuestions,
+    studentNote
+  ])
+
   useEffect(() => {
     if (!storageKey || restoredRef.current || !listening) return
     if (submitted || alreadyDone) return
@@ -393,36 +428,6 @@ export default function DoListening() {
 
     restoredRef.current = true
   }, [storageKey, listening, submitted, alreadyDone])
-
-  useEffect(() => {
-    if (!storageKey || !listening || submitted || alreadyDone) return
-
-    const timeout = setTimeout(() => {
-      localStorage.setItem(
-        storageKey,
-        JSON.stringify({
-          answers,
-          activePartId,
-          timeLeft,
-          flaggedQuestions,
-          studentNote,
-          updatedAt: new Date().toISOString()
-        })
-      )
-    }, 300)
-
-    return () => clearTimeout(timeout)
-  }, [
-    storageKey,
-    listening,
-    submitted,
-    alreadyDone,
-    answers,
-    activePartId,
-    timeLeft,
-    flaggedQuestions,
-    studentNote
-  ])
 
   useEffect(() => {
     if (submitted || alreadyDone) return
@@ -459,10 +464,11 @@ export default function DoListening() {
   const handleSubmit = async (autoSubmit = false) => {
     if (submittingRef.current || submitted || alreadyDone || !listening || !user) return
 
+    // Only a confirmed submission stops the clock. After a failure it goes on,
+    // and at zero the answers stay locked until the student retries.
     submittingRef.current = true
     setSubmitting(true)
-
-    clearInterval(timerRef.current)
+    setSubmitError('')
 
     try {
       // 8D-2: scoring and immutable submission creation happen on the server.
@@ -543,7 +549,7 @@ export default function DoListening() {
       setSubmitting(false)
     } catch (error) {
       console.error('Secure Listening submission failed:', error)
-      alert('Could not submit your answers. Please try again.')
+      setSubmitError('Submission unconfirmed. Your answers are still on this page. Check your connection and retry.')
       submittingRef.current = false
       setSubmitting(false)
     }
@@ -620,6 +626,17 @@ export default function DoListening() {
       result={result}
       submitting={submitting}
       onSubmit={handleSubmit}
+      locked={submitting || timeLeft <= 0}
+      status={(submitError || (submitting && timeLeft <= 0)) && (
+        <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-amber-900">
+          <span>{submitting ? 'Submitting answers…'
+            : <>{timeLeft <= 0 ? 'Time is up. Answers are locked.' : 'The timer is still running.'} {submitError}</>}</span>
+          {!submitting && (
+            <button type="button" onClick={() => handleSubmit(timeLeft <= 0)}
+              className="rounded-xl bg-purple-700 px-4 py-2 font-semibold text-white">Retry submission</button>
+          )}
+        </div>
+      )}
       onExit={() => navigate('/student')}
       submitWarning="Submit this attempt? After submission, another attempt requires your teacher to reopen it."
       completedMessage={alreadyDone

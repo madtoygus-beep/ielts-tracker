@@ -1,5 +1,6 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import KeyboardTimer from '../KeyboardTimer'
+import { useExamConfirm } from '../../hooks/useExamConfirm'
 import { objectiveAccuracy, scoreMultipleAnswers, normalizeIELTSListeningAnswer, isIELTSListeningBlankCorrect, answerStatus, typedAnswerProps } from '../../services/ieltsObjectiveScoring'
 import {
   normalizeListeningParts, hasPrivateAudio, hasPrivateMap, getListeningQuestionImage, getListeningQuestionCount,
@@ -32,6 +33,10 @@ export default function ListeningExam({
 
     return `${m}:${s}`
   }
+
+  const [ask, confirmDialog] = useExamConfirm(`${submitting}|${submitted}|${timeLeft <= 0}|${locked}`, formatTime(timeLeft))
+  const latestSubmit = useRef(onSubmit)
+  useEffect(() => { latestSubmit.current = onSubmit })
 
   const sortAnswers = value => {
     if (!Array.isArray(value)) return []
@@ -369,7 +374,7 @@ export default function ListeningExam({
     return question.options?.[index] || `Option ${letter}`
   }
 
-  const confirmAndSubmit = () => {
+  const confirmAndSubmit = async () => {
     if (submitting || submitted) return
 
     const unansweredLabels = getUnansweredQuestionLabels()
@@ -393,10 +398,7 @@ export default function ListeningExam({
       )
     }
 
-    const ok = window.confirm(warningLines.join('\n\n'))
-    if (!ok) return
-
-    onSubmit(false)
+    if (await ask(warningLines.join('\n\n'), 'Yes, submit', 'Keep working')) latestSubmit.current(false)
   }
 
   const renderListeningCompletion = (question, partId, reviewMode = false) => (
@@ -1121,6 +1123,7 @@ export default function ListeningExam({
         </div>
       </nav>
       <KeyboardTimer time={formatTime(timeLeft)} urgent={timeLeft <= 60} />
+      {confirmDialog}
       {banner}
 
       <div className="max-w-5xl mx-auto px-6 py-8">

@@ -5,7 +5,9 @@ import MockSpeakingFeedback from '../components/speaking/MockSpeakingFeedback'
 import MockSpeakingReviewCard from '../components/speaking/MockSpeakingReviewCard'
 import { speakingExamMinutes } from '../services/speakingExam'
 import { mockAudioCheckpoint, savedMockAudioPosition, shouldUseProgressiveMockAudio } from '../services/mockAudioRecovery'
+import ExamAlert from '../components/ExamAlert'
 import KeyboardTimer from '../components/KeyboardTimer'
+import { useExamConfirm } from '../hooks/useExamConfirm'
 import PartialWritingNotice from '../components/PartialWritingNotice'
 import { partialWritingSummary } from '../services/partialWritingPresentation'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
@@ -967,6 +969,8 @@ export default function DoMockTest() {
   const [completedSubmission, setCompletedSubmission] = useState(null)
   const [mockAiGateOutcome, setMockAiGateOutcome] = useState(null)
   const [submitting, setSubmitting] = useState(false)
+  // { text, retry }: retry holds the options of the submission to try again.
+  const [problem, setProblem] = useState(null)
 
   const submittingRef = useRef(false)
   const handleSubmitMockRef = useRef(null)
@@ -1046,6 +1050,7 @@ export default function DoMockTest() {
       setFinalResult(null)
       setCompletedSubmission(null)
       setMockAiGateOutcome(null)
+      setProblem(null)
       setSectionIndex(0)
       setMaxUnlockedSectionIndex(0)
       setListeningAnswers({})
@@ -1568,6 +1573,8 @@ export default function DoMockTest() {
   ])
 
   const activeSection = sections[sectionIndex] || sections[0]
+  const [ask, confirmDialog] = useExamConfirm(
+    [id, activeSection.key, submitting, alreadySubmitted, saveStatus === 'conflict', listeningLocked, readingLocked, writingLocked].join('|'))
   useEffect(() => {
     if (!storageKey || restoredRef.current || loading || !mock || checkpoint?.key !== storageKey) return
     if (alreadySubmitted || finalResult) return
@@ -3414,17 +3421,17 @@ export default function DoMockTest() {
     setAudioWarning('Listening audio finished. You cannot replay it.')
   }
 
-  const handleSubmitMock = useCallback(async ({ auto = false } = {}) => {
+  const handleSubmitMock = useCallback(async ({ auto = false, confirmed = false } = {}) => {
     if (submittingRef.current || !draftRef.current?.canWrite()) return
 
     if (alreadySubmitted) {
-      if (!auto) alert('You already submitted this mock test.')
+      if (!auto) setProblem({ text: 'You already submitted this mock test. These are your saved answers.' })
       return
     }
 
     if (!user || !mock) return
 
-    if (!auto) {
+    if (!auto && !confirmed) {
       const shortWritingChecks = [
         hasWritingTask1
           ? {
@@ -3449,21 +3456,26 @@ export default function DoMockTest() {
           .map(item => `${item.label}: ${item.words} words`)
           .join('\n')
 
-        const continueAnyway = window.confirm(
-          `These tasks are below the 21-word minimum for AI feedback.\n\n${warningLines}\n\nYou may still submit your exam for teacher review. Short tasks will not be sent for AI evaluation. Continue?`
+        const continueAnyway = await ask(
+          `These tasks are below the 21-word minimum for AI feedback.\n\n${warningLines}\n\nYou may still submit your exam for teacher review. Short tasks will not be sent for AI evaluation. Continue?`,
+          'Continue', 'Go back'
         )
 
         if (!continueAnyway) return
       }
 
-      const ok = window.confirm(
-        `Submit this ${mockTypeLabel} attempt? After submission, another attempt requires your teacher to reopen it.`
+      const ok = await ask(
+        `Submit this ${mockTypeLabel} attempt? After submission, another attempt requires your teacher to reopen it.`,
+        'Yes, submit', 'Go back'
       )
 
-      if (!ok) return
+      // Submit through the ref: clocks and saving went on during the question.
+      if (ok) handleSubmitMockRef.current?.({ confirmed: true })
+      return
     }
 
     submittingRef.current = true
+    setProblem(null)
     setMockAiGateOutcome(null)
     setSubmitting(true)
 
@@ -3508,7 +3520,7 @@ export default function DoMockTest() {
           setSectionIndex(sections.length - 1)
 
           if (!auto) {
-            alert('You already submitted this mock test.')
+            setProblem({ text: 'You already submitted this mock test. These are your saved answers.' })
           }
 
           return
@@ -3658,14 +3670,14 @@ export default function DoMockTest() {
           setAlreadySubmitted(true)
           setSectionIndex(sections.length - 1)
           draftRef.current?.close(true)
-          if (!auto) alert('You already submitted this mock test.')
+          if (!auto) setProblem({ text: 'You already submitted this mock test. These are your saved answers.' })
           return
         }
       } catch (lookupError) {
         console.warn('Could not verify an existing mock submission:', lookupError)
       }
 
-      alert(error?.message || 'Could not submit mock test.')
+      setProblem({ text: `Submission unconfirmed. Your answers are still on this page. ${/ /.test(error?.message) ? error.message : 'Check your connection and retry.'}`, retry: { auto, confirmed: true } })
     } finally {
       submittingRef.current = false
       setSubmitting(false)
@@ -3695,7 +3707,8 @@ export default function DoMockTest() {
     hasWritingTask2,
     enabledSections,
     mockTypeLabel,
-    speakingAttempt
+    speakingAttempt,
+    ask
   ])
 
   useEffect(() => {
@@ -3744,13 +3757,13 @@ export default function DoMockTest() {
 
     const draft = draftRef.current
     if (!draft?.active()) { navigate('/student'); return }
-    if (!window.confirm('Exit this mock? The active timer will continue while you are away.')) return
+    if (!(await ask('Exit this mock? The active timer will continue while you are away.', 'Exit', 'Stay'))) return
     setLeaving(true)
     const saved = await draft.flush()
     setLeaving(false)
     if (!draft.canWrite()) return
     if (!saved && !draft.local()) {
-      alert('Your answers could not be saved. Stay on this page and retry after reconnecting.')
+      setProblem({ text: 'Your answers could not be saved. Stay on this page and retry after reconnecting.' })
       return
     }
     navigate('/student')
@@ -3813,7 +3826,9 @@ export default function DoMockTest() {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
-  const nextSection = () => {
+  // Every question here belongs to the open section. If its time runs out first,
+  // the question closes as "no", so a late answer cannot skip a section.
+  const nextSection = async () => {
     if (
       activeSection.key === 'prepare-reading' ||
       activeSection.key === 'prepare-writing'
@@ -3826,10 +3841,11 @@ export default function DoMockTest() {
         activeSection.transitionFrom === 'reading'
           ? 'Reading'
           : 'Listening'
-      const confirmed = window.confirm(
+      const confirmed = await ask(
         `Start ${targetLabel} now?
 
-${previousLabel} will be permanently locked and you will not be able to return to it.`
+${previousLabel} will be permanently locked and you will not be able to return to it.`,
+        `Start ${targetLabel}`, 'Go back'
       )
 
       if (!confirmed) return
@@ -3855,11 +3871,12 @@ ${previousLabel} will be permanently locked and you will not be able to return t
           : readingLocked
       )
     ) {
-      const confirmed = window.confirm(
+      const confirmed = await ask(
         `This section has ${Math.max(
           progress.total - progress.answered,
           0
-        )} unanswered question(s). Continue anyway?`
+        )} unanswered question(s). Continue anyway?`,
+        'Continue', 'Go back'
       )
 
       if (!confirmed) return
@@ -3871,12 +3888,13 @@ ${previousLabel} will be permanently locked and you will not be able to return t
       const task1Words = countWords(writingAnswers.task1)
 
       if (task1Words < 150) {
-        const confirmed = window.confirm(
+        const confirmed = await ask(
           `Task 1 currently has ${task1Words} words. The recommended minimum is 150 words. ${
             hasWritingTask2
               ? 'Continue to Task 2?'
               : destination
-          }`
+          }`,
+          'Continue', 'Go back'
         )
 
         if (!confirmed) return
@@ -3887,8 +3905,9 @@ ${previousLabel} will be permanently locked and you will not be able to return t
       const task2Words = countWords(writingAnswers.task2)
 
       if (task2Words < 250) {
-        const confirmed = window.confirm(
-          `Task 2 currently has ${task2Words} words. The recommended minimum is 250 words. ${destination}`
+        const confirmed = await ask(
+          `Task 2 currently has ${task2Words} words. The recommended minimum is 250 words. ${destination}`,
+          'Continue', 'Go back'
         )
 
         if (!confirmed) return
@@ -3899,7 +3918,7 @@ ${previousLabel} will be permanently locked and you will not be able to return t
       (activeSection.key === 'writing-task1' && countWords(writingAnswers.task1) < 150) ||
       (activeSection.key === 'writing-task2' && countWords(writingAnswers.task2) < 250)
     if (enteringSpeaking && !confirmedShortWriting &&
-      !window.confirm('Continue to Speaking? Previous sections will be locked. You will review the mock before final submission.')) return
+      !(await ask('Continue to Speaking? Previous sections will be locked. You will review the mock before final submission.', 'Continue', 'Go back'))) return
     goToSection(sectionIndex + 1)
   }
 
@@ -6516,6 +6535,9 @@ ${previousLabel} will be permanently locked and you will not be able to return t
     </div>
   )
 
+  const examAlert = <ExamAlert message={problem?.text} onClose={() => setProblem(null)}
+    onRetry={problem?.retry && (() => handleSubmitMock(problem.retry))} />
+
   if (loadError) {
     return (
       <div className="min-h-screen bg-[#faf9f6] flex items-center justify-center px-6">
@@ -6669,6 +6691,7 @@ ${previousLabel} will be permanently locked and you will not be able to return t
 
     return (
       <div className="min-h-screen bg-[#faf9f6]">
+        {examAlert}
         <nav className="flex justify-between items-center px-4 sm:px-8 py-4 bg-white border-b border-gray-100 sticky top-0 z-20">
           <img src="/1.png" alt="Maxima" className="h-12 sm:h-14 object-contain" />
 
@@ -6940,6 +6963,8 @@ ${previousLabel} will be permanently locked and you will not be able to return t
         <KeyboardTimer time={formatTime(timerInfo.time)} urgent={timerInfo.time <= 60} />
       )}
 
+      {confirmDialog}
+      {examAlert}
       <div inert={leaving || undefined} className="max-w-7xl mx-auto px-6 py-8">
         {attemptState?.open && (
           <div className="mb-5 bg-purple-50 border border-purple-100 rounded-2xl px-5 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import SelfStudyMessage from './SelfStudyMessage'
+import { useExamConfirm } from '../../hooks/useExamConfirm'
 import { useSelfStudyAttempt } from '../../hooks/useSelfStudyAttempt'
 import { useSignedInUid } from '../../hooks/useSignedInUid'
 import { EXAMS, examProblem } from '../../services/selfStudyExams'
@@ -16,6 +17,7 @@ function Attempt({ type, uid, attemptId, Screen }) {
   const [submitFailed, setSubmitFailed] = useState(false)
   const [busy, setBusy] = useState(false)
   const [actionError, setActionError] = useState('')
+  const [ask, confirmDialog] = useExamConfirm(`${snapshot?.server.status}|${snapshot?.server.canWrite}|${timeLeft <= 0}`)
   const exit = () => navigate('/self-study')
 
   if (!snapshot) return openError ? (
@@ -58,8 +60,8 @@ function Attempt({ type, uid, attemptId, Screen }) {
           {showDevice ? 'Show saved answers' : 'Show this device’s unsaved answers'}
         </button>
       )}
-      <button type="button" disabled={busy} className={strong} onClick={() => {
-        if (window.confirm('Continue the exam here? The other tab or device will stop accepting answers.')) {
+      <button type="button" disabled={busy} className={strong} onClick={async () => {
+        if (await ask('Continue the exam here? The other tab or device will stop accepting answers.', 'Continue here')) {
           void run(takeOver, 'Could not continue here. Check your connection and try again.')
         }
       }}>Continue here</button>
@@ -87,6 +89,7 @@ function Attempt({ type, uid, attemptId, Screen }) {
 
   const banner = (message || actionError) && (
     <div className="bg-amber-50 border-b border-amber-100 px-5 md:px-8 py-4 space-y-2">
+      {confirmDialog}
       {message}
       {actionError && <p role="alert" className="text-sm text-red-700">{actionError}</p>}
     </div>

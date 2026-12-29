@@ -1,4 +1,5 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
+import { useExamConfirm } from '../../hooks/useExamConfirm'
 import { typedAnswerProps } from '../../services/ieltsObjectiveScoring'
 
 const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')
@@ -150,7 +151,7 @@ function normalizeMultilineText(value) {
 // share it; the page that renders it owns access, time, drafts and submission.
 export default function VocabularyExam({
   test, answers, setAnswers, matchingReviewVersion = 1, timeLeft, submitted, result, submitting,
-  onSubmit, onExit, submitDisabled = false, completedMessage = '', notice = null, cardNote = null,
+  onSubmit, onExit, submitWarning, submitDisabled = false, completedMessage = '', notice = null, cardNote = null,
   status = null, saveButton = null, banner = null, locked = false
 }) {
   const groupedQuestions = useMemo(() => {
@@ -246,6 +247,16 @@ export default function VocabularyExam({
     const s = (safeSeconds % 60).toString().padStart(2, '0')
 
     return `${m}:${s}`
+  }
+
+  const expired = timeLeft !== null && timeLeft <= 0
+  const [ask, confirmDialog] = useExamConfirm(`${submitting}|${submitted}|${expired}|${locked}`, formatTime(timeLeft))
+  const latestSubmit = useRef(onSubmit)
+  useEffect(() => { latestSubmit.current = onSubmit })
+  const confirmAndSubmit = async () => {
+    // Answers are already locked at zero, so only a retry is left to do.
+    if (expired) return onSubmit(true)
+    if (await ask(submitWarning, 'Yes, submit', 'Keep working')) latestSubmit.current(false)
   }
 
   const handleAnswer = (questionId, value) => {
@@ -855,6 +866,7 @@ export default function VocabularyExam({
           </div>
         </div>
       </nav>
+      {confirmDialog}
       {banner}
 
       <div className="max-w-5xl mx-auto px-6 py-8">
@@ -914,7 +926,7 @@ export default function VocabularyExam({
           {saveButton}
 
           <button
-            onClick={() => onSubmit(false)}
+            onClick={confirmAndSubmit}
             disabled={submitting || submitDisabled}
             className="w-full bg-purple-600 text-white rounded-xl py-4 text-sm font-medium hover:bg-purple-700 disabled:opacity-60"
           >

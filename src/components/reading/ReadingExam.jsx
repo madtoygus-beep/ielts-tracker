@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useLayoutEffect } from 'react'
 import { watchReadingHighlightSelection } from '../../services/readingHighlightSelection'
 import KeyboardTimer from '../KeyboardTimer'
+import { useExamConfirm } from '../../hooks/useExamConfirm'
 import { objectiveAccuracy, getReadingBand, scoreMultipleAnswers, isReadingBlankCorrect, answerStatus, typedAnswerProps } from '../../services/ieltsObjectiveScoring'
 
 // Previously restored long table answers were clipped until focus.
@@ -73,6 +74,10 @@ export default function ReadingExam({
 
     return `${m}:${s}`
   }
+
+  const [ask, confirmDialog] = useExamConfirm(`${submitting}|${submitted}|${expired}|${locked}`, formatTime(timeLeft))
+  const latestSubmit = useRef(onSubmit)
+  useEffect(() => { latestSubmit.current = onSubmit })
 
   const normalize = value => {
     return value?.toString().trim().toLowerCase()
@@ -528,11 +533,9 @@ export default function ReadingExam({
     showHighlightMessage('Highlight removed.')
   }
 
-  const clearHighlights = () => {
+  const clearHighlights = async () => {
     if (highlights.length === 0) return
-
-    const ok = window.confirm('Clear all passage highlights?')
-    if (!ok) return
+    if (!(await ask('Clear all passage highlights?', 'Clear all'))) return
 
     setHighlights([])
     setPendingHighlight(null)
@@ -1012,7 +1015,7 @@ export default function ReadingExam({
     }
   }
 
-  const confirmAndSubmit = () => {
+  const confirmAndSubmit = async () => {
     if (submitting || submitted) return
     // Answers are already locked at zero, so only a retry is left to do.
     if (expired) return onSubmit(true)
@@ -1040,10 +1043,7 @@ export default function ReadingExam({
       submitWarning
     )
 
-    const ok = window.confirm(warningLines.join('\n\n'))
-    if (!ok) return
-
-    onSubmit(false)
+    if (await ask(warningLines.join('\n\n'), 'Yes, submit', 'Keep working')) latestSubmit.current(false)
   }
 
   const renderNoteCompletion = (question, reviewMode = false) => (
@@ -1953,6 +1953,7 @@ export default function ReadingExam({
         {navNotice}
       </nav>
       <KeyboardTimer time={formatTime(timeLeft)} urgent={timeLeft <= 60} />
+      {confirmDialog}
       {banner}
 
       <div inert={submitting || expired} className="max-w-[1500px] mx-auto px-4 md:px-6 py-6">
