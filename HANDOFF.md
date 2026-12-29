@@ -2,18 +2,20 @@
 
 **Yayın sınırı** — Kullanıcı ilgili sürümü ve hedefi açıkça onaylamadan yayın yapma. “Devam”, test başarısı, kota devri ve eski yayın onayları izin sayılmaz. Bu kural Firebase, Vercel, üretime geri dönüş ve yayın tetikleyen Git gönderimleri için de geçerli. Onaysız çalışmayı yerel tut.
 
-**Son tamamlanan adım** — B7.2: bireysel Writing. Claude Code uyguladı, Codex iki kez inceledi, kullanıcı onayıyla 29 Aralık 2026 saat 02.37-02.39 arasında `28708c2` sürümünden yayınlandı.
+**Son tamamlanan adım** — B9: bireysel Speaking yerelde hazır, **yayınlanmadı**. Claude Code uyguladı, Codex kod ve emülatör incelemesi yaptı. Ondan önce B8 (son saniyeler) ve kapanan yapay zekâ modelinin onarımı canlıya alındı.
 
 **Kullanıcı kararı · 27 Aralık 2026** — Şimdilik pilota kimse alınmayacak, okul öğrencileri okul tarafında kalacak. 8. adım (katılımcılar) bekliyor. Yeni hak tanımlama.
 
-**Sıradaki iş** — B7.2 yayını tamamlandı. Sonraki modül Speaking, ayrı talimat bekler. Listening, Vocabulary ve Writing pilotları ile yapay zekâ anahtarı kapalı: ayar belgeleri oluşturulmadı. Kütüphanede bir bağımsız Listening ve bir bağımsız Vocabulary taslağı var. Yeni hak tanımlanmadı. Pilota katılımcı alma kararı kullanıcının.
+**Sıradaki iş** — B9 için Codex'in son kontrolü ve kullanıcının yayın kararı. B9 yayını, pilotu ve hakları ayrı kararlar. Bütün yeni modüllerin pilotu ve bireysel yapay zekâ anahtarı kapalı. Pilota katılımcı alma kararı kullanıcının.
 
 ## Canlı durum
 
 | Parça | Sürüm | Önceki sürüm |
 |---|---|---|
-| Web (`main`) | `28708c2` | `a161fe7` |
-| `selfStudyWriting`, `selfStudyWritingFeedback` | `28708c2` | Yeni işlevler |
+| Web (`main`) | `f14550d` | `7d34401` (aynı web dosyaları), öncesi `28708c2` |
+| `selfStudyWritingFeedback` | `f14550d` | `28708c2` |
+| `evaluateMyAiWriting`, `autoEvaluateSponsoredWriting`, `autoEvaluateSponsoredMockWriting` | `f14550d` | Kapanan modeli kullanan sürüm, geri dönülmez |
+| `selfStudyWriting` | `28708c2` | Yeni işlev |
 | `submitReadingSecure` | `b8385e4` | `342ab6b` |
 | `submitListeningSecure` | `342ab6b` | `2771159` |
 | `selfStudyReading` | `a161fe7` | `b8385e4` |
@@ -22,7 +24,7 @@
 | `submitMockSecure` | `b8385e4` | `e36a638`, iki `MAXIMA_AI_WRITING_*` ayarıyla |
 | `permanentlyDeleteManagedUser`, `getManagedUserDeletionPreview` | `f78f6b6` | `79df4bc`, iki `MAXIMA_AI_WRITING_*` ayarıyla |
 | `restoreManagedUser` | `f78f6b6` | 24 Ekim 2026 yayını, en yakın kayıt `b9a1d6a` |
-| Diğer 91 işlev | Karışık, bir kısmının kaynağı bilinmiyor | Toplu işlev yayını yapma |
+| Diğer 88 işlev | Karışık, bir kısmının kaynağı bilinmiyor | Toplu işlev yayını yapma |
 
 - Pilot anahtarı açık, izinli tek sınav Padel. Hak yalnızca deneme hesabında ve kullanıldı, yani şu an yeni sınav başlatabilecek kimse yok. Ödeme kapalı.
 - Kapatmak için Firebase konsolunda `selfStudySettings/readingPilot` belgesinin `enabled` değeri `false` yapılır.
@@ -35,6 +37,32 @@ Kapsam `cc0fbf0..854ae3e`. Sekiz bulgu ve iki risk geldi, hepsi kodda doğruland
 - **Düzeltildi:** uygulama içinde sayfadan çıkınca kaydedilmemiş son cevap, geç yanıtla geri alınan süre, eksik içerikte harcanan hak, salt okunur sekmede görünmeyen cihaz cevapları, yetki kalkınca ekranda kalan yönetici listesi, sessizce kesilen uzun not, deneme sınavı incelemesinde kabul edilen diğer cevaplar, öğretmen analizinde kısa cevap ve iki şıklı soru sayımı.
 - **Bilerek değişmedi:** süre sonundaki 2,5 saniyelik pay (Codex de katıldı). Eski 18.000 karakter üstü not yedeği dönüştürülmüyor, böyle bir kayıt yok.
 - Bireysel içerik denetimi `matchingInformation` cevabını puanlayıcıyla aynı biçimde, birebir karşılaştırır.
+
+## B9 bireysel Speaking · yerelde, yayınlanmadı
+
+- Okulun gerçek `SpeakingSession` ekranı, bireysel bir bağdaştırıcıyla. Okul ekranında değişen tek şey, bireyselde öğretmenden söz eden iki metnin gizlenmesi (`teacherReview`, varsayılan okul metni).
+- Tek hak, liste ve iade ortak akıştan. Sorunun saati, cevap kaydı ve teslim [selfStudySpeaking.js](functions/lib/selfStudySpeaking.js) içinde. Süre kuralları okulun Mock Speaking'iyle aynı. Yapay zekâ ve band yok, okulun Speaking kayıtlarına yazılmaz.
+- Teslimden sonra öğrenci kendi kayıtlarını dinler. Bağlantı verilmez, ses yetki denetiminden geçen işlevle gelir. Yönetici yalnızca "3 of 3 answers recorded" görür, sesi açamaz.
+- **Codex'in bulgusu düzeltildi:** cevap kaydedilirken öğrenci çıkarsa yeni sorunun süresi veya teslim başlamaz. Kaydedilemeyen ses cihazda kalır, dönünce bir kez gönderilir. Engel yalnızca bireysel bağdaştırıcıda, okul akışı aynı.
+- **Hesap silme:** bireysel öğrencinin kendi ses klasörü de silinir. Okula ait dosya varsa eskisi gibi hiçbir şey silinmez.
+- **İçerik:** öğretmenlerin Speaking setlerinde paylaşım işareti yok, bu yüzden kütüphaneye alınmazlar. Yalnızca okulda paylaşılmış bir Mock'un Speaking bölümü kopyalanır.
+- **İade edilen denemede** daha önce kaydedilmiş sesler silinmez ama kimse dinleyemez. Hesap silinince onlar da silinir. Yarıda kalan yükleme iz bırakmaz.
+- **Okulda da olan iki küçük eski davranış, değiştirilmedi:** sayfa yenilendikten sonra kurtarılan sesin yanındaki "Continue without audio" düğmesi süre dolsa da kapalı kalıyor ("Retry saving" çalışıyor), "Recovered a recording" yazısı sonraki soruda da görünüyor.
+
+**Yayınlanırsa hedefler:** `selfStudySpeaking` (yeni), `importMaximaToMasterContent`, `listMaximaSourceContent`, `getSelfStudyMasterPreview`, `listSelfStudyPackages`, `saveSelfStudyPackage`, `getSelfStudyCatalog`, `getSelfStudyActivity`, `permanentlyDeleteManagedUser`, `getManagedUserDeletionPreview` (ikisi mevcut Writing ayarlarıyla), sonra web. Silme işlevleri pilot açılmadan önce yayınlanmalı, yoksa ses kaydı olan hesap silinemez. Pilot `selfStudySettings/speakingPilot`, belge yoksa kapalı.
+
+**Denenmeyenler:** gerçek mikrofon, telefon, Safari, canlı ortam.
+
+## Writing değerlendirmesi · 29 Aralık 2026
+
+- **Model onarımı canlıda (`f14550d`).** `gpt-5-mini` sağlayıcı tarafından kapatılmıştı, yeni raporlar 404 alıyordu. Yerine `gpt-6.1-terra`, düşük akıl yürütme. Yönerge, şema, kredi ve sınırlar aynı. Codex yayınladı ve doğruladı: önce `selfStudyWritingFeedback`, sonra üç okul işlevi. 105 işlev etkin, diğer 101 aynı.
+- **Yeni ölçüt adayı reddedildi, yayınlanmayacak.** Yerel dal `individual/writing-rubric-candidate`, kayıt `9c09d5f`. Birleştirme veya gönderme. Codex'in altı örnekteki ölçümü: ortalama mutlak fark 0,92 → 0,75, işaretli fark −0,75 → −0,25, yarım band içinde 3 → 4, en büyük fark 2,5 → 1,5. Önceden belirlenen ≤0,65 hedefi tutmadı, düşük iki tam eşleşme +0,5 oldu. Ayrıca "asks" kelimesi sızıntı testiyle çakışıyor.
+- Yani "bazen az veriyor" hissinin ölçülen bir karşılığı var, ama puanlama yönergesi değişmedi. Yeni deneme daha çok örnek ve ayrı onay ister.
+- Codex'in ücretli denemeleri bitti: 16 istek, 15 rapor, bir eski model 404'ü, 0,119307 USD. Gerçek öğrenci metni kullanılmadı, örnekler depo dışında.
+
+## B8 son saniyeler · yayınlandı (`7d34401`)
+
+Süreli sayfalardaki tarayıcı onay ve uyarı pencereleri sayfa içi soruya çevrildi, bu yüzden saat ve otomatik kayıt durmuyor. Süre bitince açık soru kapanıyor, tek teslim yapılıyor. Okul ve bireysel bütün süreli modüller. Codex canlı web dosyalarını doğruladı.
 
 ## B7.2 bireysel Writing · yayınlandı, pilot kapalı
 
@@ -49,7 +77,7 @@ Kullanıcı 29 Aralık 2026'da Codex ile birlikte istedi, sonra "Codex kontrol e
 - Düzeltildi: geçerli raporun kaydı geçici hatada yeniden deneniyor ve başarısız sayılmıyor; teslim onayı sayfa içinde, süre ve otomatik kayıt durmuyor; cihazdaki farklı metin gösterilirken rapor bölümü gizli; teslim sürerken Exit kapalı; iade veya kapanan hesapta rapor sorgusu duruyor.
 - Bilerek değişmedi: iade edilen denemede sunucu öğrenciye kendi eski metnini hâlâ verir (bütün modüllerde aynı, başkasının metni değil). Görselin imzası ve boyutu denetleniyor, gerçekten açıldığı denetlenmiyor. **Writing pilotu açılmadan önce seçilen sınavın görseli gözle kontrol edilmeli.**
 - Okul akışı, tek hak, eşzamanlı başlangıç, çift iade ve başka öğrencinin verisine erişimde sorun bulmadı.
-- Diğer modüllerdeki tarayıcı onay penceresi hâlâ süreyi ve kaydı bekletir. Son saniyelerde küçük kayıp riski, ayrı iş.
+- Diğer modüllerdeki tarayıcı onay penceresi sorunu B8'de düzeltildi.
 
 **Codex'in ikinci incelemesi:** yayın engeli yok. İki küçük not açık kaldı, ikisi de zararsız: yetki hatasından sonra geç gelen eski bir yanıt rapor sorgusunu yeniden başlatabilir (ücretli istek değil), cihazdaki kaydedilmemiş metin gösterilirken "Your text is saved" yazısı kalıyor.
 
@@ -89,7 +117,7 @@ Kullanıcı 29 Aralık 2026'da Codex ile birlikte istedi, sonra "Codex kontrol e
   - Öğretmen ekranında bu kutu elle değiştirilirse liste metne döner ve "35" kabul edilir. Kutuya dokunulmadan yapılan kayıt listeyi korur.
 - **Denenmeyenler.** Android klavyesi, deneme sınavı ekranı tarayıcıda, canlıda yoğun kullanım, boş ekran koruması Safari'de. Yeni düzeltmelerden öğretmen ekranı, salt okunur sekme düğmesi, yetkisi kalkan yönetici ve Listening sayacı tarayıcıda denenmedi.
 
-**Doğrulama** — [Test durumu](TEST_STATUS.md) içinde son olarak 848/848 otomatik test ve web derlemesi kayıtlı. Deneme hesapları sadece demo projelerinde, canlıdaki bireysel deneme hesabı hariç. Erişim bilgileri ve gerçek soru metinlerini Git'e ekleme.
+**Doğrulama** — [Test durumu](TEST_STATUS.md) içinde son olarak 874/874 otomatik test ve web derlemesi kayıtlı. Deneme hesapları sadece demo projelerinde, canlıdaki bireysel deneme hesabı hariç. Erişim bilgileri ve gerçek soru metinlerini Git'e ekleme.
 
 **Geri dönüş** — Yerel kayıtlar: inceleme düzeltmeleri öncesi `1cb1b2c`, boş ekran öncesi `dcab07c`, telefon düzeltmesi öncesi `b769ecb`, yönetici iadesi öncesi `b28a926`, B6 öncesi `48c6e61`, B5 öncesi `dfbad6c`, B4 öncesi `f57df9f`, B3 öncesi `cc0fbf0`, B2 öncesi `29ac0ad`, B1.1 öncesi `2e5b614`. Ortak ekrandan önceki web sürümü `79e90f1`. Aynı klasördeki yerel `individual/shared` dalında devam et. GitHub'daki ortak dal `0bc265d` kaydında kaldı, güncel çalışma yerelde. Git yedekleri üst dizindeki outputs içinde.
 

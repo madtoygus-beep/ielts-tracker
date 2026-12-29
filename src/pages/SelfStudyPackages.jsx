@@ -9,7 +9,7 @@ const api = Object.fromEntries([
   'listSelfStudyMasterContent'
 ].map(name => [name, httpsCallable(functions, name)]))
 
-const TYPE_LABELS = { reading: 'Reading', listening: 'Listening', writing: 'Writing', vocabulary: 'Vocabulary', mock: 'Mock' }
+const TYPE_LABELS = { reading: 'Reading', listening: 'Listening', writing: 'Writing', speaking: 'Speaking', vocabulary: 'Vocabulary', mock: 'Mock' }
 const card = 'rounded-2xl border border-gray-200 bg-white p-5 shadow-sm'
 const input = 'w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-purple-200'
 const btn = 'rounded-xl px-4 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50'

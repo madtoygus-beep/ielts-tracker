@@ -203,3 +203,17 @@ Git arşivinden ayrı dizinlerde `0bc265d` ve `79e90f1` geri alındı. İki kopy
 - Okulun Writing sayfası eski ve yeni derlemede yan yana, tam sınav ve yalnızca Task 2 ile çalıştırıldı: açılış, yazma, görsel büyütme, taslak kaydı, geri yükleme, teslim ve öğretmen yorumu ekranlarının HTML'i ve onay metinleri aynı. Yalnızca Task 1 sınavında tek fark, iki demo hesabının kimlik uzunluğundan gelen yapay zekâ uyarı metniydi.
 - Eski derleme `41596b5` kaydından. Codex'in ikinci incelemesi `28708c2` için yayın engeli bulmadı.
 - Yayın sonrası karşılaştırma [devir notunda](HANDOFF.md). Canlıda teslim yapılmadı.
+
+## B8 son saniyeler ve Writing modeli · 29 Aralık 2026
+
+- `7d34401`: `npm test` ile 102 dosyada **856/856**, `npm run build` başarılı, süre bitimi ve onay soruları demoda tarayıcıda denendi. Codex canlı web dosyalarını karşılaştırdı.
+- `f14550d`: 103 dosyada **859/859**. Test, isteğin model ve akıl yürütme düzeyi dışında `28708c2` ile aynı olduğunu sabitliyor. Codex'in gerçek 16 isteğinde 15 rapor geldi, biri eski modelin 404 yanıtıydı.
+- Ölçüt adayı `9c09d5f`: 859/860. Kalan test, sızıntı denetiminin "asks" kelimesine takılması. Aday yayınlanmayacak.
+
+## B9 bireysel Speaking · 29 Aralık 2026
+
+- `npm test` ile 105 dosyada **874/874**, `npm run build` başarılı. Yeni testler: [sunucu](tests/b9_speaking_emulator.test.cjs) (9) ve [ekran adımları](tests/b9_speaking_screen.test.mjs) (5). İlk tam koşu 872/873 idi: ekranın kodunu tek başına çalıştıran eski test yeni `teacherReview` ayarını tanımıyordu. Test düzeltildi ve okul metninin aynı kaldığı ayrıca sınandı.
+- Kapsam: kapalı pilot, yetkisiz hesaplar, harcanmayan hak, soru saati, erken bitirme, iki sekmeden farklı ses, başka kullanıcının ve yöneticinin ses erişimi, yükleme sürerken iade veya hesap silme, silmede ses dosyaları, okul kayıtlarının değişmemesi, dışarıya istek gitmemesi. Codex ayrı emülatörde 11 ve 5 testle doğruladı.
+- Ayrı demo projesinde, mikrofon yerine üretilmiş sesle tarayıcıda baştan sona: cevap kaydedilirken çıkış (cevap kaydedildi, sonraki sorunun saati başlamadı), 2. soruda yenileme ve sesin kurtarılması, süre sonunda teslim, dinleme, cihazda kopya kalmaması, 375 piksel genişlik, içerik kopyalama, yönetici listesi ve iade.
+- Aynı demoda okulun Speaking alıştırması mikrofon denemesinden teslime kadar çalıştı.
+- Denenmedi: gerçek mikrofon, telefon, Safari, canlı ortam.

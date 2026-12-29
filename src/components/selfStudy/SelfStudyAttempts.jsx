@@ -6,7 +6,7 @@ const when = ms => new Date(ms).toLocaleString('en-GB', { day: 'numeric', month:
 
 function describe(attempt, type) {
   const { unscored } = EXAMS[type]
-  if (attempt.status === 'active') return `In progress until ${when(attempt.deadlineMs)}`
+  if (attempt.status === 'active') return attempt.deadlineMs ? `In progress until ${when(attempt.deadlineMs)}` : 'In progress'
   if (attempt.status === 'expired') return `Time ended ${when(attempt.deadlineMs)}. It is ${unscored ? 'submitted' : 'scored'} when the learner opens it.`
   if (attempt.status === 'refunded') return `Returned ${when(attempt.refund.refundedAtMs)}${attempt.result ? ` · Earlier ${unscored ? 'submission' : 'score'} ${describeResult(type, attempt.result)}` : ''}`
   return `${describeResult(type, attempt.result)}${attempt.timedOut ? ' · Time ended' : ''}`
@@ -46,7 +46,7 @@ function ReturnForm({ type, request, attempt, onDone, onCancel, onLostAccess }) 
     <form onSubmit={submit} className="mt-4 border-t border-gray-100 pt-4">
       <p className="text-sm text-gray-700 mb-3">
         {attempt.status === 'submitted'
-          ? 'The learner can take this exam again from the start and can no longer review these answers. The ' + (EXAMS[type].unscored ? 'word count and band stay' : 'score stays') + ' on record here.'
+          ? 'The learner can take this exam again from the start and can no longer review these answers. The ' + (type === 'speaking' ? 'number of recorded answers stays' : EXAMS[type].unscored ? 'word count and band stay' : 'score stays') + ' on record here.'
           : 'This stops the exam. The learner can take it again from the start, with blank answers and full time.'} This cannot be undone.
       </p>
       <label htmlFor={id} className="block text-sm font-medium text-gray-800 mb-1">Technical reason</label>

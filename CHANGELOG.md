@@ -112,3 +112,13 @@ Okuldaki Padel sınavı 5. soruda "35,000,000", 6. soruda "the plants" cevabın�
 - Bireysel öğrenciler Writing'i okulla aynı ekranda çözebiliyor. Teslimden sonra isteğe bağlı bir yapay zekâ raporu var, ayrı anahtar ve aylık sınırla. Panel ve yönetim Writing'i kelime sayısı ve tahmini bandla gösteriyor.
 - Okulun Writing sayfası ortak ekrana ayrıldı, görünüm ve davranış aynı.
 - `28708c2` sürümünden iki yeni işlev ve web yayınlandı. Pilot ve yapay zekâ anahtarı kapalı.
+
+## B8 · Son saniyeler ve Writing modeli · 29 Aralık 2026
+
+- Süreli sınavlarda onay ve uyarılar artık sayfanın içinde, saati ve otomatik kaydı durdurmuyor. Web `7d34401` sürümünden yayınlandı.
+- Sağlayıcının kapattığı yapay zekâ Writing modeli değiştirildi (`f14550d`). Yönerge ve sınırlar aynı. Dört işlev yayınlandı. Yeni ölçüt adayı hedefini tutturamadığı için yayınlanmadı.
+
+## B9 · Bireysel Speaking · 29 Aralık 2026 · yayınlanmadı
+
+- Bireysel öğrenci Speaking'i okulun ekranında çözebiliyor: soru başına sunucu süresi, tek hak, cihazda kurtarma, teslimden sonra yalnızca kendi kayıtlarını dinleme. Band ve yapay zekâ yok.
+- Yönetici, paylaşılmış bir Mock'un Speaking bölümünü kopyalayabiliyor, denemeleri görüp iade edebiliyor. Hesap silme ses kayıtlarını da siliyor.

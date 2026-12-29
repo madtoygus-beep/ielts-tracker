@@ -5,6 +5,7 @@ const {
   deepClone, sanitizeReading, sanitizeVocabulary, gradeReading, gradeListening, gradeVocabulary, normalizeListeningParts
 } = require('./grading')
 const { prepareAiWritingEvaluation, countWords } = require('./aiWritingGrading')
+const speaking = require('./speaking/policy')
 const { stripInstitutionalListeningUrls } = require('./p0bInstitutionalListeningProjection')
 
 const SECRET_KEY = /(answer|correct|solution|explan|rubric|markscheme|scoringkey|teachernote|marking|isright)/i
@@ -234,6 +235,18 @@ function measureWriting(source, answers) {
   }
 }
 
+// The Speaking section of a shared school Mock: Parts 1 to 3 with their own times.
+function speakingQuestions(source) {
+  try {
+    const { enabled, questions } = speaking.config(source?.speakingConfig, true)
+    if (enabled) return questions
+  } catch { /* Refused below. */ }
+  throw new HttpsError('failed-precondition', 'This Speaking is missing one of its three parts.')
+}
+const speakingMinutes = source => Math.ceil(speakingQuestions(source)
+  .reduce((sum, question) => sum + 8 + question.preparationSeconds + question.seconds, 0) / 60)
+const publicSpeaking = source => ({ id: source.id, title: source.title || '', mode: 'mock', questions: speakingQuestions(source) })
+
 const institutional = { institutionalScoring: true }
 const hasQuestions = content => filled(content?.questions)
 // minutes: the time the school screen gives when none is stored.
@@ -258,6 +271,14 @@ const EXAMS = {
     validate: validateWriting, publicSource: stripKeys, reviewSource: stripKeys, media: () => [],
     checkAnswers: checkWritingAnswers, grade: measureWriting
   },
+  speaking: {
+    type: 'speaking', label: 'Speaking', collection: 'mockTests',
+    // The longest it can take. Each question has its own clock, the exam has none.
+    minutes: speakingMinutes,
+    hasQuestions: content => filled(content?.speakingConfig?.questions),
+    validate: speakingQuestions, publicSource: publicSpeaking, reviewSource: publicSpeaking, media: () => [],
+    initialState: { nextIndex: 0, current: null, answers: [] }
+  },
   vocabulary: {
     type: 'vocabulary', label: 'Vocabulary', collection: 'vocabularyTests', minutes: 20, hasQuestions,
     validate: validateVocabulary, publicSource: publicVocabulary, reviewSource: source => source, media: () => [],
@@ -266,5 +287,5 @@ const EXAMS = {
 }
 
 module.exports = {
-  EXAMS, stripKeys, validateReadingLayout, publicReading, gradeIndividualReading, examDurationMs, listeningAssets, selfStudyMediaPath
+  EXAMS, speakingQuestions, stripKeys, validateReadingLayout, publicReading, gradeIndividualReading, examDurationMs, listeningAssets, selfStudyMediaPath
 }

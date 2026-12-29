@@ -69,11 +69,11 @@ function componentRecorderFixture(encode,{startError=false}={}) {
   const component=ast.program.body.find(n=>n.type==='ExportDefaultDeclaration').declaration
   const declaration=component.body.body.find(n=>n.type==='VariableDeclaration'&&n.declarations.some(d=>d.id.name==='record'))
   const expression=declaration.declarations.find(d=>d.id.name==='record').init
-  let phase='check',error='',blob=null
+  let phase='check',error='',blob=null,notice=''
   const timers=clock(),saved=new Map(),instances=[]
   const refs={resumedRecording:{current:null},currentRef:{current:null},micStarting:{current:false},busy:{current:false},recorder:{current:null},recorderControl:{current:null},recordingOwner:{current:null},live:{current:true},recordingStarted:{current:0},interrupted:{current:false},finishedEarly:{current:false},attemptRef:{current:{id:'fake',nextIndex:0,mode:'practice',questions:[{}]}},rawKey:{current:null}}
-  const context={...refs,Blob,getMic:async()=>({}),runtime:{now:()=>123,recorder:()=>{const instance={state:'inactive',mimeType:'audio/webm',start(){if(startError)throw Error('Native microphone could not start');this.state='recording'},stop(){this.state='inactive'}};instances.push(instance);return instance}},
-    setRecordedSeconds:()=>{},key:()=> 'fake-key',outbox:async(key,value)=>{if(value===undefined)return saved.get(key);saved.set(key,value)},setNotice:()=>{},setError:e=>{error=e},setBlob:b=>{blob=b},setChecked:()=>{},setPhase:p=>{phase=p},encode,claimSpeakingRecording,clearSpeakingRecording,
+  const context={...refs,Blob,teacherReview:true,getMic:async()=>({}),runtime:{now:()=>123,recorder:()=>{const instance={state:'inactive',mimeType:'audio/webm',start(){if(startError)throw Error('Native microphone could not start');this.state='recording'},stop(){this.state='inactive'}};instances.push(instance);return instance}},
+    setRecordedSeconds:()=>{},key:()=> 'fake-key',outbox:async(key,value)=>{if(value===undefined)return saved.get(key);saved.set(key,value)},setNotice:n=>{notice=n},setError:e=>{error=e},setBlob:b=>{blob=b},setChecked:()=>{},setPhase:p=>{phase=p},encode,claimSpeakingRecording,clearSpeakingRecording,
     createSpeakingRecorderStopGuard:(instance,options)=>createSpeakingRecorderStopGuard(instance,{...options,timers}),
     withSpeakingAudioTimeout:operation=>withSpeakingAudioTimeout(operation,{timers}),
     stop:()=>refs.recorderControl.current?.stop(),wavHasSignal:async()=>true,upload:async()=>{throw Error('practice must not auto-upload')}}
@@ -84,7 +84,7 @@ function componentRecorderFixture(encode,{startError=false}={}) {
   }
   context.attempt=refs.attemptRef.current
   Object.defineProperty(context,'blob',{get:()=>blob})
-  return {context,timers,instances,saved,get phase(){return phase},get error(){return error},get blob(){return blob}}
+  return {context,timers,instances,saved,get phase(){return phase},get error(){return error},get notice(){return notice},get blob(){return blob}}
 }
 
 test('component interruption plus stalled decoder reaches recovery, keeps raw audio, and permits a new practice recording', async () => {
@@ -205,4 +205,16 @@ test('a new stream midway through a timed mock marks only the interrupted answer
     await instance.onstop()
   }
   assert.deepEqual(flags, [true, false])
+})
+
+test('only the school screen speaks of a teacher when a recording was interrupted', async () => {
+  const missing = 'Recording resumed during a timed answer. Earlier audio may be missing.'
+  for (const [teacherReview, expected] of [[true, missing + ' This answer will be flagged for teacher review.'], [false, missing]]) {
+    const f = componentRecorderFixture(async () => new Blob(['WAV']))
+    f.context.teacherReview = teacherReview
+    f.context.resumedRecording.current = f.context.currentRef.current = { index: 0 }
+    await f.context.record(false)
+    assert.equal(f.notice, expected)
+  }
+  assert.match(fs.readFileSync(new URL('../../src/components/speaking/SpeakingSession.jsx', import.meta.url), 'utf8'), /teacherReview=true,/)
 })

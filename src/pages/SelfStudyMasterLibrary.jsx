@@ -6,6 +6,7 @@ const TYPE_LABELS = {
   reading: 'Reading',
   listening: 'Listening',
   writing: 'Writing',
+  speaking: 'Speaking (from a shared Mock)',
   vocabulary: 'Vocabulary',
   mock: 'Mock Test'
 }

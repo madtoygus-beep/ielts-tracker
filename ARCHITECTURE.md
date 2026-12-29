@@ -58,3 +58,10 @@ React ve Vite istemcisi, Firebase Auth, Firestore, Storage ve Cloud Functions ku
 - `selfStudyWriting` aynı sunucu motorunu kullanır. Teslimde puan yok, yalnızca kelime sayısı yazılır.
 - [selfStudyWritingFeedback](functions/lib/selfStudyWriting.js) teslim edilmiş denemeye bir yapay zekâ raporu ekler. İstek gönderilmeden önce işlem içinde sayılır. Rapor deneme belgesinde `evaluation` alanında, bu yüzden hesap silme onu da kapsar. Okulun değerlendirme koleksiyonlarını ve kredilerini kullanmaz.
 - [WritingExam.jsx](src/components/writing/WritingExam.jsx) ve [WritingResult.jsx](src/components/writing/WritingResult.jsx) okul ve bireysel sayfaların ortak ekranıdır. Yükleme, taslak, süre ve teslim sayfalarda kalır.
+
+## Bireysel Speaking (B9)
+
+- [selfStudySpeaking.js](functions/lib/selfStudySpeaking.js) hazırlık, başlatma, liste ve iadeyi ortak motora verir. Cevap akışı kendisinindir, çünkü sınavın tek bir bitiş zamanı yok: `deadlineMs` alanı yazılmaz, her sorunun kendi saati sunucuda tutulur. Aynı soruyu yeniden istemek aynı saati döndürür. Son cevap aynı işlemde sınavı teslim eder.
+- Ses `speaking-private/__individual__/{uid}/{deneme}/` altında, istemci kurallarına ve indirme bağlantılarına kapalı. Dosya işlemden önce yüklenir. İşlem reddedilirse (iade, kilitli hesap, başka sekme) yeni dosya silinir.
+- [selfStudySpeakingAdapter.js](src/services/selfStudySpeakingAdapter.js) okulun ekranını bireysel denemeye bağlar ve ekran kapandıktan sonra yeni soru veya teslim başlatmaz.
+- Okulun Speaking hizmeti, kuralları ve kayıtları değişmedi. Ortak kullanılan yalnızca soru ve ses doğrulaması ([policy.js](functions/lib/speaking/policy.js)).

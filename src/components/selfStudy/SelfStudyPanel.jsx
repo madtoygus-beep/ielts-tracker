@@ -9,7 +9,7 @@ const minutes = ms => {
 const day = ms => new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 
 function describe(attempt) {
-  if (attempt.status === 'active') return 'In progress. The timer is running.'
+  if (attempt.status === 'active') return attempt.deadlineMs ? 'In progress. The timer is running.' : 'In progress. Continue with the next question.'
   if (attempt.status === 'expired') return EXAMS[attempt.type].unscored
     ? 'Time ended. Open it to see your submission.' : 'Time ended. Open it to see your score.'
   if (attempt.status === 'refunded') return 'Cancelled for a technical problem. This attempt was given back to you.'
@@ -58,7 +58,7 @@ export default function SelfStudyPanel({ overview, name }) {
         <li key={item.masterId} className={card}>
           <div className="min-w-0">
             <p className="font-semibold text-gray-900 break-words">{item.title || EXAMS[item.type].label}</p>
-            <p className="text-sm text-gray-600 mt-1">{EXAMS[item.type].label} · {minutes(item.durationMs)} · 1 attempt</p>
+            <p className="text-sm text-gray-600 mt-1">{EXAMS[item.type].label} · {item.type === 'speaking' && 'up to '}{minutes(item.durationMs)} · 1 attempt</p>
           </div>
           <button type="button" className={`${button} bg-purple-700 text-white hover:bg-purple-800`}
             onClick={() => navigate(`/self-study/${item.type}/start/${encodeURIComponent(item.packageId)}/${encodeURIComponent(item.masterId)}`)}>

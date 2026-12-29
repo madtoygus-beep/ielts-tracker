@@ -1,6 +1,7 @@
 'use strict'
 
 // Individual timed exams. Reading, Listening, Writing and Vocabulary run this same flow
+// (Speaking uses its start, lists and returns; selfStudySpeaking handles its answers)
 // through their own callable and their own pilot switch. All three collections
 // are server-only; the slot and source collections keep their first names, so
 // account deletion already covers every module. School assignments, legacy
@@ -91,8 +92,8 @@ async function open(tx, exam, uid, request, now) {
   const ref = attemptRef(`${exam.type}_` + hash(uid, masterId, generation))
   const state = {
     schemaVersion: 3, userId: uid, masterContentId: masterId, contentType: exam.type,
-    title: visible.title || '', packageId, generation, status: 'active', startedAtMs: now, deadlineMs: now + durationMs,
-    writerId: data.writerId, writerEpoch: 1, revision: 0, draft: emptyDraft()
+    title: visible.title || '', packageId, generation, status: 'active', startedAtMs: now,
+    ...(exam.initialState || { deadlineMs: now + durationMs, writerId: data.writerId, writerEpoch: 1, revision: 0, draft: emptyDraft() })
   }
   tx.create(sourceRef(ref.id), { userId: uid, source })
   tx.create(ref, state)
@@ -182,14 +183,15 @@ async function refund(tx, exam, uid, data, now) {
 
 const SUMMARY_FIELDS = ['schemaVersion', 'contentType', 'userId', 'masterContentId', 'title', 'status', 'startedAtMs',
   'deadlineMs', 'submittedAtMs', 'timedOut', 'result', 'refund']
-const SUMMARY_RESULT = ['correct', 'total', 'band', 'task1Words', 'task2Words']
+const SUMMARY_RESULT = ['correct', 'total', 'band', 'task1Words', 'task2Words', 'answered']
 const ofExam = exam => d => d.get('schemaVersion') === 3 && d.get('contentType') === exam.type
 function summary(d, now) {
-  const { masterContentId, title = '', status, startedAtMs, deadlineMs, submittedAtMs = null, timedOut = false, result } = d.data()
+  // Speaking has no deadline of its own: each question has one.
+  const { masterContentId, title = '', status, startedAtMs, deadlineMs = null, submittedAtMs = null, timedOut = false, result } = d.data()
   return {
     attemptId: d.id, masterId: masterContentId, title, startedAtMs, deadlineMs, submittedAtMs, timedOut,
     // Nobody has reopened this attempt since its time ran out.
-    status: status === 'active' && now >= deadlineMs ? 'expired' : status,
+    status: status === 'active' && deadlineMs !== null && now >= deadlineMs ? 'expired' : status,
     result: result ? Object.fromEntries(SUMMARY_RESULT.filter(key => result[key] !== undefined).map(key => [key, result[key]])) : null
   }
 }
@@ -267,7 +269,7 @@ async function list(exam, uid, now) {
   return { available, attempts }
 }
 
-exports.createSelfStudyExam = type => { const exam = EXAMS[type]; return onCall({ invoker: 'public', maxInstances: 10 }, async request => {
+const createExamHandler = type => { const exam = EXAMS[type]; return async request => {
   // Capture once. A transaction retry must never extend an exam clock.
   const now = Date.now()
   const uid = request.auth?.uid
@@ -296,4 +298,7 @@ exports.createSelfStudyExam = type => { const exam = EXAMS[type]; return onCall(
   }
   if (data.action === 'save') response.saved = response.status === 'active'
   return { ...response, serverNowMs: Date.now() }
-}) }
+} }
+
+exports.createExamHandler = createExamHandler
+exports.createSelfStudyExam = type => onCall({ invoker: 'public', maxInstances: 10 }, createExamHandler(type))

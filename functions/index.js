@@ -3174,6 +3174,11 @@ function isSelfStudyLearnerProfile(profile) {
     profile.schoolId === INDIVIDUAL_SCHOOL_ID
 }
 
+// Written only by selfStudySpeaking.
+const selfStudyRecordings = uid => ({ prefix: `speaking-private/${INDIVIDUAL_SCHOOL_ID}/${uid}/` })
+const countSelfStudyRecordings = async uid =>
+  (await getStorage().bucket(STORAGE_BUCKET_NAME).getFiles(selfStudyRecordings(uid)))[0].length
+
 async function assertNoSchoolLinks(state) {
   const { profile, userRef } = state
   const uid = userRef.id
@@ -3181,8 +3186,8 @@ async function assertNoSchoolLinks(state) {
   let linked = Boolean(profile.teacherId) ||
     (Array.isArray(profile.teacherIds) && profile.teacherIds.length > 0) ||
     state.legacyReferenceCount > 0 ||
-    // Every per-user Storage folder belongs to school staff or school speaking.
-    state.storageObjectCount > 0 ||
+    // School files. The learner's own Speaking recordings are not a school link.
+    state.storageObjectCount > await countSelfStudyRecordings(uid) ||
     Object.entries(state.recordCounts)
       .some(([name, count]) => count > 0 && !SELF_STUDY_RECORD_COLLECTIONS.has(name))
   if (!linked) {
@@ -3250,6 +3255,11 @@ async function permanentlyDeleteSelfStudyLearner({ admin, userId, data, initialS
     deletedAuthUser = false
   }
 
+  // Recordings first: if this stops half-way, the records still show what is left.
+  // An upload that was running is refused by the lock and removes its own file.
+  const deletedStorageObjects = await countSelfStudyRecordings(userId)
+  await getStorage().bucket(STORAGE_BUCKET_NAME).deleteFiles(selfStudyRecordings(userId))
+
   // Only the four self-study collections. School files and records are never
   // touched: an account that has any was refused above.
   const deletedCollectionRecords = {}
@@ -3279,7 +3289,7 @@ async function permanentlyDeleteSelfStudyLearner({ admin, userId, data, initialS
     schoolId: INDIVIDUAL_SCHOOL_ID,
     deletedAuthUser,
     authUserAlreadyMissing: !deletedAuthUser,
-    deletedStorageObjects: 0,
+    deletedStorageObjects,
     deletedMockResourceAccess: 0,
     updatedLegacyReferenceDocuments: 0,
     updatedTeacherReferenceDocuments: 0,
@@ -7912,6 +7922,7 @@ Object.assign(exports, require('./lib/selfStudyReading'))
 Object.assign(exports, require('./lib/selfStudyListening'))
 Object.assign(exports, require('./lib/selfStudyVocabulary'))
 Object.assign(exports, require('./lib/selfStudyWriting'))
+Object.assign(exports, require('./lib/selfStudySpeaking'))
 
 // P5A-1: Default-off, institution-only AI Writing pilot access and credit grants.
 // AI model calls and credit consumption will be added only in P5A-2 after tests.

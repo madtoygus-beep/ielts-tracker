@@ -44,6 +44,12 @@ const SOURCE_CONFIG = Object.freeze({
     collection: 'vocabularyTests',
     fields: ['title', 'module', 'contentType', 'instructions', 'timeLimit', 'questions', 'questionCount', 'hasWorkbookTasks', 'matchingShuffle']
   },
+  // Teachers' own Speaking sets are private to them. A shared Mock is not, so its
+  // Speaking section is what can be copied.
+  speaking: {
+    collection: 'mockTests',
+    fields: ['title', 'speakingConfig']
+  },
   mock: {
     collection: 'mockTests',
     fields: [
@@ -95,6 +101,9 @@ function isEligibleMaximaSource(source) {
     (source.visibility ?? source.libraryVisibility) === 'school' &&
     source.archived !== true
 }
+
+// A Mock without a Speaking section has nothing to offer as Speaking.
+const offers = (source, type) => type !== 'speaking' || source.speakingConfig?.enabled === true
 
 function snapshotVersion(snapshot) {
   if (snapshot.updateTime && typeof snapshot.updateTime.toDate === 'function') {
@@ -165,7 +174,7 @@ function mockSourceLinks(source) {
 
 function infoForSource(snapshot, type) {
   const source = snapshot.data() || {}
-  const questions = type === 'listening' ? contentBlockCount(source, type) : Array.isArray(source.questions) ? source.questions.length : 0
+  const questions = ['listening', 'speaking'].includes(type) ? contentBlockCount(source, type) : Array.isArray(source.questions) ? source.questions.length : 0
   const mediaExternal = type === 'listening' && Boolean(source.audioUrl) && !source.audioStoragePath
   return {
     id: snapshot.id,
@@ -221,6 +230,7 @@ async function loadSource(type, id) {
   if (!isEligibleMaximaSource(snapshot.data())) {
     fail('permission-denied', `The ${type} content is not an active shared Maxima library item.`)
   }
+  if (!offers(snapshot.data(), type)) fail('failed-precondition', 'This Mock has no Speaking section.')
   return snapshot
 }
 
@@ -303,6 +313,7 @@ function buildMasterContent(source, type, masterId, sourceContentId) {
 function contentBlockCount(content, type) {
   if (type === 'mock') return (content.readingIds?.length || 0) + (content.listeningIds?.length || 0) + (content.writingId ? 1 : 0)
   if (type === 'listening') return normalizeListeningParts(content).reduce((sum, part) => sum + part.questions.length, 0)
+  if (type === 'speaking') return content.speakingConfig?.questions?.length || 0
   if (Array.isArray(content.questions)) return content.questions.length
   if (type === 'writing') return Number(Boolean(content.task1Enabled)) + Number(Boolean(content.task2Enabled))
   return 0
@@ -473,7 +484,7 @@ exports.listMaximaSourceContent = onCall({ invoker: 'public' }, async request =>
   return {
     ok: true,
     contentType: type,
-    items: current.filter(doc => isEligibleMaximaSource(doc.data())).map(doc => infoForSource(doc, type)),
+    items: current.filter(doc => isEligibleMaximaSource(doc.data()) && offers(doc.data(), type)).map(doc => infoForSource(doc, type)),
     nextCursor: snapshot.docs.length > limit && current.length ? current[current.length - 1].id : null
   }
 })
@@ -605,7 +616,8 @@ exports.getSelfStudyMasterPreview = onCall({ invoker: 'public' }, async request 
   if (!snapshot.exists) fail('not-found', 'Master content was not found.')
   const master = snapshot.data() || {}
   const content = master.content || {}
-  const questions = Array.isArray(content.questions) ? content.questions : []
+  const questions = Array.isArray(content.questions) ? content.questions
+    : (content.speakingConfig?.questions || []).map(({ part, text }) => ({ type: `Part ${part}`, question: text }))
   const questionSamples = questions.slice(0, 6).map(question => ({
     type: cleanString(question.type, 50),
     title: cleanString(question.title, 110),

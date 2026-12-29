@@ -8,7 +8,7 @@ import { claimSpeakingRecording, clearSpeakingRecording, createSpeakingRecorderS
 import { wavFromBlob, wavHasSignal, blobBase64, outbox } from '../../services/speakingAudio'
 import SpeakingTestLayout from './SpeakingTestLayout'
 
-export default function SpeakingSession({taskId,mockId,title,config,mode,onComplete,api=speakingApi,runtime=browserSpeakingRuntime,encode=wavFromBlob}) {
+export default function SpeakingSession({taskId,mockId,title,config,mode,onComplete,api=speakingApi,teacherReview=true,runtime=browserSpeakingRuntime,encode=wavFromBlob}) {
   const attemptGeneration = useAttemptGeneration()
   const [narrator] = useState(createSpeakingNarrator)
   const [attempt,setAttempt]=useState(null),[phase,updatePhase]=useState('check'),[error,setError]=useState('')
@@ -63,7 +63,7 @@ export default function SpeakingSession({taskId,mockId,title,config,mode,onCompl
     if(!live.current)return
     recordingStarted.current=runtime.now()
     interrupted.current=!test && !!resumedRecording.current && resumedRecording.current===currentRef.current
-    if(interrupted.current)setNotice('Recording resumed during a timed answer. Earlier audio may be missing. This answer will be flagged for teacher review.')
+    if(interrupted.current)setNotice('Recording resumed during a timed answer. Earlier audio may be missing.'+(teacherReview?' This answer will be flagged for teacher review.':''))
     finishedEarly.current=false;setRecordedSeconds(0)
     const instance=runtime.recorder(mic);recorder.current=instance
     const recordingChunks=[]
@@ -263,7 +263,7 @@ export default function SpeakingSession({taskId,mockId,title,config,mode,onCompl
       {phase==='recovery'&&isMock&&current&&<p className="mt-3 text-sm text-amber-900">The question timer continues: {speakingTime(seconds)}. Retry saving the recovered recording, or continue without audio after the timer ends.</p>}
       {phase==='recovery'&&<button type="button" className="bg-purple-600 text-white rounded-xl px-5 py-3" onClick={retry}>Retry saving / resume</button>}
       {phase==='recovery'&&!isMock&&attempt&&attempt.nextIndex<attempt.questions.length&&<button type="button" className="ml-3 border rounded-xl px-5 py-3" onClick={async()=>{if(!window.confirm('Discard this unsaved recording and record this question again?'))return;try{clearSpeakingRecording(key(attempt));await outbox(key(attempt),null);setBlob(null);setError('');setPhase('ready')}catch(e){setError(e.message)}}}>Record this question again</button>}
-      {phase==='recovery'&&isMock&&attempt&&attempt.nextIndex<attempt.questions.length&&<button type="button" disabled={seconds>0} className="mt-3 sm:ml-3 border rounded-xl px-5 py-3 disabled:opacity-50" onClick={()=>{if(window.confirm('Continue without audio for this question? Your teacher will see that no recording was submitted.'))upload(null,true)}}>Continue without audio</button>}
+      {phase==='recovery'&&isMock&&attempt&&attempt.nextIndex<attempt.questions.length&&<button type="button" disabled={seconds>0} className="mt-3 sm:ml-3 border rounded-xl px-5 py-3 disabled:opacity-50" onClick={()=>{if(window.confirm(teacherReview?'Continue without audio for this question? Your teacher will see that no recording was submitted.':'Continue without audio for this question? No recording will be saved for it.'))upload(null,true)}}>Continue without audio</button>}
     </>}
   </SpeakingTestLayout>
 }

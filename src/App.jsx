@@ -17,6 +17,7 @@ const SelfStudyExamStart = lazy(() => import('./pages/SelfStudyExamStart'))
 const DoSelfStudyReading = lazy(() => import('./pages/DoSelfStudyReading'))
 const DoSelfStudyListening = lazy(() => import('./pages/DoSelfStudyListening'))
 const DoSelfStudyWriting = lazy(() => import('./pages/DoSelfStudyWriting'))
+const DoSelfStudySpeaking = lazy(() => import('./pages/DoSelfStudySpeaking'))
 const DoSelfStudyVocabulary = lazy(() => import('./pages/DoSelfStudyVocabulary'))
 const SelfStudyManagerDashboard = lazy(() => import('./pages/SelfStudyManagerDashboard'))
 const TeacherDashboard = lazy(() => import('./pages/TeacherDashboard'))
@@ -91,6 +92,8 @@ function App() {
             <Route path="/self-study/listening/:attemptId" element={<DoSelfStudyListening />} />
             <Route path="/self-study/writing/start/:packageId/:masterId" element={<SelfStudyExamStart type="writing" />} />
             <Route path="/self-study/writing/:attemptId" element={<DoSelfStudyWriting />} />
+            <Route path="/self-study/speaking/start/:packageId/:masterId" element={<SelfStudyExamStart type="speaking" />} />
+            <Route path="/self-study/speaking/:attemptId" element={<DoSelfStudySpeaking />} />
             <Route path="/self-study/vocabulary/start/:packageId/:masterId" element={<SelfStudyExamStart type="vocabulary" />} />
             <Route path="/self-study/vocabulary/:attemptId" element={<DoSelfStudyVocabulary />} />
             <Route path="/self-study-manager" element={<SelfStudyManagerDashboard />} />
