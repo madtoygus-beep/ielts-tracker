@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useExamConfirm } from '../../hooks/useExamConfirm'
 import { useStudentSpeakingLibrary } from '../../hooks/useStudentSpeakingLibrary'
 import { studentSpeakingAssignments } from '../../services/speakingHomework'
 import { speakingRecordingRows } from '../../services/speakingLibraryPresentation'
@@ -9,6 +10,7 @@ import SpeakingReport from './SpeakingReport'
 export default function StudentSpeakingWorkspace({ user, api, onBack, onRoute, fromResults, reportsOnly = false, onMock, runtime, encode, initialTaskId = '', initialReportId = '', embedded = false }) {
   const [session, setSession] = useState(initialTaskId ? { id: initialTaskId } : null)
   const [report, setReport] = useState(initialReportId || null)
+  const [ask, confirmDialog] = useExamConfirm(session?.id)
   const data = useStudentSpeakingLibrary(user.uid, api, !session && !report)
   const { tab, reportSearch: search } = data.view
   const assignments = useMemo(() => studentSpeakingAssignments({ tasks: data.tasks, attempts: data.attempts }), [data.tasks, data.attempts])
@@ -30,8 +32,8 @@ export default function StudentSpeakingWorkspace({ user, api, onBack, onRoute, f
     setReport(null)
     setSession(null)
   }
-  const leave = action => {
-    if (!session || window.confirm('Leave Speaking? Saved answers are retained; an active recording may be interrupted.')) action()
+  const leave = async action => {
+    if (!session || await ask('Leave Speaking? Saved answers are retained; an active recording may be interrupted.', 'Leave', 'Stay')) action()
   }
   const openAttempt = attempt => {
     const task = assignments.find(item => item.id === attempt.taskId && item.attemptId === attempt.id)
@@ -40,9 +42,10 @@ export default function StudentSpeakingWorkspace({ user, api, onBack, onRoute, f
     else showReport(attempt.id)
   }
   return <div className={embedded ? 'text-slate-900' : 'min-h-screen bg-[#faf9f6] text-slate-900'}>
-    {!embedded && <header className="border-b border-gray-100 bg-white px-5 py-5"><div className="mx-auto flex max-w-6xl items-center justify-between gap-4"><div className="flex items-center gap-4"><img src="/1.png" alt="MAXIMA" className="h-9 max-w-28 object-contain"/><div><h1 className="text-xl font-semibold">Speaking</h1><p className="text-xs text-slate-500">Student workspace</p></div></div><button type="button" className="text-sm text-slate-600" onClick={() => leave(onBack)}>← Dashboard</button></div></header>}
+    {!embedded && <header className="border-b border-gray-100 bg-white px-5 py-5"><div className="mx-auto flex max-w-6xl items-center justify-between gap-4"><div className="flex items-center gap-4"><img src="/1.png" alt="MAXIMA" className="h-9 max-w-28 object-contain"/><div><h1 className="text-xl font-semibold">Speaking</h1><p className="text-xs text-slate-500">Student workspace</p></div></div><button type="button" className="min-h-11 shrink-0 text-sm text-slate-600" onClick={() => leave(onBack)}>← Dashboard</button></div></header>}
+    {confirmDialog}
     <main className={embedded ? '' : 'mx-auto max-w-6xl p-4 sm:p-8'}>
-      {session ? <><button type="button" className="mb-5 text-sm text-indigo-700" onClick={() => leave(returnToList)}>{fromResults ? '← Speaking results' : '← Speaking homework'}</button><SpeakingSession key={session.id} taskId={session.id} title={session.title} config={session.config} mode={session.mode} api={data.api} runtime={runtime} encode={encode} onComplete={attempt => showReport(attempt.id, true)}/></>
+      {session ? <><button type="button" className="mb-3 min-h-11 text-sm text-indigo-700" onClick={() => leave(returnToList)}>{fromResults ? '← Speaking results' : '← Speaking homework'}</button><SpeakingSession key={session.id} taskId={session.id} title={session.title} config={session.config} mode={session.mode} api={data.api} runtime={runtime} encode={encode} onComplete={attempt => showReport(attempt.id, true)}/></>
         : report ? <><button type="button" className="mb-5 text-sm text-indigo-700" onClick={returnToList}>{fromResults ? '← Speaking results' : '← Speaking homework'}</button><SpeakingReport key={report} attemptId={report} api={data.api} aiAvailable={data.aiAvailable} onRetake={attempt => start({ id: attempt.taskId, isRetake: true })}/></>
           : <>
             {!reportsOnly && <nav aria-label="Student Speaking views" className="mb-5 flex gap-2 overflow-x-auto rounded-2xl border border-slate-200 bg-white p-2 shadow-sm">{[['tasks', 'My Homework'], ['reports', 'My Reports']].map(([value, label]) => <button key={value} type="button" aria-current={tab === value ? 'page' : undefined} className={`whitespace-nowrap rounded-xl px-4 py-2.5 text-sm font-medium ${tab === value ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-100'}`} onClick={() => data.setView({ tab: value })}>{label}</button>)}</nav>}

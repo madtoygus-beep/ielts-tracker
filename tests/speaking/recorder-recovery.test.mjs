@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import vm from 'node:vm'
 import { createRequire } from 'node:module'
-import { claimSpeakingRecording, clearSpeakingRecording, createSpeakingRecorderStopGuard, withSpeakingAudioTimeout } from '../../src/services/speakingRecorderLifecycle.js'
+import { claimSpeakingRecording, clearSpeakingRecording, createSpeakingRecorderStopGuard, createSpeakingRecorderWatch, withSpeakingAudioTimeout } from '../../src/services/speakingRecorderLifecycle.js'
+import { answerWav, limitWav, wavFromBase64, wavIsDead, wavSeconds } from '../../src/services/speakingAudio.js'
 
 const require = createRequire(import.meta.url)
 const parser = require('@babel/parser')
@@ -69,14 +70,18 @@ function componentRecorderFixture(encode,{startError=false}={}) {
   const component=ast.program.body.find(n=>n.type==='ExportDefaultDeclaration').declaration
   const declaration=component.body.body.find(n=>n.type==='VariableDeclaration'&&n.declarations.some(d=>d.id.name==='record'))
   const expression=declaration.declarations.find(d=>d.id.name==='record').init
-  let phase='check',error='',blob=null,notice=''
+  const phaseRef={current:'check'}
+  let error='',blob=null,notice=''
   const timers=clock(),saved=new Map(),instances=[]
-  const refs={resumedRecording:{current:null},currentRef:{current:null},micStarting:{current:false},busy:{current:false},recorder:{current:null},recorderControl:{current:null},recordingOwner:{current:null},live:{current:true},recordingStarted:{current:0},interrupted:{current:false},finishedEarly:{current:false},attemptRef:{current:{id:'fake',nextIndex:0,mode:'practice',questions:[{}]}},rawKey:{current:null}}
+  const refs={phaseRef,watch:{current:null},probe:{current:null},asked:{current:false},cutShort:{current:''},parts:{current:[]},spokenBefore:{current:0},stream:{current:null},offset:{current:0},resumedRecording:{current:null},currentRef:{current:null},micStarting:{current:false},busy:{current:false},recorder:{current:null},recorderControl:{current:null},recordingOwner:{current:null},live:{current:true},recordingStarted:{current:0},interrupted:{current:false},finishedEarly:{current:false},attemptRef:{current:{id:'fake',nextIndex:0,mode:'practice',questions:[{}]}},rawKey:{current:null}}
   const context={...refs,Blob,teacherReview:true,getMic:async()=>({}),runtime:{now:()=>123,recorder:()=>{const instance={state:'inactive',mimeType:'audio/webm',start(){if(startError)throw Error('Native microphone could not start');this.state='recording'},stop(){this.state='inactive'}};instances.push(instance);return instance}},
-    setRecordedSeconds:()=>{},key:()=> 'fake-key',outbox:async(key,value)=>{if(value===undefined)return saved.get(key);saved.set(key,value)},setNotice:n=>{notice=n},setError:e=>{error=e},setBlob:b=>{blob=b},setChecked:()=>{},setPhase:p=>{phase=p},encode,claimSpeakingRecording,clearSpeakingRecording,
+    setRecordedSeconds:()=>{},key:()=> 'fake-key',outbox:async(key,value)=>{if(value===undefined)return saved.get(key);saved.set(key,value)},setNotice:n=>{notice=n},setError:e=>{error=e},setBlob:b=>{blob=b},setChecked:()=>{},setPhase:p=>{phaseRef.current=p},setNoSound:()=>{},encode,createSpeakingRecorderWatch,answerWav,limitWav,wavFromBase64,wavIsDead:async wav=>wav.size>44&&wavIsDead(wav),wavSeconds,claimSpeakingRecording,clearSpeakingRecording,
     createSpeakingRecorderStopGuard:(instance,options)=>createSpeakingRecorderStopGuard(instance,{...options,timers}),
     withSpeakingAudioTimeout:operation=>withSpeakingAudioTimeout(operation,{timers}),
-    stop:()=>refs.recorderControl.current?.stop(),wavHasSignal:async()=>true,upload:async()=>{throw Error('practice must not auto-upload')}}
+    wavHasSignal:async()=>true,upload:async()=>{throw Error('practice must not auto-upload')}}
+  // The component's own small helpers, in the same scope as record().
+  const own=name=>component.body.body.flatMap(n=>n.type==='VariableDeclaration'?n.declarations:[]).find(d=>d.id.name===name).init
+  for(const name of ['clock','spoken','beforeDeadline','dropMic','stop','interrupt','nothingRecorded','saveKept'])vm.runInNewContext(name+' = '+source.slice(own(name).start,own(name).end),context)
   vm.runInNewContext('record = '+source.slice(expression.start,expression.end),context)
   for(const name of ['recover','retry']){
     const variable=component.body.body.find(n=>n.type==='VariableDeclaration'&&n.declarations.some(d=>d.id.name===name)).declarations.find(d=>d.id.name===name).init
@@ -84,7 +89,7 @@ function componentRecorderFixture(encode,{startError=false}={}) {
   }
   context.attempt=refs.attemptRef.current
   Object.defineProperty(context,'blob',{get:()=>blob})
-  return {context,timers,instances,saved,get phase(){return phase},get error(){return error},get notice(){return notice},get blob(){return blob}}
+  return {context,timers,instances,saved,get phase(){return phaseRef.current},get error(){return error},get notice(){return notice},get blob(){return blob}}
 }
 
 test('component interruption plus stalled decoder reaches recovery, keeps raw audio, and permits a new practice recording', async () => {
@@ -217,4 +222,78 @@ test('only the school screen speaks of a teacher when a recording was interrupte
     assert.equal(f.notice, expected)
   }
   assert.match(fs.readFileSync(new URL('../../src/components/speaking/SpeakingSession.jsx', import.meta.url), 'utf8'), /teacherReview=true,/)
+})
+
+// B29: a timed Mock answer on the component's own functions.
+function mockAnswer({ deadline = 100000 } = {}) {
+  const wav = (seconds, value = 1000) => new Blob([new Uint8Array(44), Int16Array.from({ length: seconds * 16000 }, () => value)])
+  const f = componentRecorderFixture(async part => wav(part.size, f.level)), sent = []
+  f.level = 1000; f.now = 0; f.sent = sent; f.wav = wav
+  f.context.runtime.now = () => f.now
+  f.context.minimumRecording = 1
+  Object.assign(f.context.attemptRef.current, { mode: 'mock', questions: [{ seconds: 20 }] })
+  f.context.currentRef.current = { deadline }
+  f.context.upload = async (blob, interrupted, early) => { sent.push([blob && wavSeconds(blob), interrupted, early]) }
+  // One byte of synthetic source stands for one second of sound.
+  f.speak = seconds => { f.now += seconds * 1000; if (seconds) f.instances.at(-1).ondataavailable({ data: new Blob(['x'.repeat(seconds)]) }) }
+  f.end = async () => { const instance = f.instances.at(-1); instance.state = 'inactive'; await instance.onstop() }
+  return f
+}
+
+test('B29 a Mock recording that ends by itself is kept, never sent, and can go on as one flagged answer', async () => {
+  const f = mockAnswer()
+  await f.context.record(); f.speak(5); await f.end()
+  assert.deepEqual([f.phase, f.sent, wavSeconds(f.blob)], ['recovery', [], 5])
+  assert.match(f.error, /stopped recording.*portion is kept/)
+  await f.context.record(false, true); f.speak(4)
+  assert.equal(f.saved.get('fake-key').before.length, 1) // A reload would still find both parts.
+  f.context.finishedEarly.current = true; f.context.stop(); await f.end()
+  assert.deepEqual(f.sent, [[9, true, true]])
+})
+
+test('B29 a Mock recording asked to stop is sent as it is', async () => {
+  const f = mockAnswer()
+  await f.context.record(); f.speak(6); f.context.stop(); await f.end()
+  assert.deepEqual(f.sent, [[6, false, false]])
+})
+
+test('B29 a lost microphone, missing audio or digital silence is never sent by itself', async () => {
+  let f = mockAnswer()
+  await f.context.record(); f.speak(3); f.context.interrupt('The microphone was disconnected.'); await f.end()
+  assert.deepEqual([f.phase, f.sent, f.context.interrupted.current], ['recovery', [], true])
+  assert.match(f.error, /disconnected.*portion is kept/)
+  // Nothing arrived at all: the message must not claim that anything is kept.
+  f = mockAnswer()
+  await f.context.record(); f.speak(0); f.context.interrupt('The browser stopped recording.'); await f.end()
+  assert.deepEqual([f.phase, f.sent, f.blob], ['recovery', [], null])
+  assert.match(f.error, /No audio was recorded/); assert.doesNotMatch(f.error, /kept/)
+  f = mockAnswer(); f.level = 0
+  await f.context.record(); f.speak(6); f.context.stop(); await f.end()
+  assert.deepEqual([f.phase, f.sent, wavSeconds(f.blob)], ['recovery', [], 6])
+  assert.match(f.error, /No sound reached/)
+})
+
+test('B29 retrying without audio never sends an empty answer, before or after the time ends', async () => {
+  for (const now of [0, 200000]) {
+    const f = mockAnswer()
+    f.now = now
+    await f.context.retry()
+    assert.deepEqual([f.phase, f.sent], ['recovery', []])
+    assert.match(f.error, now ? /Continue without audio/ : /Record now/)
+  }
+})
+
+test('B29 a microphone that is ready only after the question ended starts nothing and keeps earlier audio', async () => {
+  const f = mockAnswer({ deadline: 20000 })
+  const late = async () => { f.now = 21000; return {} }
+  f.context.getMic = late
+  await assert.rejects(f.context.record(), /ended before the microphone was ready.*Nothing was recorded/)
+  assert.equal(f.instances.length, 0)
+  f.now = 0; f.context.getMic = async () => ({})
+  await f.context.record(); f.speak(5); await f.end()
+  f.context.getMic = late
+  await assert.rejects(f.context.record(false, true), /earlier recording is kept/)
+  assert.deepEqual([f.instances.length, wavSeconds(f.blob), f.context.parts.current.length], [1, 5, 1])
+  await f.context.retry()
+  assert.deepEqual(f.sent, [[5, true, false]])
 })

@@ -5,6 +5,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import vm from 'node:vm'
 import { createRequire } from 'node:module'
+import { answerWav, limitWav, wavFromBase64, wavSeconds } from '../src/services/speakingAudio.js'
 import { createSpeakingAdapter } from '../src/services/selfStudySpeakingAdapter.js'
 
 const parser = createRequire(import.meta.url)('@babel/parser')
@@ -25,12 +26,13 @@ function screen(reply) {
     finishedEarly: ref(false), offset: ref(0), stream: ref(null), readQuestions: false, runtime: { now: () => 0 }, narrator: { speak() {} },
     setError: value => errors.push(value), setNotice: value => notices.push(value), setChecked() {}, setDevices() {}, setAttempt() {}, setBlob() {}, setCurrent() {}, setPhase: value => phases.push(value),
     onComplete: value => done.push(value.status), handleTeacherRestart: () => false, clearSpeakingRecording() {},
+    phaseRef: ref('check'), parts: ref([]), spokenBefore: ref(0), interrupted: ref(false), setOpening() {}, NO_REPLY: 'no reply', answerWav, limitWav, wavFromBase64, wavSeconds,
     micStarting: ref(false), getMic: async () => {}, attemptGeneration: 0,
     key: a => `u:${a.id}:${a.nextIndex}`, blobBase64: async () => 'AUDIO', withSpeakingAudioTimeout: run => run(), encode: async () => 'WAV',
     outbox: async (key, value) => { if (value === undefined) return saved.get(key); if (value === null) saved.delete(key); else saved.set(key, value) }
   }
   vm.createContext(context)
-  for (const name of ['finish', 'next', 'upload', 'begin', 'reopenQuestion', 'recover', 'start', 'retry', 'clock']) {
+  for (const name of ['finish', 'next', 'upload', 'begin', 'reopenQuestion', 'recover', 'start', 'retry', 'clock', 'save', 'beforeDeadline', 'nothingRecorded', 'saveKept']) {
     const { init } = body.flatMap(node => node.type === 'VariableDeclaration' ? node.declarations : []).find(item => item.id.name === name)
     vm.runInContext(`${name} = ${source.slice(init.start, init.end)}`, context)
   }
