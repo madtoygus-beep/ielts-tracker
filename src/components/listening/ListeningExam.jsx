@@ -1093,24 +1093,24 @@ export default function ListeningExam({
 
   return (
     <div className="min-h-screen bg-[#faf9f6]">
-      <nav className="flex justify-between items-center px-8 py-4 bg-white border-b border-gray-100 sticky top-0 z-10">
+      <nav className="flex justify-between items-center gap-2 px-3 sm:px-8 py-4 bg-white border-b border-gray-100 sticky top-0 z-10">
         <img
           src="/1.png"
           alt="Maxima"
-          className="h-10 object-contain"
+          className="h-10 w-20 sm:w-auto object-contain"
         />
 
-        <div className="flex items-center gap-4">
-          <span className="text-sm font-medium text-gray-700 uppercase tracking-wide">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-4">
+          <span className="hidden min-w-0 truncate text-sm font-medium text-gray-700 uppercase tracking-wide sm:block">
             {listening.title}
           </span>
 
-          <span className="text-xs font-semibold bg-purple-50 text-purple-600 px-3 py-2 rounded-xl whitespace-nowrap">
+          <span className="text-xs font-semibold bg-purple-50 text-purple-600 px-1.5 sm:px-3 py-2 rounded-xl whitespace-nowrap">
             {getAnsweredQuestionCount()} / {totalQuestionCount} answered
           </span>
 
           <div
-            className={`font-mono text-lg font-bold px-4 py-1.5 rounded-xl ${
+            className={`shrink-0 whitespace-nowrap font-mono text-base sm:text-lg font-bold px-2 sm:px-4 py-1.5 rounded-xl ${
               timeLeft <= 60
                 ? 'bg-red-50 text-red-600'
                 : timeLeft <= 300
@@ -1129,7 +1129,7 @@ export default function ListeningExam({
       <div className="max-w-5xl mx-auto px-6 py-8">
         {notice}
 
-        <div className="bg-white border border-gray-100 rounded-2xl p-6 mb-6 sticky top-[76px] z-10 shadow-sm">
+        <div className="bg-white border border-gray-100 rounded-t-2xl border-b-0 px-4 sm:px-6 pt-4 sm:pt-6 break-words">
           <h1 className="text-xl font-bold text-gray-900 mb-2">
             {listening.title}
           </h1>
@@ -1139,7 +1139,10 @@ export default function ListeningExam({
               {listening.instructions}
             </p>
           )}
+        </div>
 
+        {/* Keep the controls in reach without letting long instructions cover the answers. */}
+        <div className="sticky top-[73px] z-10 mb-6 max-h-[40dvh] overflow-y-auto rounded-b-2xl border border-gray-100 bg-white px-3 py-2 shadow-sm sm:px-6">
           {media.audioError && (
             <p role="alert" className="text-sm text-red-600 mb-2">
               {media.audioError}

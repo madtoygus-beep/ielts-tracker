@@ -845,16 +845,16 @@ export default function VocabularyExam({
 
   return (
     <div className="min-h-screen bg-[#faf9f6]">
-      <nav className="flex justify-between items-center px-8 py-4 bg-white border-b border-gray-100 sticky top-0 z-10">
-        <img src="/1.png" alt="Maxima" className="h-10 object-contain" />
+      <nav className="flex justify-between items-center gap-2 px-3 sm:px-8 py-4 bg-white border-b border-gray-100 sticky top-0 z-10">
+        <img src="/1.png" alt="Maxima" className="h-10 w-20 sm:w-auto object-contain" />
 
-        <div className="flex items-center gap-4">
-          <span className="text-sm font-medium text-gray-700 uppercase tracking-wide">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-4">
+          <span className="hidden min-w-0 truncate text-sm font-medium text-gray-700 uppercase tracking-wide sm:block">
             {test.title}
           </span>
 
           <div
-            className={`font-mono text-lg font-bold px-4 py-1.5 rounded-xl ${
+            className={`shrink-0 whitespace-nowrap font-mono text-base sm:text-lg font-bold px-2 sm:px-4 py-1.5 rounded-xl ${
               timeLeft <= 60
                 ? 'bg-red-50 text-red-600'
                 : timeLeft <= 300

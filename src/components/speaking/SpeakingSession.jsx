@@ -9,7 +9,7 @@ import { claimSpeakingRecording, clearSpeakingRecording, createSpeakingRecorderS
 import { answerWav, wavFromBase64, wavFromBlob, wavHasSignal, wavIsDead, wavSeconds, limitWav, blobBase64, outbox } from '../../services/speakingAudio'
 import SpeakingTestLayout from './SpeakingTestLayout'
 
-const NO_REPLY='The server did not answer in time. Your recording is kept on this device. Check your connection, then retry.'
+const NO_REPLY='The server did not answer in time. Keep this page open, check your connection and try again.'
 export default function SpeakingSession({taskId,mockId,title,config,mode,onComplete,api=speakingApi,teacherReview=true,runtime=browserSpeakingRuntime,encode=wavFromBlob}) {
   const attemptGeneration = useAttemptGeneration()
   const [narrator] = useState(createSpeakingNarrator)
@@ -172,8 +172,14 @@ export default function SpeakingSession({taskId,mockId,title,config,mode,onCompl
     try{instance.start(1000)}catch(e){recorderControl.current.dispose();if(test)setChecked(false);setError(e.message||'Microphone recording could not start.');setPhase(test?'check':'recovery')}
   }
   const finish=async a=>{
-    const result=await api('submit',{attemptId:a.id});if(!mockId)sessionStorage.removeItem(`speaking-active-${auth.currentUser?.uid}-${taskId}`);setAttempt(result);attemptRef.current=result;setPhase('done');onComplete?.(result)
+    // All answers are acknowledged. A retry here only requests final submission.
     stream.current?.getTracks().forEach(t=>t.stop())
+    const result=await withSpeakingAudioTimeout(()=>api('submit',{attemptId:a.id}),{
+      timeoutMs:30000,message:'Answers saved. Submission has not been confirmed. Check your connection and retry.'
+    })
+    if(!live.current)return
+    if(!mockId)sessionStorage.removeItem(`speaking-active-${auth.currentUser?.uid}-${taskId}`)
+    setAttempt(result);attemptRef.current=result;setPhase('done');onComplete?.(result)
   }
   const next=async a=>{
     resumedRecording.current=null;parts.current=[];setNotice('') // A message about the saved answer does not belong to the next one.
@@ -235,12 +241,15 @@ export default function SpeakingSession({taskId,mockId,title,config,mode,onCompl
     if(busy.current||micStarting.current)return;busy.current=true;setOpening(true);setError('')
     try{
       await getMic()
-      const a=await api('start',mockId?{mockId,attemptGeneration}:{taskId,attemptId:sessionStorage.getItem(`speaking-active-${auth.currentUser?.uid}-${taskId}`)||null});setAttempt(a);attemptRef.current=a
+      const request=mockId?{mockId,attemptGeneration}:{taskId,attemptId:sessionStorage.getItem(`speaking-active-${auth.currentUser?.uid}-${taskId}`)||null}
+      const a=await withSpeakingAudioTimeout(()=>api('start',request),{timeoutMs:30000,message:NO_REPLY})
+      if(!live.current)return
+      setAttempt(a);attemptRef.current=a
       // Remove local copies already acknowledged by the server, including a lost save response.
       for(let index=0;index<a.nextIndex;index++){const savedKey=`${auth.currentUser?.uid||'local-demo'}:${a.id}:${index}`;clearSpeakingRecording(savedKey);await outbox(savedKey,null).catch(()=>{})}
       if(a.serverNow)offset.current=a.serverNow-runtime.now()
       if(!mockId) sessionStorage.setItem(`speaking-active-${auth.currentUser?.uid}-${taskId}`,a.id)
-      if(a.status!=='recording'){setPhase('done');onComplete?.(a);busy.current=false;return}
+      if(a.status!=='recording'){stream.current?.getTracks().forEach(t=>t.stop());setPhase('done');onComplete?.(a);return}
       setBlob(null) // The microphone check is not an answer recording.
       // A Mock question keeps its clock while its recording is recovered: it decides
       // when the learner may go on without audio. A recovery that fails, in practice too,
@@ -255,7 +264,10 @@ export default function SpeakingSession({taskId,mockId,title,config,mode,onCompl
       if(a.current){currentRef.current=a.current;setCurrent(a.current);setPhase(a.mode==='mock'?'prompt':a.timedPart2?'preparing':'ready')}
       else if(a.mode==='mock')await begin(a)
       else setPhase('ready')
-    }catch(e){if(!handleTeacherRestart(e)){setError(e.message||'Could not start Speaking.');setPhase('check')}}
+    }catch(e){
+      stream.current?.getTracks().forEach(t=>t.stop())
+      if(live.current&&!handleTeacherRestart(e)){setError(e.message||'Could not start Speaking.');setPhase('check')}
+    }
     finally{busy.current=false;setOpening(false)}
   }
   // Nothing is ever sent without audio unless the learner chooses that.
@@ -347,7 +359,7 @@ export default function SpeakingSession({taskId,mockId,title,config,mode,onCompl
   }
   const checking=['check','testing'].includes(phase)
   const waiting=opening&&!['testing','recording','processing','uploading','done'].includes(phase)
-  const status=waiting?(checking?'Opening the microphone…':'Getting ready to record…'):noSound&&phase==='recording'?'No sound is arriving':{check:'Microphone check',testing:'Recording microphone test…',ready:attempt?.timedPart2?'Ready to prepare':'Ready to record',prompt:'Listen / read the question',preparing:'Preparation time',recording:'Recording…',processing:'Preparing recording…',uploading:'Saving your answer…',preview:'Listen to your answer',recovery:'Recording needs attention',done:'Speaking submitted'}[phase]
+  const status=waiting?(checking?'Preparing Speaking…':'Getting ready to record…'):noSound&&phase==='recording'?'No sound is arriving':{check:'Microphone check',testing:'Recording microphone test…',ready:attempt?.timedPart2?'Ready to prepare':'Ready to record',prompt:'Listen / read the question',preparing:'Preparation time',recording:'Recording…',processing:'Preparing recording…',uploading:'Saving your answer…',preview:'Listen to your answer',recovery:'Recording needs attention',done:'Speaking submitted'}[phase]
   return <SpeakingTestLayout
     title={title||attempt?.title} questions={attempt?.questions||config?.questions||[]}
     question={checking?null:q} questionIndex={attempt?.nextIndex||0} isMock={isMock}

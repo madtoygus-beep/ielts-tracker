@@ -6923,17 +6923,17 @@ ${previousLabel} will be permanently locked and you will not be able to return t
 
   return (
     <div className="min-h-screen bg-[#faf9f6]">
-      <nav className="flex justify-between items-center px-8 py-4 bg-white border-b border-gray-100 sticky top-0 z-30">
-        <img src="/1.png" alt="Maxima" className="h-10 object-contain" />
+      <nav className="flex justify-between items-center gap-2 px-3 sm:px-8 py-3.5 sm:py-4 bg-white border-b border-gray-100 sticky top-0 z-30">
+        <img src="/1.png" alt="Maxima" className="h-10 w-20 sm:w-auto object-contain" />
 
-        <div className="flex items-center gap-4">
-          <span className="text-sm font-medium text-gray-700 hidden md:inline">
+        <div className="flex min-w-0 items-center gap-1.5 sm:gap-4">
+          <span className="min-w-0 truncate text-sm font-medium text-gray-700 hidden md:inline">
             {mock?.title}
           </span>
 
           {timerInfo && timerInfo.started && (
             <div
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold ${
+              className={`flex shrink-0 items-center gap-1 sm:gap-2 px-2 sm:px-4 py-2 rounded-xl text-sm font-bold ${
                 timerInfo.locked
                   ? 'bg-red-50 text-red-600'
                   : timerInfo.time < 300
@@ -6953,7 +6953,7 @@ ${previousLabel} will be permanently locked and you will not be able to return t
 
           <button
             disabled={leaving || submitting} onClick={handleExitMock}
-            className="text-sm text-gray-400 hover:text-gray-600"
+            className="min-h-11 min-w-11 shrink-0 rounded-lg text-sm text-gray-600 hover:text-gray-800 disabled:opacity-60"
           >
             {leaving ? 'Saving…' : 'Exit'}
           </button>

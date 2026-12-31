@@ -174,3 +174,31 @@ test('Speaking screen: when the next question did not open, retrying opens it an
   assert.deepEqual([s.sent, s.phases.at(-1)], [['answer', 'begin', 'begin'], 'prompt'])
   assert.equal(s.context.resumedRecording.current.questionId, 'q2') // It had already been recording time.
 })
+
+test('B29.1 opening and final submission release the controls on timeout, late replies cannot advance the screen', async () => {
+  for (const action of ['open', 'finish']) {
+    let release, expire, delay, stopped = false
+    const s = screen(() => new Promise(resolve => { release = resolve }))
+    s.context.stream.current = { getTracks: () => [{ stop: () => { stopped = true } }] }
+    s.context.withSpeakingAudioTimeout = (operation, options) => {
+      delay = options.timeoutMs
+      return Promise.race([operation(), new Promise((_, reject) => { expire = () => reject(Error(options.message)) })])
+    }
+    s.context.attempt = attempt(2)
+    const run = action === 'open' ? s.context.start() : s.context.retry()
+    await new Promise(resolve => setImmediate(resolve))
+    assert.deepEqual(s.sent, [action])
+    assert.equal(s.context.busy.current, true)
+    assert.ok(delay > 0 && delay <= 30000)
+    expire()
+    await run
+    assert.equal(s.context.busy.current, false)
+    assert.equal(s.phases.at(-1), action === 'open' ? 'check' : 'recovery')
+    assert.ok(s.errors.at(-1))
+    assert.equal(stopped, true)
+    release(action === 'open' ? ours() : attempt(2, 'submitted'))
+    await new Promise(resolve => setImmediate(resolve))
+    assert.deepEqual([s.sent, s.done], [[action], []])
+    assert.equal(s.phases.at(-1), action === 'open' ? 'check' : 'recovery')
+  }
+})
